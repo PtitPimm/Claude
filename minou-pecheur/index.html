@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minou pêcheur</title>
+<meta name="claude:search" content="Petit jeu d'arcade où un chat roux, debout sur un ponton au coucher du soleil, attrape dans son panier des poissons qui tombent du ciel. On le déplace avec les flèches du clavier, la souris ou le doigt, on évite les oursins et le jeu accélère à chaque niveau. Genre jeu d'attrape, type catch game, avec score, vies et record.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Couleurs : clair (journée) et sombre (nuit) */
+:root{color-scheme:light dark;--bg:light-dark(#ffcf9e,#1d1540);--ink:light-dark(#2b1838,#fbeee0);--panel:light-dark(#fff3e4,#2b2258);--wood:#7a4a2c;--acc:#ff4f3a;--soft:light-dark(#6b4a5e,#c9b8e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+header,main,footer{max-width:1100px;margin:0 auto;padding-inline:max(16px,4vw)}
+header{padding-block:20px 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:0;color:var(--soft)}
+main{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:28px;align-items:start;padding-bottom:28px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+/* Le "boîtier" en bois autour du jeu */
+.boitier{background:var(--wood);border-radius:22px;padding:12px;box-shadow:inset 0 3px 0 #a86c45,inset 0 -4px 0 #55311c,0 14px 30px rgba(40,10,30,.3);max-width:min(520px,calc((100dvh - 150px)*.75 + 24px));margin-inline:auto;width:100%}
+.hud{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;color:#ffe9cf;font-weight:700;padding:2px 6px 10px}
+.hud b{font-size:22px;color:#fff}
+#vies{color:#ff6b5a;letter-spacing:2px;font-size:22px}
+.ecran-zone{position:relative}
+canvas{display:block;width:100%;aspect-ratio:3/4;border-radius:12px;background:#14506a;touch-action:none;cursor:none}
+#ecran{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:10px;padding:20px;background:rgba(29,18,58,.62);border-radius:12px;color:#fff}
+#ecran[hidden]{display:none}
+#ecran h2{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0}
+#ecran p{margin:0;max-width:30ch}
+button{font:800 20px "Baloo 2",system-ui,sans-serif;background:var(--acc);color:#fff;border:0;border-radius:999px;padding:10px 30px;min-height:48px;cursor:pointer;justify-self:center;box-shadow:0 5px 0 #b02a1a}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #b02a1a}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+aside{background:var(--panel);border-radius:18px;padding:20px 22px}
+aside h2{margin:0 0 8px;font-size:24px;line-height:1.1}
+ul{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:10px}
+li{display:flex;gap:12px;align-items:center}
+li svg{flex:none}
+kbd{font:700 14px "Baloo 2",sans-serif;background:var(--bg);border-radius:6px;padding:1px 7px}
+.note{color:var(--soft);font-size:14px;margin:0}
+footer{padding-bottom:24px;color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Minou pêcheur</h1>
+  <p>Remplis le panier avant la nuit.</p>
+</header>
+<main>
+  <section class="boitier" aria-label="Jeu">
+    <div class="hud">
+      <span>Score <b id="score">0</b></span>
+      <span>Niveau <b id="niveau">1</b></span>
+      <span id="vies" aria-label="Vies">♥♥♥</span>
+      <span>Record <b id="record">0</b></span>
+    </div>
+    <div class="ecran-zone">
+      <canvas id="jeu" aria-label="Le chat sur le ponton attrape les poissons"></canvas>
+      <div id="ecran">
+        <h2 id="ecran-titre">Minou pêcheur</h2>
+        <p id="ecran-texte">Attrape les poissons, évite les oursins.</p>
+        <button id="jouer" type="button">Jouer</button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <h2>Comment jouer</h2>
+    <ul>
+      <li><svg width="44" height="26" viewBox="0 0 44 26"><ellipse cx="17" cy="13" rx="15" ry="9" fill="#ff7a3d"/><path d="M29 13 42 3v20z" fill="#ff7a3d"/><circle cx="9" cy="11" r="3" fill="#fff"/><circle cx="8.6" cy="11" r="1.6" fill="#1a1a2e"/></svg><span>Poisson attrapé : <b>+1</b>. Poisson raté : <b>−1 vie</b>.</span></li>
+      <li><svg width="44" height="26" viewBox="0 0 44 26"><ellipse cx="17" cy="13" rx="15" ry="9" fill="#ffcf33" stroke="#fff3b0" stroke-width="2"/><path d="M29 13 42 3v20z" fill="#ffcf33"/><circle cx="9" cy="11" r="3" fill="#fff"/><circle cx="8.6" cy="11" r="1.6" fill="#1a1a2e"/></svg><span>Poisson doré : <b>+5</b>, et le rater ne coûte rien.</span></li>
+      <li><svg width="44" height="30" viewBox="0 0 44 30"><g stroke="#2a1f3d" stroke-width="3" stroke-linecap="round"><path d="M22 2v26M9 15h26M13 6l18 18M31 6 13 24"/></g><circle cx="22" cy="15" r="8" fill="#2a1f3d"/><circle cx="19" cy="12" r="2" fill="#8d6cc0"/></svg><span>Oursin dans le panier : <b>−1 vie</b>.</span></li>
+    </ul>
+    <p>Déplace le chat avec <kbd>←</kbd> <kbd>→</kbd> (ou <kbd>Q</kbd> <kbd>D</kbd>), la souris ou le doigt. <kbd>P</kbd> met en pause, <kbd>Espace</kbd> lance une partie.</p>
+    <p class="note">Tous les 15 points, tu passes au niveau suivant : ça tombe plus vite et plus souvent.</p>
+  </aside>
+</main>
+<footer>Un jeu en HTML, CSS et JavaScript, sans bibliothèque. Le record est gardé dans ton navigateur.</footer>
+
+<script>
+{
+// ---------- Préparation du dessin ----------
+const cv = document.getElementById('jeu'), ctx = cv.getContext('2d');
+const W = 480, H = 640, K = 2;          // taille "logique" du jeu ; K = netteté x2
+cv.width = W * K; cv.height = H * K; ctx.scale(K, K);
+const $ = id => document.getElementById(id);
+const ecran = $('ecran'), titre = $('ecran-titre'), texte = $('ecran-texte'), jouer = $('jouer');
+const HORIZON = 360, PONTON = H - 95, PANIER = H - 225; // hauteurs clés (en pixels)
+const couleurs = ['#ff7a3d', '#3db2ff', '#ff5c8a', '#7ad04f'];
+
+// ---------- État du jeu ----------
+let st, best = 0, keys = {}, cible = null, last = 0, run = false, pause = false, t = 0;
+const nouvellePartie = () => st = { x: W / 2, items: [], fx: [], score: 0, vies: 3, attente: .8, aie: 0 };
+const niveau = () => 1 + Math.floor(st.score / 15);
+nouvellePartie();
+
+function majHud() {
+  $('score').textContent = st.score;
+  $('niveau').textContent = niveau();
+  $('vies').textContent = '♥'.repeat(Math.max(0, st.vies)) + '♡'.repeat(3 - Math.max(0, st.vies));
+  $('record').textContent = best;
+}
+
+// Fait tomber un nouvel objet : plus le niveau monte, plus il y a d'oursins
+function lancerObjet() {
+  const L = niveau(), r = Math.random(), pOursin = Math.min(.1 + L * .025, .3);
+  const type = r < pOursin ? 'oursin' : r < pOursin + .08 ? 'or' : 'poisson';
+  st.items.push({ type, x: 30 + Math.random() * (W - 60), y: -30, vy: 110 + L * 22 + Math.random() * 50,
+                  a: Math.random() * 6, c: couleurs[Math.random() * 4 | 0] });
+}
+
+function texteFlottant(txt, x, y, c) { st.fx.push({ txt, x, y, vx: 0, vy: -70, g: 0, vie: .9, c }); }
+function eclaboussure(x) {
+  for (let i = 0; i < 10; i++) st.fx.push({ x, y: PONTON + 4, vx: (Math.random() - .5) * 160, vy: -120 - Math.random() * 140, g: 600, vie: .6 });
+}
+
+function attrape(it) {
+  if (it.type === 'oursin') { st.vies--; st.aie = .6; texteFlottant('Aïe !', it.x, PANIER - 20, '#ff4f3a'); }
+  else if (it.type === 'or') { st.score += 5; texteFlottant('+5', it.x, PANIER - 20, '#ffcf33'); }
+  else { st.score++; texteFlottant('+1', it.x, PANIER - 20, '#fff'); }
+  verifier();
+}
+function rate(it) {
+  eclaboussure(it.x);
+  if (it.type === 'poisson') { st.vies--; texteFlottant('Raté', it.x, PONTON - 30, '#ffd1c8'); verifier(); }
+}
+function verifier() {
+  if (st.score > best) { best = st.score; try { localStorage.setItem('minou-record', best); } catch (e) {} }
+  majHud();
+  if (st.vies <= 0) finPartie();
+}
+
+// ---------- Mise à jour (appelée à chaque image) ----------
+function maj(dt) {
+  t += dt;
+  const dir = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.q || keys.a ? 1 : 0);
+  if (dir) { st.x += dir * 440 * dt; cible = null; }
+  else if (cible != null) st.x += (cible - st.x) * Math.min(1, dt * 14);
+  st.x = Math.max(55, Math.min(W - 55, st.x));
+
+  st.attente -= dt;
+  if (st.attente <= 0) { lancerObjet(); st.attente = Math.max(.32, 1 - niveau() * .07) * (.7 + Math.random() * .6); }
+
+  for (const it of st.items) {
+    const avant = it.y; it.y += it.vy * dt; it.a += dt * 3;
+    // L'objet traverse le bord du panier ET il est au-dessus du panier ?
+    if (avant < PANIER && it.y >= PANIER && Math.abs(it.x - st.x) < 54) { it.fini = 1; attrape(it); }
+    else if (it.y > PONTON) { it.fini = 1; rate(it); }
+    if (!run) return;
+  }
+  st.items = st.items.filter(i => !i.fini);
+  for (const f of st.fx) { f.vie -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += f.g * dt; }
+  st.fx = st.fx.filter(f => f.vie > 0);
+  st.aie = Math.max(0, st.aie - dt);
+}
+
+// ---------- Dessin ----------
+function decor() {
+  // Ciel du coucher de soleil
+  let g = ctx.createLinearGradient(0, 0, 0, HORIZON);
+  g.addColorStop(0, '#3b2a6b'); g.addColorStop(.55, '#d9607e'); g.addColorStop(1, '#ffc078');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, HORIZON);
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  for (const [x, y] of [[40, 30], [120, 60], [210, 22], [330, 48], [440, 26], [80, 110], [380, 96]]) ctx.fillRect(x, y, 2, 2);
+  // Soleil
+  ctx.fillStyle = 'rgba(255,227,161,.35)'; ctx.beginPath(); ctx.arc(150, HORIZON, 86, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#ffe3a1'; ctx.beginPath(); ctx.arc(150, HORIZON, 60, Math.PI, 0); ctx.fill();
+  // Nuages qui dérivent
+  ctx.fillStyle = 'rgba(255,200,210,.55)';
+  for (const [x0, y, s] of [[60, 150, 1], [300, 110, .8], [520, 190, 1.2]]) {
+    const x = ((x0 + t * 8 * s) % (W + 160)) - 80;
+    ctx.beginPath(); ctx.ellipse(x, y, 46 * s, 12 * s, 0, 0, 7); ctx.ellipse(x + 26 * s, y - 9 * s, 26 * s, 12 * s, 0, 0, 7); ctx.fill();
+  }
+  // Phare sur son rocher, à droite
+  ctx.fillStyle = '#2b2147'; ctx.beginPath(); ctx.ellipse(410, HORIZON + 4, 58, 18, 0, Math.PI, 0); ctx.fill();
+  ctx.save(); ctx.globalAlpha = .18 + .1 * Math.sin(t * 2); ctx.fillStyle = '#fff3b0';
+  const ang = Math.sin(t * .8) * .5; ctx.beginPath(); ctx.moveTo(410, HORIZON - 112);
+  ctx.lineTo(410 - 260, HORIZON - 150 + ang * 120); ctx.lineTo(410 - 260, HORIZON - 100 + ang * 120); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#f6eee6'; ctx.beginPath(); ctx.moveTo(396, HORIZON - 8); ctx.lineTo(402, HORIZON - 104); ctx.lineTo(418, HORIZON - 104); ctx.lineTo(424, HORIZON - 8); ctx.fill();
+  ctx.fillStyle = '#e2453b'; for (const y of [HORIZON - 40, HORIZON - 76]) ctx.fillRect(399, y, 22, 12);
+  ctx.fillStyle = '#ffe680'; ctx.fillRect(403, HORIZON - 118, 14, 14);
+  ctx.fillStyle = '#2b2147'; ctx.beginPath(); ctx.moveTo(398, HORIZON - 118); ctx.lineTo(410, HORIZON - 132); ctx.lineTo(422, HORIZON - 118); ctx.fill();
+  // Mer
+  g = ctx.createLinearGradient(0, HORIZON, 0, PONTON);
+  g.addColorStop(0, '#3a86a8'); g.addColorStop(1, '#0f3a55');
+  ctx.fillStyle = g; ctx.fillRect(0, HORIZON, W, PONTON - HORIZON);
+  ctx.fillStyle = 'rgba(255,213,154,.55)';
+  for (let i = 0; i < 6; i++) { const w = 90 - i * 12; ctx.fillRect(150 - w / 2 + Math.sin(t * 2 + i) * 6, HORIZON + 8 + i * 14, w, 3); }
+  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2;
+  for (let r = 0; r < 5; r++) {
+    const y = HORIZON + 30 + r * 30; ctx.beginPath();
+    for (let x = 0; x <= W; x += 12) ctx.lineTo(x, y + Math.sin(x / 30 + t * 1.5 + r) * 3);
+    ctx.stroke();
+  }
+  // Ponton en bois
+  ctx.fillStyle = '#8a5a3c'; ctx.fillRect(0, PONTON, W, H - PONTON);
+  ctx.fillStyle = '#b47a52'; ctx.fillRect(0, PONTON, W, 6);
+  ctx.fillStyle = '#6b4129'; for (let x = 40; x < W; x += 56) ctx.fillRect(x, PONTON + 6, 3, H - PONTON);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, H - 22, W, 22);
+}
+
+function poisson(x, y, c, a, dore) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(a) * .4);
+  if (dore) { ctx.fillStyle = 'rgba(255,236,140,.35)'; ctx.beginPath(); ctx.arc(4, 0, 28 + Math.sin(a * 2) * 3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, 0, 18, 10, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(28, -11); ctx.lineTo(28, 11); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-2, -4, 10, 3, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-10, -2, 3.6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#1a1a2e'; ctx.beginPath(); ctx.arc(-10.6, -2, 1.9, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function oursin(x, y, a) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a * .3);
+  ctx.strokeStyle = '#2a1f3d'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i < 12; i++) { const r = i / 12 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(r) * 22, Math.sin(r) * 22); ctx.stroke(); }
+  ctx.fillStyle = '#2a1f3d'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fill();
+  ctx.fillStyle = '#8d6cc0'; ctx.beginPath(); ctx.arc(-4, -4, 3, 0, 7); ctx.arc(4, 3, 2, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+function chat() {
+  const x = st.x, P = PONTON, roux = '#f29a3a', fonce = '#c96d1f';
+  // L'œil suit l'objet le plus proche (petit détail qui donne de la vie)
+  const proche = st.items.reduce((m, i) => !m || i.y > m.y ? i : m, null);
+  const regard = proche ? Math.max(-2.5, Math.min(2.5, (proche.x - x) / 40)) : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, P + 3, 48, 7, 0, 0, 7); ctx.fill();
+  // Queue
+  ctx.strokeStyle = roux; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.beginPath();
+  ctx.moveTo(x + 26, P - 10); ctx.quadraticCurveTo(x + 66, P - 20, x + 58 + Math.sin(t * 3) * 8, P - 62); ctx.stroke();
+  // Corps et ventre
+  ctx.fillStyle = roux; ctx.beginPath(); ctx.ellipse(x, P - 30, 36, 32, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = fonce; ctx.beginPath(); ctx.ellipse(x + 10, P - 30, 26, 30, 0, -1.2, 1.2); ctx.fill();
+  ctx.fillStyle = '#ffd7a0'; ctx.beginPath(); ctx.ellipse(x - 4, P - 24, 19, 20, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = roux; ctx.beginPath(); ctx.ellipse(x - 18, P - 3, 13, 7, 0, 0, 7); ctx.ellipse(x + 18, P - 3, 13, 7, 0, 0, 7); ctx.fill();
+  // Bras levés vers le panier
+  ctx.strokeStyle = roux; ctx.lineWidth = 12;
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * 24, P - 48); ctx.quadraticCurveTo(x + s * 50, P - 80, x + s * 42, P - 118); ctx.stroke(); }
+  // Tête
+  const hy = P - 74;
+  ctx.fillStyle = roux;
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * 24, hy - 8); ctx.lineTo(x + s * 20, hy - 36); ctx.lineTo(x + s * 4, hy - 22); ctx.fill(); }
+  ctx.fillStyle = '#ff9fb0'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * 19, hy - 12); ctx.lineTo(x + s * 18, hy - 28); ctx.lineTo(x + s * 9, hy - 20); ctx.fill(); }
+  ctx.fillStyle = roux; ctx.beginPath(); ctx.ellipse(x, hy, 30, 26, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = fonce; for (const dx of [-6, 0, 6]) ctx.fillRect(x + dx - 1.5, hy - 25, 3, 9);
+  ctx.fillStyle = '#ffd7a0'; ctx.beginPath(); ctx.ellipse(x, hy + 9, 15, 11, 0, 0, 7); ctx.fill();
+  if (st.aie > 0) { // yeux en croix quand il attrape un oursin
+    ctx.strokeStyle = '#2b1838'; ctx.lineWidth = 3;
+    for (const s of [-1, 1]) { const ex = x + s * 11, ey = hy - 4; ctx.beginPath(); ctx.moveTo(ex - 5, ey - 5); ctx.lineTo(ex + 5, ey + 5); ctx.moveTo(ex + 5, ey - 5); ctx.lineTo(ex - 5, ey + 5); ctx.stroke(); }
+  } else {
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x + s * 11, hy - 4, 7, 8, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#1f2a1a'; ctx.beginPath(); ctx.ellipse(x + s * 11 + regard, hy - 7, 3.5, 5, 0, 0, 7); ctx.fill();
+    }
+  }
+  ctx.fillStyle = '#e8607a'; ctx.beginPath(); ctx.moveTo(x - 4, hy + 4); ctx.lineTo(x + 4, hy + 4); ctx.lineTo(x, hy + 9); ctx.fill();
+  ctx.strokeStyle = 'rgba(60,30,30,.6)'; ctx.lineWidth = 1.4;
+  for (const s of [-1, 1]) for (const d of [-3, 2]) { ctx.beginPath(); ctx.moveTo(x + s * 14, hy + 8); ctx.lineTo(x + s * 38, hy + 8 + d * 2); ctx.stroke(); }
+  // Panier en osier
+  const py = PANIER;
+  ctx.fillStyle = '#c98a4b'; ctx.beginPath(); ctx.moveTo(x - 54, py); ctx.lineTo(x + 54, py); ctx.lineTo(x + 40, py + 30); ctx.lineTo(x - 40, py + 30); ctx.fill();
+  ctx.strokeStyle = '#9c6330'; ctx.lineWidth = 2;
+  for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(x + i * 14, py + 4); ctx.lineTo(x + i * 11, py + 30); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(x - 48, py + 15); ctx.lineTo(x + 48, py + 15); ctx.stroke();
+  ctx.fillStyle = '#8a5424'; ctx.fillRect(x - 56, py - 4, 112, 8);
+  ctx.fillStyle = roux; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(x + s * 42, py + 8, 8, 0, 7); ctx.fill(); }
+}
+
+function dessiner() {
+  decor();
+  for (const it of st.items) it.type === 'oursin' ? oursin(it.x, it.y, it.a) : poisson(it.x, it.y, it.type === 'or' ? '#ffcf33' : it.c, it.a, it.type === 'or');
+  chat();
+  for (const f of st.fx) {
+    ctx.globalAlpha = Math.min(1, f.vie * 2);
+    if (f.txt) { ctx.fillStyle = f.c; ctx.font = '800 24px "Baloo 2", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.txt, f.x, f.y); }
+    else { ctx.fillStyle = '#bfe8ff'; ctx.beginPath(); ctx.arc(f.x, f.y, 3, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+  if (st.aie > 0) { ctx.fillStyle = `rgba(255,60,40,${st.aie * .35})`; ctx.fillRect(0, 0, W, H); }
+}
+
+// ---------- Boucle principale ----------
+function boucle(now) {
+  const dt = Math.min((now - last) / 1000, .05); last = now;
+  if (run && !pause) maj(dt); else t += dt * .3;
+  dessiner();
+  requestAnimationFrame(boucle);
+}
+
+function montrer(h, p, b) { titre.textContent = h; texte.textContent = p; jouer.textContent = b; ecran.hidden = false; }
+function demarrer() { nouvellePartie(); majHud(); run = true; pause = false; ecran.hidden = true; cv.focus?.(); }
+function finPartie() {
+  run = false;
+  montrer('Fin de partie', `Tu as attrapé ${st.score} point${st.score > 1 ? 's' : ''}. Record : ${best}.`, 'Rejouer');
+}
+function basculerPause() {
+  if (!run) return;
+  pause = !pause;
+  pause ? montrer('Pause', 'Le chat t’attend sur le ponton.', 'Reprendre') : (ecran.hidden = true);
+}
+
+jouer.addEventListener('click', () => (run && pause) ? basculerPause() : demarrer());
+addEventListener('keydown', e => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (['ArrowLeft', 'ArrowRight', ' '].includes(k)) e.preventDefault();
+  if (k === 'p') return basculerPause();
+  if ((k === ' ' || k === 'Enter') && !ecran.hidden && document.activeElement !== jouer) return jouer.click();
+  keys[k] = true;
+});
+addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
+cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); cible = (e.clientX - r.left) / r.width * W; });
+cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); cible = (e.clientX - r.left) / r.width * W; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && run && !pause) basculerPause(); });
+
+// ---------- Démarrage (le record survit aux mises à jour de la page) ----------
+function start(data) {
+  let saved = 0; try { saved = +localStorage.getItem('minou-record') || 0; } catch (e) {}
+  best = Math.max(saved, +data?.best || 0);
+  majHud();
+  requestAnimationFrame(n => { last = n; boucle(n); });
+}
+window.claude?.hot?.snapshot(() => ({ best }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
