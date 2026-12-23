@@ -1,0 +1,1422 @@
+<roblox version="4">
+<Item class="Lighting" referent="1"><Properties><string name="Name">Lighting</string><float name="Brightness">2.5</float><float name="ClockTime">14</float></Properties>
+</Item>
+<Item class="ReplicatedStorage" referent="3"><Properties><string name="Name">ReplicatedStorage</string></Properties>
+<Item class="ModuleScript" referent="2"><Properties><string name="Name">Config</string><string name="Source"><![CDATA[-- TOUS LES RÉGLAGES DU JEU SONT ICI
+-- (ModuleScript dans ReplicatedStorage : le serveur ET les joueurs le lisent)
+local Config = {}
+
+-- Colle ici l'identifiant de TON enregistrement du « us »
+-- Exemple : "rbxassetid://123456789". Vide = pas de son.
+Config.SonUs = ""
+
+Config.TempsEntreUs = 0.8 -- secondes entre deux « us »
+Config.TempsEntreSauvegardes = 60 -- secondes
+Config.NiveauMax = 25
+Config.EcartTerrains = 70 -- distance entre les terrains des joueurs
+Config.FansMax = 8 -- nombre de fans visibles dans ta tribune
+
+Config.Zones = {
+	{ nom = "Jardin", dernierNiveau = 5, couleur = Color3.fromRGB(92, 180, 80) },
+	{ nom = "Toits", dernierNiveau = 10, couleur = Color3.fromRGB(190, 100, 75) },
+	{ nom = "Montagne", dernierNiveau = 15, couleur = Color3.fromRGB(125, 125, 135) },
+	{ nom = "Nuages", dernierNiveau = 20, couleur = Color3.fromRGB(225, 240, 255) },
+	{ nom = "Lune", dernierNiveau = 25, couleur = Color3.fromRGB(165, 160, 185) },
+}
+
+-- ===== BALLES (apparences) =====
+-- id : ne jamais le changer une fois le jeu publié (il est sauvegardé)
+-- matiere : nom d'un Enum.Material ; trainee : couleur de la traînée en vol
+-- effet : "feu", "etincelles", "fumee" ou nil
+Config.Balles = {
+	{ id = "classique", nom = "Classique", prix = 0, couleur = Color3.fromRGB(255, 125, 30), matiere = "SmoothPlastic" },
+	{ id = "pasteque", nom = "Pastèque", prix = 60, couleur = Color3.fromRGB(70, 170, 70), matiere = "SmoothPlastic", trainee = Color3.fromRGB(255, 90, 110) },
+	{ id = "bubblegum", nom = "Bubble-gum", prix = 180, couleur = Color3.fromRGB(255, 140, 210), matiere = "SmoothPlastic", trainee = Color3.fromRGB(255, 200, 240) },
+	{ id = "glace", nom = "Glaçon", prix = 450, couleur = Color3.fromRGB(170, 230, 255), matiere = "Ice", trainee = Color3.fromRGB(210, 245, 255), effet = "etincelles" },
+	{ id = "lave", nom = "Lave", prix = 1000, couleur = Color3.fromRGB(255, 80, 20), matiere = "Neon", trainee = Color3.fromRGB(255, 160, 40), effet = "feu" },
+	{ id = "toxique", nom = "Toxique", prix = 2200, couleur = Color3.fromRGB(120, 255, 60), matiere = "Neon", trainee = Color3.fromRGB(80, 255, 80), effet = "fumee" },
+	{ id = "galaxie", nom = "Galaxie", prix = 5000, couleur = Color3.fromRGB(90, 50, 200), matiere = "ForceField", trainee = Color3.fromRGB(180, 120, 255), effet = "etincelles" },
+	{ id = "or", nom = "Or massif", prix = 12000, couleur = Color3.fromRGB(255, 200, 40), matiere = "Foil", trainee = Color3.fromRGB(255, 230, 120), effet = "etincelles" },
+}
+
+-- ===== FANS (tes supporters dans la tribune) =====
+-- forme : "animal", "oiseau", "poisson", "legume" ou "pain"
+-- accessoire : "cornes", "corne", "ailes", "lunettes", "couronne", "casque", "feuilles" ou nil
+-- bonus : force en plus à chaque « us » (0.05 = +5 %)
+Config.Fans = {
+	{ id = "poussin", nom = "Poussin Supporter", prix = 40, bonus = 0.05, forme = "oiseau", taille = 1.4, couleur = Color3.fromRGB(255, 225, 60), accessoire = nil, cri = "Piou piou !" },
+	{ id = "capy", nom = "Capybara Zen", prix = 150, bonus = 0.08, forme = "animal", taille = 2, couleur = Color3.fromRGB(150, 105, 70), accessoire = "lunettes", cri = "Tranquille..." },
+	{ id = "grenouille", nom = "Grenouille Rappeuse", prix = 350, bonus = 0.10, forme = "animal", taille = 1.6, couleur = Color3.fromRGB(80, 200, 90), accessoire = "casque", cri = "Yo yo US !" },
+	{ id = "patatoro", nom = "Patatoro", prix = 800, bonus = 0.12, forme = "legume", taille = 1.8, couleur = Color3.fromRGB(200, 160, 90), accessoire = "cornes", cri = "PATATOROOO !" },
+	{ id = "carotte", nom = "Carotte Ninja", prix = 1500, bonus = 0.15, forme = "legume", taille = 1.8, couleur = Color3.fromRGB(255, 130, 30), accessoire = "feuilles", cri = "Hiyaa !" },
+	{ id = "licorne", nom = "Licorne Disco", prix = 3000, bonus = 0.20, forme = "animal", taille = 2.1, couleur = Color3.fromRGB(250, 220, 255), accessoire = "corne", cri = "Paillettes !" },
+	{ id = "baguettino", nom = "Baguettino Muscolino", prix = 6000, bonus = 0.25, forme = "pain", taille = 2.4, couleur = Color3.fromRGB(215, 160, 80), accessoire = nil, cri = "CROUSTI-US !" },
+	{ id = "requin", nom = "Requin Volant", prix = 10000, bonus = 0.30, forme = "poisson", taille = 2.2, couleur = Color3.fromRGB(100, 140, 190), accessoire = "ailes", cri = "Glouglou !" },
+	{ id = "dragon", nom = "Bébé Dragon", prix = 16000, bonus = 0.40, forme = "animal", taille = 2.2, couleur = Color3.fromRGB(200, 50, 60), accessoire = "ailes", cri = "Grrr... US !" },
+	{ id = "phenix", nom = "Phénix Royal", prix = 30000, bonus = 0.60, forme = "oiseau", taille = 2.4, couleur = Color3.fromRGB(255, 110, 30), accessoire = "couronne", cri = "Renais, champion !" },
+}
+
+-- Recherche par identifiant
+function Config.Trouver(liste, id)
+	for _, objet in liste do
+		if objet.id == id then
+			return objet
+		end
+	end
+	return nil
+end
+
+-- Distance du panier : il recule de 20 % à chaque niveau
+function Config.Distance(niveau: number): number
+	return 40 * 1.2 ^ (niveau - 1)
+end
+
+-- Force gagnée à chaque « us » : augmente avec le niveau
+function Config.GainParUs(niveau: number): number
+	return math.floor(1.28 ^ (niveau - 1) + 0.5)
+end
+
+-- Pièces gagnées pour un panier réussi
+function Config.PiecesParPanier(niveau: number): number
+	return math.floor(10 * niveau ^ 1.5)
+end
+
+-- Distance que le joueur peut atteindre avec sa force
+function Config.Portee(force: number): number
+	return 22 + 5 * math.sqrt(force)
+end
+
+-- Précision de la jauge : 0 = raté, 1 = parfait
+function Config.BonusPrecision(precision: number): number
+	return 0.7 + 0.45 * math.clamp(precision, 0, 1)
+end
+
+function Config.HauteurPanier(niveau: number): number
+	return 10 + Config.Distance(niveau) * 0.12
+end
+
+function Config.DureeVol(distance: number): number
+	return math.clamp(0.9 + distance / 700, 1, 4.5)
+end
+
+function Config.Zone(niveau: number)
+	for _, zone in Config.Zones do
+		if niveau <= zone.dernierNiveau then
+			return zone
+		end
+	end
+	return Config.Zones[#Config.Zones]
+end
+
+-- "a,b,c" <-> { a = true, b = true, c = true }
+-- (les attributs Roblox ne peuvent pas contenir de tableau, on passe par du texte)
+function Config.VersTexte(ensemble): string
+	local liste = {}
+	for id in ensemble do
+		table.insert(liste, id)
+	end
+	table.sort(liste)
+	return table.concat(liste, ",")
+end
+
+function Config.DepuisTexte(texte: string?)
+	local ensemble = {}
+	for id in string.gmatch(texte or "", "[^,]+") do
+		ensemble[id] = true
+	end
+	return ensemble
+end
+
+return Config
+]]></string></Properties>
+</Item>
+</Item>
+<Item class="ServerScriptService" referent="6"><Properties><string name="Name">ServerScriptService</string></Properties>
+<Item class="ModuleScript" referent="4"><Properties><string name="Name">Sauvegarde</string><string name="Source"><![CDATA[-- Sauvegarde automatique (DataStore Roblox)
+-- (ModuleScript dans ServerScriptService)
+local Sauvegarde = {}
+
+-- Ces nombres ne font que MONTER. On garde toujours la meilleure valeur,
+-- donc une vieille sauvegarde ne peut jamais en écraser une plus récente.
+-- Astuce pour l'argent : on ne sauvegarde pas « Pièces » (qui baisse quand
+-- on achète) mais « gagnées » et « dépensées », qui ne font que monter.
+-- Pièces = PiecesGagnees - PiecesDepensees
+local NOMBRES = { "Force", "Niveau", "Paniers", "PiecesGagnees", "PiecesDepensees" }
+
+-- Ces listes ne font que grandir (on ne perd jamais une balle ou un fan)
+local LISTES = { "Balles", "Fans" }
+
+-- Réessaie plusieurs fois si Roblox ne répond pas
+local function essayer(action)
+	local attente = 1
+	local ok, resultat
+	for essai = 1, 4 do
+		ok, resultat = pcall(action)
+		if ok then
+			return true, resultat
+		end
+		if essai < 4 then
+			task.wait(attente)
+			attente *= 2
+		end
+	end
+	warn("[Sauvegarde] " .. tostring(resultat))
+	return false, nil
+end
+
+-- Renvoie (réussi, données). Un nouveau joueur donne : true, nil
+function Sauvegarde.Charger(magasin, cle)
+	return essayer(function()
+		return (magasin:GetAsync(cle))
+	end)
+end
+
+function Sauvegarde.Enregistrer(magasin, cle, valeurs)
+	return (essayer(function()
+		return (magasin:UpdateAsync(cle, function(ancien)
+			local nouveau = if type(ancien) == "table" then ancien else {}
+			for _, champ in NOMBRES do
+				nouveau[champ] = math.max(tonumber(nouveau[champ]) or 0, valeurs[champ] or 0)
+			end
+			for _, champ in LISTES do
+				-- union : tout ce qui était déjà là + ce qu'on a maintenant
+				local union = {}
+				local vus = {}
+				for _, id in (if type(nouveau[champ]) == "table" then nouveau[champ] else {}) do
+					if type(id) == "string" and not vus[id] then
+						vus[id] = true
+						table.insert(union, id)
+					end
+				end
+				for id in valeurs[champ] or {} do
+					if not vus[id] then
+						vus[id] = true
+						table.insert(union, id)
+					end
+				end
+				nouveau[champ] = union
+			end
+			nouveau.BalleEquipee = valeurs.BalleEquipee
+			return nouveau
+		end))
+	end))
+end
+
+return Sauvegarde
+]]></string></Properties>
+</Item>
+<Item class="Script" referent="5"><Properties><string name="Name">Serveur</string><token name="RunContext">0</token><string name="Source"><![CDATA[-- Script dans ServerScriptService : c'est le serveur qui décide de tout
+-- (force, paniers, pièces, achats). Les joueurs ne peuvent pas tricher
+-- en modifiant leur propre jeu.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local DataStoreService = game:GetService("DataStoreService")
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Sauvegarde = require(ServerScriptService:WaitForChild("Sauvegarde"))
+
+-- Échoue si le jeu n'est pas encore publié : on joue alors sans sauvegarde
+local magasinOk, magasin = pcall(function()
+	return DataStoreService:GetDataStore("Progression_v1")
+end)
+if not magasinOk then
+	warn("[Sauvegarde] désactivée : publie le jeu pour l'activer. " .. tostring(magasin))
+end
+
+local tirer = Instance.new("RemoteEvent")
+tirer.Name = "Tirer"
+tirer.Parent = ReplicatedStorage
+local volBalle = Instance.new("RemoteEvent")
+volBalle.Name = "VolBalle"
+volBalle.Parent = ReplicatedStorage
+-- RemoteFunction : le joueur demande, le serveur répond (ok, message)
+local boutique = Instance.new("RemoteFunction")
+boutique.Name = "Boutique"
+boutique.Parent = ReplicatedStorage
+
+local function creerPart(nom, taille, cframe, couleur, parent)
+	local p = Instance.new("Part")
+	p.Name = nom
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Size = taille
+	p.CFrame = cframe
+	p.Color = couleur
+	p.Parent = parent
+	return p
+end
+
+-- ===== DÉCOR : une bande de sol par zone =====
+local decor = Instance.new("Folder")
+decor.Name = "Decor"
+decor.Parent = workspace
+
+local debut = -60
+for i, zone in Config.Zones do
+	local fin = if i == #Config.Zones
+		then Config.Distance(Config.NiveauMax) + 200
+		else (Config.Distance(zone.dernierNiveau) + Config.Distance(zone.dernierNiveau + 1)) / 2
+	local z = debut
+	while z < fin do -- une Part ne peut pas dépasser 2048 studs
+		local longueur = math.min(1000, fin - z)
+		creerPart(zone.nom, Vector3.new(1000, 4, longueur), CFrame.new(0, -2, -(z + longueur / 2)), zone.couleur, decor)
+		z += longueur
+	end
+	debut = fin
+end
+
+-- ===== PANIER =====
+local function creerPanier(nom)
+	local m = Instance.new("Model")
+	m.Name = nom
+	local centre = creerPart("Centre", Vector3.new(1, 1, 1), CFrame.new(), Color3.new(1, 1, 1), m)
+	centre.Transparency = 1
+	centre.CanCollide = false
+	creerPart("Planche", Vector3.new(10, 7, 0.6), CFrame.new(0, 2.5, -3.6), Color3.new(1, 1, 1), m)
+	creerPart("Carre", Vector3.new(4, 3, 0.7), CFrame.new(0, 2, -3.5), Color3.fromRGB(230, 60, 50), m)
+	for i = 1, 16 do
+		local a = i / 16 * math.pi * 2
+		local cf = CFrame.Angles(0, a, 0) * CFrame.new(0, 0, 3)
+		creerPart("Anneau", Vector3.new(1.3, 0.4, 0.4), cf, Color3.fromRGB(255, 110, 20), m).CanCollide = false
+	end
+	m.PrimaryPart = centre
+
+	local panneau = Instance.new("BillboardGui")
+	panneau.Name = "Panneau"
+	panneau.Size = UDim2.fromOffset(200, 50)
+	panneau.StudsOffsetWorldSpace = Vector3.new(0, 10, 0)
+	panneau.AlwaysOnTop = true
+	panneau.MaxDistance = math.huge
+	panneau.Adornee = centre
+	local texte = Instance.new("TextLabel")
+	texte.Name = "Texte"
+	texte.Size = UDim2.fromScale(1, 1)
+	texte.BackgroundTransparency = 1
+	texte.Font = Enum.Font.FredokaOne
+	texte.TextSize = 22
+	texte.TextColor3 = Color3.new(1, 1, 1)
+	texte.TextStrokeTransparency = 0
+	texte.Parent = panneau
+	panneau.Parent = centre
+	m.Parent = workspace
+	return m
+end
+
+-- ===== TRIBUNE : deux marches où s'installent les fans =====
+-- (les fans eux-mêmes sont dessinés par chaque joueur, voir le script Client)
+local function creerTribune(nom, x)
+	local t = Instance.new("Folder")
+	t.Name = nom
+	local bois = Color3.fromRGB(110, 75, 55)
+	creerPart("Marche1", Vector3.new(6, 2, 16), CFrame.new(x + 13, 1, 2), bois, t).Material = Enum.Material.WoodPlanks
+	creerPart("Marche2", Vector3.new(6, 4, 16), CFrame.new(x + 19, 2, 2), bois:Lerp(Color3.new(0, 0, 0), 0.15), t).Material =
+		Enum.Material.WoodPlanks
+	t.Parent = workspace
+	return t
+end
+
+local donnees = {} -- [joueur] = { place, x, panier, poteau, spawn, tribune, enTir, charge, pret, balles, fans, ... }
+local placesPrises = {}
+
+local function centrePanier(d, niveau)
+	return Vector3.new(d.x, Config.HauteurPanier(niveau), -Config.Distance(niveau))
+end
+
+local function placerPanier(joueur)
+	local d = donnees[joueur]
+	local niveau = joueur:GetAttribute("Niveau")
+	local distance = Config.Distance(niveau)
+	local echelle = 1 + distance / 600 -- plus gros au loin pour rester visible
+	local c = centrePanier(d, niveau)
+	d.panier:ScaleTo(echelle)
+	d.panier:PivotTo(CFrame.new(c))
+	d.poteau.Size = Vector3.new(echelle, c.Y, echelle)
+	d.poteau.CFrame = CFrame.new(c.X, c.Y / 2, c.Z - 4.4 * echelle)
+	local panneau = d.panier.PrimaryPart.Panneau
+	panneau.StudsOffsetWorldSpace = Vector3.new(0, 9 * echelle, 0)
+	panneau.Texte.Text = `{joueur.DisplayName} • {math.floor(distance)} studs`
+end
+
+-- ===== PIÈCES, BALLES ET FANS =====
+local function pieces(d)
+	return d.piecesGagnees - d.piecesDepensees
+end
+
+-- Bonus de force donné par tous les fans possédés (0.25 = +25 %)
+local function bonusFans(d)
+	local total = 0
+	for id in d.fans do
+		local fan = Config.Trouver(Config.Fans, id)
+		if fan then
+			total += fan.bonus
+		end
+	end
+	return total
+end
+
+-- Copie les données du serveur dans des attributs : les attributs d'un
+-- joueur sont visibles par tous les clients (pour l'affichage seulement).
+local function publier(joueur, d)
+	joueur:SetAttribute("Pieces", pieces(d))
+	joueur:SetAttribute("Balles", Config.VersTexte(d.balles))
+	joueur:SetAttribute("Fans", Config.VersTexte(d.fans))
+	joueur:SetAttribute("BonusFans", bonusFans(d))
+end
+
+-- ===== SAUVEGARDE =====
+local enregistrementsEnCours = 0
+
+local function enregistrer(joueur, d)
+	-- si le chargement a échoué, on n'écrit rien pour ne pas abîmer la vraie sauvegarde
+	if not d.charge then
+		return
+	end
+	enregistrementsEnCours += 1
+	local ok = Sauvegarde.Enregistrer(magasin, "joueur_" .. joueur.UserId, {
+		Force = joueur:GetAttribute("Force"),
+		Niveau = joueur:GetAttribute("Niveau"),
+		Paniers = joueur:GetAttribute("Paniers"),
+		PiecesGagnees = d.piecesGagnees,
+		PiecesDepensees = d.piecesDepensees,
+		Balles = d.balles,
+		Fans = d.fans,
+		BalleEquipee = joueur:GetAttribute("Balle"),
+	})
+	enregistrementsEnCours -= 1
+	joueur:SetAttribute("Sauvegarde", if ok then "ok" else "erreur")
+end
+
+-- Après un achat on sauvegarde vite, mais au plus une fois toutes les 6 s
+-- (Roblox limite le nombre d'écritures par minute)
+local function sauvegarderBientot(joueur, d)
+	if d.sauvegardePrevue then
+		return
+	end
+	d.sauvegardePrevue = true
+	task.delay(6, function()
+		d.sauvegardePrevue = false
+		if donnees[joueur] == d then
+			enregistrer(joueur, d)
+		end
+	end)
+end
+
+local function charger(joueur, d)
+	local ok, sauvegarde = false, nil
+	if magasinOk then
+		ok, sauvegarde = Sauvegarde.Charger(magasin, "joueur_" .. joueur.UserId)
+	end
+	if donnees[joueur] ~= d then
+		return -- parti pendant le chargement
+	end
+	if type(sauvegarde) == "table" then
+		joueur:SetAttribute("Force", tonumber(sauvegarde.Force) or 0)
+		joueur:SetAttribute("Niveau", math.clamp(tonumber(sauvegarde.Niveau) or 1, 1, Config.NiveauMax))
+		joueur:SetAttribute("Paniers", tonumber(sauvegarde.Paniers) or 0)
+		d.piecesGagnees = tonumber(sauvegarde.PiecesGagnees) or 0
+		d.piecesDepensees = tonumber(sauvegarde.PiecesDepensees) or 0
+		for _, id in (if type(sauvegarde.Balles) == "table" then sauvegarde.Balles else {}) do
+			if Config.Trouver(Config.Balles, id) then
+				d.balles[id] = true
+			end
+		end
+		for _, id in (if type(sauvegarde.Fans) == "table" then sauvegarde.Fans else {}) do
+			if Config.Trouver(Config.Fans, id) then
+				d.fans[id] = true
+			end
+		end
+		if d.balles[sauvegarde.BalleEquipee] then
+			joueur:SetAttribute("Balle", sauvegarde.BalleEquipee)
+		end
+	end
+	d.charge = ok
+	d.pret = true
+	d.enTir = false
+	publier(joueur, d)
+	joueur:SetAttribute("Sauvegarde", if ok then "ok" else "erreur")
+end
+
+local function arriveeJoueur(joueur)
+	if donnees[joueur] then
+		return
+	end
+	local place = 1
+	while placesPrises[place] do
+		place += 1
+	end
+	placesPrises[place] = true
+	-- places réparties au centre : 0, 1, -1, 2, -2...
+	local rang = math.floor(place / 2) * (if place % 2 == 0 then 1 else -1)
+	local x = rang * Config.EcartTerrains
+
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Terrain_" .. joueur.Name
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Size = Vector3.new(24, 1, 24)
+	spawn.CFrame = CFrame.new(x, 0.5, 0)
+	spawn.Color = Color3.fromRGB(225, 160, 90)
+	spawn.Material = Enum.Material.WoodPlanks
+	spawn.Parent = workspace
+
+	donnees[joueur] = {
+		place = place,
+		x = x,
+		spawn = spawn,
+		panier = creerPanier("Panier_" .. joueur.Name),
+		poteau = creerPart("Poteau", Vector3.one, CFrame.new(), Color3.fromRGB(70, 70, 80), workspace),
+		tribune = creerTribune("Tribune_" .. joueur.Name, x),
+		enTir = true, -- pas de tir avant la fin du chargement
+		charge = false,
+		pret = false,
+		piecesGagnees = 0,
+		piecesDepensees = 0,
+		balles = { classique = true },
+		fans = {},
+	}
+	local d = donnees[joueur]
+	joueur:SetAttribute("Force", 0)
+	joueur:SetAttribute("Niveau", 1)
+	joueur:SetAttribute("Paniers", 0)
+	joueur:SetAttribute("Balle", "classique")
+	joueur:SetAttribute("TerrainX", x) -- les clients en ont besoin pour placer les fans
+	publier(joueur, d)
+
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	for _, nom in { "Force", "Niveau", "Paniers" } do
+		local v = Instance.new("NumberValue")
+		v.Name = nom
+		v.Value = joueur:GetAttribute(nom)
+		joueur:GetAttributeChangedSignal(nom):Connect(function()
+			v.Value = joueur:GetAttribute(nom)
+		end)
+		v.Parent = stats
+	end
+	stats.Parent = joueur
+
+	placerPanier(joueur)
+	joueur.RespawnLocation = spawn
+
+	local function placerPerso(perso)
+		perso:WaitForChild("HumanoidRootPart", 10)
+		task.wait(0.2)
+		if perso.Parent and donnees[joueur] then
+			perso:PivotTo(CFrame.new(x, 5, 0))
+		end
+	end
+	joueur.CharacterAdded:Connect(placerPerso)
+	if joueur.Character then
+		task.spawn(placerPerso, joueur.Character)
+	end
+
+	charger(joueur, d)
+	if donnees[joueur] ~= d then
+		return
+	end
+	placerPanier(joueur)
+
+	-- LA BOUCLE AFK : chaque « us » donne de la force (+ le bonus des fans)
+	while joueur.Parent == Players do
+		task.wait(Config.TempsEntreUs)
+		if joueur.Parent == Players then
+			local gain = Config.GainParUs(joueur:GetAttribute("Niveau")) * (1 + bonusFans(d))
+			joueur:SetAttribute("Force", joueur:GetAttribute("Force") + math.max(1, math.floor(gain + 0.5)))
+		end
+	end
+end
+
+Players.PlayerAdded:Connect(arriveeJoueur)
+for _, joueur in Players:GetPlayers() do
+	task.spawn(arriveeJoueur, joueur)
+end
+
+Players.PlayerRemoving:Connect(function(joueur)
+	local d = donnees[joueur]
+	if d then
+		donnees[joueur] = nil
+		placesPrises[d.place] = nil
+		d.panier:Destroy()
+		d.poteau:Destroy()
+		d.spawn:Destroy()
+		d.tribune:Destroy()
+		enregistrer(joueur, d)
+	end
+end)
+
+-- Sauvegarde automatique régulière
+task.spawn(function()
+	while true do
+		task.wait(Config.TempsEntreSauvegardes)
+		for joueur, d in table.clone(donnees) do
+			task.spawn(enregistrer, joueur, d)
+		end
+	end
+end)
+
+-- Fermeture du serveur : on sauvegarde tout le monde avant l'arrêt
+game:BindToClose(function()
+	for joueur, d in table.clone(donnees) do
+		task.spawn(enregistrer, joueur, d)
+	end
+	task.wait(1)
+	local limite = os.clock() + 25
+	while enregistrementsEnCours > 0 and os.clock() < limite do
+		task.wait(0.1)
+	end
+end)
+
+-- ===== BOUTIQUE : le serveur vérifie tout =====
+-- Le client envoie seulement une DEMANDE ; le prix est lu ici, dans Config.
+boutique.OnServerInvoke = function(joueur, action, categorie, id)
+	local d = donnees[joueur]
+	if not d or not d.pret then
+		return false, "Chargement en cours..."
+	end
+	if type(id) ~= "string" then
+		return false, "Demande invalide"
+	end
+
+	if categorie == "balle" then
+		local balle = Config.Trouver(Config.Balles, id)
+		if not balle then
+			return false, "Balle inconnue"
+		end
+		if action == "acheter" and not d.balles[id] then
+			if pieces(d) < balle.prix then
+				return false, "Pas assez de pièces !"
+			end
+			d.piecesDepensees += balle.prix
+			d.balles[id] = true
+		end
+		if not d.balles[id] then
+			return false, "Tu n'as pas cette balle"
+		end
+		joueur:SetAttribute("Balle", id) -- acheter = équiper tout de suite
+		publier(joueur, d)
+		sauvegarderBientot(joueur, d)
+		return true, `{balle.nom} équipée !`
+	elseif categorie == "fan" and action == "acheter" then
+		local fan = Config.Trouver(Config.Fans, id)
+		if not fan then
+			return false, "Fan inconnu"
+		end
+		if d.fans[id] then
+			return false, "Ce fan te suit déjà"
+		end
+		if pieces(d) < fan.prix then
+			return false, "Pas assez de pièces !"
+		end
+		d.piecesDepensees += fan.prix
+		d.fans[id] = true
+		publier(joueur, d)
+		sauvegarderBientot(joueur, d)
+		return true, `{fan.nom} rejoint ta tribune !`
+	end
+	return false, "Demande invalide"
+end
+
+-- ===== TIR : c'est le serveur qui décide si ça rentre =====
+tirer.OnServerEvent:Connect(function(joueur, precision)
+	local d = donnees[joueur]
+	if not d or d.enTir or type(precision) ~= "number" or precision ~= precision then
+		return
+	end
+	local perso = joueur.Character
+	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+	if not racine then
+		return
+	end
+	d.enTir = true
+
+	local niveau = joueur:GetAttribute("Niveau")
+	local distance = Config.Distance(niveau)
+	local portee = Config.Portee(joueur:GetAttribute("Force")) * Config.BonusPrecision(precision)
+	local reussi = portee >= distance
+	local depart = Vector3.new(d.x, 6, 0)
+	local arrivee = if reussi then centrePanier(d, niveau) else Vector3.new(d.x, 1.5, -portee)
+	local duree = Config.DureeVol(math.min(portee, distance))
+	local gain = if reussi then Config.PiecesParPanier(niveau) else 0
+
+	volBalle:FireAllClients(joueur, depart, arrivee, reussi, duree, math.floor(portee / distance * 100), gain)
+
+	task.delay(duree + 0.8, function()
+		if donnees[joueur] ~= d then
+			return
+		end
+		if reussi then
+			joueur:SetAttribute("Paniers", joueur:GetAttribute("Paniers") + 1)
+			d.piecesGagnees += gain
+			publier(joueur, d)
+			if niveau < Config.NiveauMax then
+				joueur:SetAttribute("Niveau", niveau + 1)
+				placerPanier(joueur)
+			end
+		end
+		d.enTir = false
+	end)
+end)
+]]></string></Properties>
+</Item>
+</Item>
+<Item class="StarterPlayer" referent="9"><Properties><string name="Name">StarterPlayer</string></Properties>
+<Item class="StarterPlayerScripts" referent="8"><Properties><string name="Name">StarterPlayerScripts</string></Properties>
+<Item class="LocalScript" referent="7"><Properties><string name="Name">Client</string><string name="Source"><![CDATA[local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Debris = game:GetService("Debris")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local tirer = ReplicatedStorage:WaitForChild("Tirer")
+local volBalle = ReplicatedStorage:WaitForChild("VolBalle")
+local boutique = ReplicatedStorage:WaitForChild("Boutique")
+local moi = Players.LocalPlayer
+local ORANGE = Color3.fromRGB(255, 125, 30)
+
+local function formater(n: number): string
+	if n >= 1e6 then
+		return string.format("%.1fM", n / 1e6)
+	elseif n >= 1e3 then
+		return string.format("%.1fK", n / 1e3)
+	end
+	return tostring(math.floor(n))
+end
+
+-- ===== INTERFACE =====
+local gui = Instance.new("ScreenGui")
+gui.Name = "Interface"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = moi:WaitForChild("PlayerGui")
+
+local function creerTexte(position, taille, tailleTexte)
+	local t = Instance.new("TextLabel")
+	t.AnchorPoint = Vector2.new(0.5, 0)
+	t.Position = position
+	t.Size = taille
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.FredokaOne
+	t.TextSize = tailleTexte
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0
+	t.Text = ""
+	t.Parent = gui
+	return t
+end
+
+local texteForce = creerTexte(UDim2.new(0.5, 0, 0, 10), UDim2.fromOffset(400, 40), 34)
+local texteNiveau = creerTexte(UDim2.new(0.5, 0, 0, 50), UDim2.fromOffset(400, 28), 20)
+local texteSauvegarde = creerTexte(UDim2.new(0.5, 0, 0, 108), UDim2.fromOffset(400, 20), 14)
+local textePieces = creerTexte(UDim2.new(0.5, 0, 0, 78), UDim2.fromOffset(400, 28), 22)
+textePieces.TextColor3 = Color3.fromRGB(255, 220, 80)
+local message = creerTexte(UDim2.fromScale(0.5, 0.25), UDim2.fromOffset(500, 60), 42)
+message.ZIndex = 10
+
+local jauge = Instance.new("Frame")
+jauge.AnchorPoint = Vector2.new(0.5, 1)
+jauge.Position = UDim2.new(0.5, 0, 1, -100)
+jauge.Size = UDim2.fromOffset(260, 22)
+jauge.BackgroundColor3 = Color3.new(1, 1, 1)
+jauge.BorderSizePixel = 0
+jauge.Parent = gui
+local degrade = Instance.new("UIGradient")
+degrade.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(230, 50, 50)),
+	ColorSequenceKeypoint.new(0.3, Color3.fromRGB(250, 210, 50)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(60, 220, 90)),
+	ColorSequenceKeypoint.new(0.7, Color3.fromRGB(250, 210, 50)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 50, 50)),
+})
+degrade.Parent = jauge
+local curseur = Instance.new("Frame")
+curseur.AnchorPoint = Vector2.new(0.5, 0.5)
+curseur.Size = UDim2.new(0, 6, 1, 12)
+curseur.BackgroundColor3 = Color3.new(0, 0, 0)
+curseur.BorderSizePixel = 0
+curseur.Parent = jauge
+
+local bouton = Instance.new("TextButton")
+bouton.AnchorPoint = Vector2.new(0.5, 1)
+bouton.Position = UDim2.new(0.5, 0, 1, -25)
+bouton.Size = UDim2.fromOffset(200, 60)
+bouton.BackgroundColor3 = ORANGE
+bouton.Font = Enum.Font.FredokaOne
+bouton.TextSize = 28
+bouton.TextColor3 = Color3.new(1, 1, 1)
+bouton.Text = "TIRER (E)"
+bouton.Parent = gui
+local coin = Instance.new("UICorner")
+coin.CornerRadius = UDim.new(0, 16)
+coin.Parent = bouton
+
+local function rafraichir()
+	local force = moi:GetAttribute("Force") or 0
+	local niveau = moi:GetAttribute("Niveau") or 1
+	local bonus = moi:GetAttribute("BonusFans") or 0
+	local gain = math.max(1, math.floor(Config.GainParUs(niveau) * (1 + bonus) + 0.5))
+	texteForce.Text = `💪 {formater(force)}  (+{formater(gain)} par us)`
+	textePieces.Text = `🪙 {formater(moi:GetAttribute("Pieces") or 0)}  •  Fans +{math.floor(bonus * 100 + 0.5)} %`
+	texteNiveau.Text = `{Config.Zone(niveau).nom} • Niveau {niveau} • Panier à {math.floor(Config.Distance(niveau))} • Portée {math.floor(Config.Portee(force))}`
+end
+moi:GetAttributeChangedSignal("Force"):Connect(rafraichir)
+moi:GetAttributeChangedSignal("Niveau"):Connect(rafraichir)
+moi:GetAttributeChangedSignal("Pieces"):Connect(rafraichir)
+moi:GetAttributeChangedSignal("BonusFans"):Connect(rafraichir)
+rafraichir()
+
+local function etatSauvegarde()
+	local etat = moi:GetAttribute("Sauvegarde")
+	texteSauvegarde.Text = if etat == "ok"
+		then "Sauvegarde automatique activée"
+		elseif etat == "erreur" then "⚠ Progression non sauvegardée"
+		else "Chargement..."
+	texteSauvegarde.TextColor3 = if etat == "erreur" then Color3.fromRGB(255, 120, 90) else Color3.new(1, 1, 1)
+end
+moi:GetAttributeChangedSignal("Sauvegarde"):Connect(etatSauvegarde)
+etatSauvegarde()
+
+local numeroMessage = 0
+local function afficher(texte, couleur)
+	numeroMessage += 1
+	local n = numeroMessage
+	message.Text = texte
+	message.TextColor3 = couleur
+	task.delay(1.8, function()
+		if n == numeroMessage then
+			message.Text = ""
+		end
+	end)
+end
+
+-- ===== « US ! » =====
+local secousse = 0
+
+local function direUs(joueur)
+	local perso = joueur.Character
+	local tete = perso and perso:FindFirstChild("Head")
+	if not tete then
+		return
+	end
+	local puissance = math.log10((joueur:GetAttribute("Force") or 0) + 1) -- 0 au début, environ 6 à la fin
+
+	local bulle = Instance.new("BillboardGui")
+	bulle.Size = UDim2.fromOffset(200, 100)
+	bulle.StudsOffset = Vector3.new(math.random(-15, 15) / 10, 2.5, 0)
+	bulle.AlwaysOnTop = true
+	bulle.MaxDistance = 200
+	bulle.Adornee = tete
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.FredokaOne
+	t.Text = if puissance >= 4 then "US !!!" else "us"
+	t.TextSize = 18 + puissance * 8
+	t.TextColor3 = Color3.fromRGB(255, 240, 200):Lerp(Color3.fromRGB(255, 60, 30), math.clamp(puissance / 6, 0, 1))
+	t.TextStrokeTransparency = 0
+	t.Parent = bulle
+	bulle.Parent = tete
+	TweenService:Create(bulle, TweenInfo.new(0.7), { StudsOffset = bulle.StudsOffset + Vector3.new(0, 3, 0) }):Play()
+	TweenService:Create(t, TweenInfo.new(0.7), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(bulle, 0.8)
+
+	if Config.SonUs ~= "" then
+		local son = Instance.new("Sound")
+		son.SoundId = Config.SonUs
+		son.PlaybackSpeed = math.clamp(1.4 - puissance * 0.14, 0.5, 1.4) -- de plus en plus grave
+		son.Volume = math.clamp(0.3 + puissance * 0.1, 0.3, 1)
+		son.Parent = tete
+		son:Play()
+		Debris:AddItem(son, 4)
+	end
+	if joueur == moi and puissance >= 3 then
+		secousse = (puissance - 2) * 0.06
+	end
+end
+
+-- ===== BALLE QUI REBONDIT À CÔTÉ DE CHAQUE JOUEUR =====
+-- Donne à une balle l'apparence choisie dans la boutique
+local function habiller(b, id, enVol)
+	b:ClearAllChildren()
+	local style = Config.Trouver(Config.Balles, id) or Config.Balles[1]
+	local taille = b.Size.X
+	b.Color = style.couleur
+	b.Material = Enum.Material[style.matiere]
+
+	if style.effet == "feu" then
+		local feu = Instance.new("Fire")
+		feu.Size = math.clamp(taille * 2, 2, 30)
+		feu.Parent = b
+	elseif style.effet == "etincelles" then
+		local e = Instance.new("Sparkles")
+		e.SparkleColor = style.trainee
+		e.Parent = b
+	elseif style.effet == "fumee" then
+		local f = Instance.new("Smoke")
+		f.Color = style.couleur
+		f.Opacity = 0.2
+		f.Size = math.clamp(taille / 4, 0.3, 5)
+		f.Parent = b
+	end
+
+	if enVol and style.trainee then
+		-- une Trail se dessine entre deux points attachés à la balle
+		local haut = Instance.new("Attachment")
+		haut.Position = Vector3.new(taille / 2, 0, 0)
+		haut.Parent = b
+		local bas = Instance.new("Attachment")
+		bas.Position = Vector3.new(-taille / 2, 0, 0)
+		bas.Parent = b
+		local trainee = Instance.new("Trail")
+		trainee.Attachment0 = haut
+		trainee.Attachment1 = bas
+		trainee.Color = ColorSequence.new(style.trainee)
+		trainee.Transparency = NumberSequence.new(0.2, 1)
+		trainee.LightEmission = 0.6
+		trainee.FaceCamera = true
+		trainee.Lifetime = 0.6
+		trainee.Parent = b
+	end
+end
+
+local function creerBalle(taille, id, enVol)
+	local b = Instance.new("Part")
+	b.Shape = Enum.PartType.Ball
+	b.Size = Vector3.one * taille
+	b.Anchored = true
+	b.CanCollide = false
+	b.CanQuery = false
+	b.CanTouch = false
+	habiller(b, id, enVol)
+	b.Parent = workspace
+	return b
+end
+
+-- ===== FANS : construits avec de simples Parts, aucun modèle à importer =====
+local NOIR = Color3.new(0, 0, 0)
+local BLANC = Color3.new(1, 1, 1)
+local JAUNE = Color3.fromRGB(255, 205, 50)
+
+-- L'origine du modèle est aux pieds du fan, son visage regarde vers -Z
+local function construireFan(fan)
+	local m = Instance.new("Model")
+	m.Name = fan.nom
+	local s = fan.taille
+	local fonce = fan.couleur:Lerp(NOIR, 0.25)
+	local clair = fan.couleur:Lerp(BLANC, 0.5)
+
+	local function piece(taille, cf, couleur, forme)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Material = Enum.Material.SmoothPlastic
+		p.Shape = forme or Enum.PartType.Block
+		p.Size = taille
+		p.CFrame = cf
+		p.Color = couleur
+		p.Parent = m
+		return p
+	end
+	-- Une Part « Ball » reste toujours ronde ; un SpecialMesh permet les ovales
+	local function ovale(taille, cf, couleur)
+		local p = piece(taille, cf, couleur)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
+		return p
+	end
+
+	local racine = piece(Vector3.one * 0.2, CFrame.new(), BLANC)
+	racine.Transparency = 1
+	m.PrimaryPart = racine
+
+	local tete, r -- centre et rayon de la tête, pour placer yeux et accessoire
+	if fan.forme == "animal" then
+		tete, r = Vector3.new(0, s * 1.05, -s * 0.2), s * 0.38
+		ovale(Vector3.new(s, s * 0.9, s), CFrame.new(0, s * 0.45, 0), fan.couleur)
+		ovale(Vector3.one * r * 2, CFrame.new(tete), fan.couleur)
+		ovale(Vector3.new(r, r * 0.7, r * 0.7), CFrame.new(tete + Vector3.new(0, -r * 0.35, -r * 0.8)), clair)
+		for _, cote in { -1, 1 } do
+			ovale(Vector3.one * r * 0.6, CFrame.new(tete + Vector3.new(cote * r * 0.7, r * 0.75, 0)), fonce)
+			ovale(Vector3.new(s * 0.3, s * 0.2, s * 0.45), CFrame.new(cote * s * 0.28, s * 0.1, -s * 0.35), fonce)
+		end
+	elseif fan.forme == "oiseau" then
+		tete, r = Vector3.new(0, s * 0.6, 0), s * 0.5
+		ovale(Vector3.new(s, s * 1.2, s), CFrame.new(tete), fan.couleur)
+		ovale(Vector3.new(s * 0.25, s * 0.16, s * 0.35), CFrame.new(0, s * 0.55, -s * 0.55), Color3.fromRGB(255, 150, 30))
+		for _, cote in { -1, 1 } do
+			ovale(Vector3.new(s * 0.2, s * 0.6, s * 0.5), CFrame.new(cote * s * 0.52, s * 0.55, 0) * CFrame.Angles(0, 0, cote * 0.4), fonce)
+		end
+	elseif fan.forme == "poisson" then
+		tete, r = Vector3.new(0, s * 0.95, -s * 0.45), s * 0.4
+		ovale(Vector3.new(s * 0.9, s * 0.9, s * 1.8), CFrame.new(0, s * 0.9, 0), fan.couleur)
+		ovale(Vector3.new(s * 0.7, s * 0.6, s * 1.5), CFrame.new(0, s * 0.72, -s * 0.05), BLANC)
+		piece(Vector3.new(s * 0.1, s * 0.5, s * 0.35), CFrame.new(0, s * 1.4, 0) * CFrame.Angles(0.5, 0, 0), fonce)
+		piece(Vector3.new(s * 0.1, s * 0.8, s * 0.3), CFrame.new(0, s * 0.95, s * 0.9), fonce)
+	elseif fan.forme == "pain" then
+		tete, r = Vector3.new(0, s * 1.05, 0), s * 0.3
+		ovale(Vector3.new(s * 0.65, s * 1.5, s * 0.65), CFrame.new(0, s * 0.75, 0), fan.couleur)
+		for i = 0, 2 do
+			piece(Vector3.new(s * 0.4, s * 0.06, s * 0.06), CFrame.new(0, s * (0.35 + i * 0.17), -s * 0.3) * CFrame.Angles(0, 0, 0.5), clair)
+		end
+		for _, cote in { -1, 1 } do -- les gros biceps
+			ovale(Vector3.one * s * 0.42, CFrame.new(cote * s * 0.48, s * 0.75, 0), fan.couleur)
+			ovale(Vector3.new(s * 0.24, s * 0.5, s * 0.24), CFrame.new(cote * s * 0.62, s * 1.08, 0), fonce)
+		end
+	else -- legume
+		tete, r = Vector3.new(0, s * 0.85, 0), s * 0.42
+		ovale(Vector3.new(s * 0.9, s * 1.3, s * 0.9), CFrame.new(0, s * 0.65, 0), fan.couleur)
+		for _, cote in { -1, 1 } do
+			piece(Vector3.new(s * 0.12, s * 0.5, s * 0.12), CFrame.new(cote * s * 0.52, s * 0.8, 0) * CFrame.Angles(0, 0, -cote * 0.6), fonce)
+		end
+	end
+
+	-- Yeux
+	for _, cote in { -1, 1 } do
+		ovale(Vector3.one * r * 0.5, CFrame.new(tete + Vector3.new(cote * r * 0.4, r * 0.25, -r * 0.8)), BLANC)
+		ovale(Vector3.one * r * 0.26, CFrame.new(tete + Vector3.new(cote * r * 0.4, r * 0.25, -r * 1.0)), NOIR)
+	end
+
+	-- Accessoire
+	local function surTete(x, y, z)
+		return CFrame.new(tete + Vector3.new(x, y, z) * r)
+	end
+	local a = fan.accessoire
+	if a == "corne" then
+		piece(Vector3.new(0.2, 1.1, 0.2) * r, surTete(0, 1.4, -0.3) * CFrame.Angles(-0.3, 0, 0), JAUNE).Material = Enum.Material.Neon
+	elseif a == "lunettes" then
+		piece(Vector3.new(1.6, 0.45, 0.15) * r, surTete(0, 0.25, -1.15), NOIR)
+	elseif a == "couronne" then
+		piece(Vector3.new(0.35, 1.1, 1.1) * r, surTete(0, 1.2, 0) * CFrame.Angles(0, 0, math.pi / 2), JAUNE, Enum.PartType.Cylinder)
+		for i = 1, 5 do
+			local angle = i / 5 * math.pi * 2
+			piece(Vector3.new(0.2, 0.4, 0.2) * r, surTete(math.cos(angle) * 0.42, 1.5, math.sin(angle) * 0.42), JAUNE)
+		end
+	elseif a == "casque" then
+		piece(Vector3.new(2.2, 0.15, 0.3) * r, surTete(0, 1.05, 0), NOIR)
+		for _, cote in { -1, 1 } do
+			piece(Vector3.new(0.15, 1, 0.3) * r, surTete(cote * 1.05, 0.55, 0), NOIR)
+			piece(Vector3.new(0.3, 0.8, 0.8) * r, surTete(cote * 1.05, 0, 0), Color3.fromRGB(230, 40, 60), Enum.PartType.Cylinder)
+		end
+	elseif a == "feuilles" then
+		for i = -1, 1 do
+			ovale(Vector3.new(0.3, 1.2, 0.3) * r, surTete(i * 0.35, 1.4, 0) * CFrame.Angles(0, 0, -i * 0.5), Color3.fromRGB(60, 180, 70))
+		end
+	elseif a == "cornes" then
+		for _, cote in { -1, 1 } do
+			ovale(Vector3.new(0.3, 1, 0.3) * r, surTete(cote * 0.7, 1.15, 0) * CFrame.Angles(0, 0, -cote * 0.5), Color3.fromRGB(245, 235, 210))
+		end
+	elseif a == "ailes" then
+		for _, cote in { -1, 1 } do
+			ovale(Vector3.new(s * 0.9, s * 0.5, s * 0.12), CFrame.new(cote * s * 0.75, s * 0.95, s * 0.25) * CFrame.Angles(0, 0, cote * 0.5), fonce)
+		end
+	end
+	return m
+end
+
+local tribunes = {} -- [joueur] = { fans = { { modele, base, def } }, humeur, finHumeur }
+
+local function remplirTribune(joueur)
+	local tribune = tribunes[joueur]
+	local x = joueur:GetAttribute("TerrainX")
+	if not tribune or not x then
+		return
+	end
+	for _, f in tribune.fans do
+		f.modele:Destroy()
+	end
+	tribune.fans = {}
+
+	-- les plus rares d'abord (ils sont à la fin de la liste Config.Fans)
+	local possedes = Config.DepuisTexte(joueur:GetAttribute("Fans"))
+	for i = #Config.Fans, 1, -1 do
+		local def = Config.Fans[i]
+		local n = #tribune.fans
+		if possedes[def.id] and n < Config.FansMax then
+			local rang = n // 4 -- 4 fans par marche
+			local pos = Vector3.new(x + 13 + rang * 6, 2 + rang * 2, -4 + (n % 4) * 4)
+			local base = CFrame.lookAt(pos, Vector3.new(x, pos.Y, -6))
+			local modele = construireFan(def)
+			modele:PivotTo(base)
+			modele.Parent = workspace
+			table.insert(tribune.fans, { modele = modele, base = base, def = def })
+		end
+	end
+end
+
+local function humeur(joueur, nom, duree)
+	local tribune = tribunes[joueur]
+	if tribune then
+		tribune.humeur = nom
+		tribune.finHumeur = os.clock() + duree
+	end
+end
+
+local function faireParler(joueur, texte)
+	local tribune = tribunes[joueur]
+	if not tribune or #tribune.fans == 0 then
+		return
+	end
+	local f = tribune.fans[math.random(#tribune.fans)]
+	local bulle = Instance.new("BillboardGui")
+	bulle.Size = UDim2.fromOffset(220, 40)
+	bulle.StudsOffset = Vector3.new(0, f.def.taille * 2 + 1, 0)
+	bulle.AlwaysOnTop = true
+	bulle.MaxDistance = 150
+	bulle.Adornee = f.modele.PrimaryPart
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.FredokaOne
+	t.TextSize = 20
+	t.TextColor3 = BLANC
+	t.TextStrokeTransparency = 0
+	t.Text = texte or f.def.cri
+	t.Parent = bulle
+	bulle.Parent = f.modele.PrimaryPart
+	Debris:AddItem(bulle, 1.6)
+end
+
+local function animerFans(joueur, phase)
+	local tribune = tribunes[joueur]
+	if not tribune then
+		return
+	end
+	local t = os.clock()
+	local etat = if t < tribune.finHumeur then tribune.humeur else "normal"
+	for i, f in tribune.fans do
+		local cf
+		if etat == "fete" then
+			cf = CFrame.new(0, 2.5 * math.abs(math.sin(t * 7 + i)), 0) * CFrame.Angles(0, t * 8, 0)
+		elseif etat == "triste" then
+			cf = CFrame.Angles(-0.35, math.sin(t * 5 + i) * 0.3, 0)
+		else -- petit saut en rythme avec le « us »
+			cf = CFrame.new(0, 0.5 * math.sin(phase * math.pi), 0) * CFrame.Angles(0, 0, math.sin(t * 2 + i) * 0.08)
+		end
+		f.modele:PivotTo(f.base * cf)
+	end
+end
+
+local dribbles = {} -- [joueur] = { balle, dernierUs, enVol }
+local function suivre(joueur)
+	local d = { balle = creerBalle(1.6, joueur:GetAttribute("Balle")), dernierUs = os.clock(), enVol = false }
+	dribbles[joueur] = d
+	joueur:GetAttributeChangedSignal("Force"):Connect(function()
+		d.dernierUs = os.clock()
+		direUs(joueur)
+		if math.random() < 0.12 then
+			faireParler(joueur, "US !")
+		end
+	end)
+	joueur:GetAttributeChangedSignal("Balle"):Connect(function()
+		habiller(d.balle, joueur:GetAttribute("Balle"))
+	end)
+
+	tribunes[joueur] = { fans = {}, humeur = "normal", finHumeur = 0 }
+	local function maj()
+		remplirTribune(joueur)
+	end
+	joueur:GetAttributeChangedSignal("Fans"):Connect(maj)
+	joueur:GetAttributeChangedSignal("TerrainX"):Connect(maj)
+	maj()
+end
+Players.PlayerAdded:Connect(suivre)
+for _, joueur in Players:GetPlayers() do
+	suivre(joueur)
+end
+Players.PlayerRemoving:Connect(function(joueur)
+	if dribbles[joueur] then
+		dribbles[joueur].balle:Destroy()
+		dribbles[joueur] = nil
+	end
+	if tribunes[joueur] then
+		for _, f in tribunes[joueur].fans do
+			f.modele:Destroy()
+		end
+		tribunes[joueur] = nil
+	end
+end)
+
+local position = 0 -- position du curseur, de -1 à 1
+RunService:BindToRenderStep("UsBasket", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	position = math.sin(os.clock() * 3.2)
+	curseur.Position = UDim2.fromScale(0.5 + position / 2, 0.5)
+
+	for joueur, d in dribbles do
+		local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+		local visible = racine ~= nil and not d.enVol
+		d.balle.Transparency = if visible then 0 else 1
+		for _, effet in d.balle:GetChildren() do
+			if effet:IsA("Fire") or effet:IsA("Smoke") or effet:IsA("Sparkles") then
+				effet.Enabled = visible
+			end
+		end
+		-- la balle touche le sol pile au moment du « us », les fans sautent avec
+		local phase = ((os.clock() - d.dernierUs) / Config.TempsEntreUs) % 1
+		animerFans(joueur, phase)
+		if racine then
+			local hauteur = 4 * phase * (1 - phase) * 2.6
+			d.balle.CFrame = racine.CFrame * CFrame.new(1.8, -2.2 + hauteur, -1.2)
+		end
+	end
+
+	if secousse > 0.01 then
+		local cam = workspace.CurrentCamera
+		cam.CFrame *= CFrame.new((math.random() - 0.5) * secousse, (math.random() - 0.5) * secousse, 0)
+		secousse *= math.exp(-8 * dt)
+	end
+end)
+
+-- ===== TIR =====
+local monTir = false
+local function demanderTir()
+	if monTir or not moi.Character then
+		return
+	end
+	monTir = true
+	bouton.BackgroundColor3 = Color3.fromRGB(120, 120, 120)
+	tirer:FireServer(1 - math.abs(position))
+	-- sécurité : si le serveur ne répond pas, on libère le bouton
+	task.delay(8, function()
+		if monTir and not dribbles[moi].enVol then
+			monTir = false
+			bouton.BackgroundColor3 = ORANGE
+		end
+	end)
+end
+bouton.Activated:Connect(demanderTir)
+UserInputService.InputBegan:Connect(function(input, dejaTraite)
+	if not dejaTraite and input.KeyCode == Enum.KeyCode.E then
+		demanderTir()
+	end
+end)
+
+volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, reussi, duree, pourcent, gain)
+	local d = dribbles[joueur]
+	if not d then
+		return
+	end
+	d.enVol = true
+	local cestMoi = joueur == moi
+	local cam = workspace.CurrentCamera
+	local distance = (arrivee - depart).Magnitude
+	local balle = creerBalle(2 + distance / 250, joueur:GetAttribute("Balle"), true)
+	local hauteurArc = distance * 0.3 + 5
+	if cestMoi then
+		cam.CameraType = Enum.CameraType.Scriptable
+	end
+
+	local t0 = os.clock()
+	while true do
+		local t = math.min((os.clock() - t0) / duree, 1)
+		local pos = depart:Lerp(arrivee, t) + Vector3.new(0, hauteurArc * 4 * t * (1 - t), 0)
+		balle.CFrame = CFrame.new(pos) * CFrame.Angles(-t * 25, 0, 0)
+		if cestMoi then
+			local recul = 18 + distance * 0.06
+			cam.CFrame = CFrame.lookAt(pos + Vector3.new(recul * 0.4, recul * 0.4, recul), pos)
+		end
+		if t >= 1 then
+			break
+		end
+		RunService.RenderStepped:Wait()
+	end
+
+	humeur(joueur, if reussi then "fete" else "triste", if reussi then 4 else 2.5)
+	if cestMoi then
+		if reussi then
+			afficher(`PANIER ! +{formater(gain)} 🪙`, Color3.fromRGB(90, 255, 120))
+		else
+			afficher(`Raté ! {pourcent} % du chemin`, Color3.fromRGB(255, 120, 90))
+		end
+	end
+	if reussi then
+		TweenService:Create(balle, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			CFrame = balle.CFrame - Vector3.new(0, 8 + distance * 0.02, 0),
+		}):Play()
+	end
+	task.wait(0.9)
+	-- la caméra revient au terrain : c'est là qu'on voit les fans réagir
+	faireParler(joueur, if reussi then nil else "Oh nooon...")
+	balle:Destroy()
+	d.enVol = false
+	if cestMoi then
+		cam.CameraType = Enum.CameraType.Custom
+		monTir = false
+		bouton.BackgroundColor3 = ORANGE
+	end
+end)
+
+-- ===== BOUTIQUE =====
+local function arrondir(objet, rayon)
+	local u = Instance.new("UICorner")
+	u.CornerRadius = rayon
+	u.Parent = objet
+end
+
+local function creerBouton(texte, taille, position, parent)
+	local b = Instance.new("TextButton")
+	b.Size = taille
+	b.Position = position
+	b.BackgroundColor3 = ORANGE
+	b.Font = Enum.Font.FredokaOne
+	b.TextSize = 18
+	b.TextColor3 = BLANC
+	b.Text = texte
+	b.Parent = parent
+	arrondir(b, UDim.new(0, 12))
+	return b
+end
+
+local ouvrir = creerBouton("🛒 BOUTIQUE (B)", UDim2.fromOffset(170, 46), UDim2.new(0, 14, 0.5, -23), gui)
+
+local fenetre = Instance.new("Frame")
+fenetre.AnchorPoint = Vector2.new(0.5, 0.5)
+fenetre.Position = UDim2.fromScale(0.5, 0.5)
+fenetre.Size = UDim2.new(0.92, 0, 0.8, 0) -- s'adapte aux téléphones...
+fenetre.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+fenetre.Visible = false
+fenetre.ZIndex = 5
+fenetre.Parent = gui
+arrondir(fenetre, UDim.new(0, 16))
+local limite = Instance.new("UISizeConstraint")
+limite.MaxSize = Vector2.new(480, 440) -- ...sans devenir énorme sur PC
+limite.Parent = fenetre
+
+local ongletBalles = creerBouton("🏀 Balles", UDim2.new(0.5, -45, 0, 42), UDim2.fromOffset(10, 10), fenetre)
+local ongletFans = creerBouton("🎉 Fans", UDim2.new(0.5, -45, 0, 42), UDim2.new(0.5, -25, 0, 10), fenetre)
+local fermer = creerBouton("X", UDim2.fromOffset(42, 42), UDim2.new(1, -52, 0, 10), fenetre)
+fermer.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+
+local liste = Instance.new("ScrollingFrame")
+liste.Position = UDim2.fromOffset(10, 62)
+liste.Size = UDim2.new(1, -20, 1, -72)
+liste.BackgroundTransparency = 1
+liste.BorderSizePixel = 0
+liste.ScrollBarThickness = 6
+liste.CanvasSize = UDim2.new()
+liste.AutomaticCanvasSize = Enum.AutomaticSize.Y
+liste.Parent = fenetre
+local rangement = Instance.new("UIListLayout")
+rangement.Padding = UDim.new(0, 8)
+rangement.SortOrder = Enum.SortOrder.LayoutOrder
+rangement.Parent = liste
+
+local onglet = "balle"
+local demandeEnCours = false
+
+-- Le client demande, le serveur vérifie le prix et répond
+local function demander(action, id)
+	if demandeEnCours then
+		return
+	end
+	demandeEnCours = true
+	local ok, reussi, texte = pcall(function()
+		return boutique:InvokeServer(action, onglet, id)
+	end)
+	demandeEnCours = false
+	if ok then
+		afficher(texte, if reussi then Color3.fromRGB(90, 255, 120) else Color3.fromRGB(255, 120, 90))
+	end
+end
+
+local function remplirBoutique()
+	if not fenetre.Visible then
+		return
+	end
+	for _, enfant in liste:GetChildren() do
+		if enfant:IsA("Frame") then
+			enfant:Destroy()
+		end
+	end
+	local gris = Color3.fromRGB(90, 90, 110)
+	ongletBalles.BackgroundColor3 = if onglet == "balle" then ORANGE else gris
+	ongletFans.BackgroundColor3 = if onglet == "fan" then ORANGE else gris
+
+	local argent = moi:GetAttribute("Pieces") or 0
+	local possedes = Config.DepuisTexte(moi:GetAttribute(if onglet == "balle" then "Balles" else "Fans"))
+	for i, objet in (if onglet == "balle" then Config.Balles else Config.Fans) :: { any } do
+		local ligne = Instance.new("Frame")
+		ligne.LayoutOrder = i
+		ligne.Size = UDim2.new(1, -10, 0, 58)
+		ligne.BackgroundColor3 = Color3.fromRGB(55, 55, 75)
+		arrondir(ligne, UDim.new(0, 12))
+
+		local pastille = Instance.new("Frame")
+		pastille.Size = UDim2.fromOffset(38, 38)
+		pastille.Position = UDim2.fromOffset(10, 10)
+		pastille.BackgroundColor3 = objet.couleur
+		pastille.Parent = ligne
+		arrondir(pastille, UDim.new(1, 0))
+
+		local nom = Instance.new("TextLabel")
+		nom.Position = UDim2.fromOffset(58, 0)
+		nom.Size = UDim2.new(1, -190, 1, 0)
+		nom.BackgroundTransparency = 1
+		nom.Font = Enum.Font.FredokaOne
+		nom.TextSize = 17
+		nom.TextWrapped = true
+		nom.TextXAlignment = Enum.TextXAlignment.Left
+		nom.TextColor3 = BLANC
+		nom.Text = if objet.bonus then `{objet.nom}\n+{math.floor(objet.bonus * 100 + 0.5)} % de force` else objet.nom
+		nom.Parent = ligne
+
+		local b = creerBouton("", UDim2.fromOffset(115, 38), UDim2.new(1, -125, 0, 10), ligne)
+		if possedes[objet.id] then
+			if onglet == "fan" then
+				b.Text = "Dans ta team"
+				b.BackgroundColor3 = gris
+			elseif moi:GetAttribute("Balle") == objet.id then
+				b.Text = "Équipée"
+				b.BackgroundColor3 = gris
+			else
+				b.Text = "Équiper"
+				b.BackgroundColor3 = Color3.fromRGB(60, 140, 230)
+				b.Activated:Connect(function()
+					demander("equiper", objet.id)
+				end)
+			end
+		else
+			b.Text = `🪙 {formater(objet.prix)}`
+			b.BackgroundColor3 = if argent >= objet.prix then Color3.fromRGB(50, 170, 90) else gris
+			b.Activated:Connect(function()
+				demander("acheter", objet.id)
+			end)
+		end
+		ligne.Parent = liste
+	end
+end
+
+local function basculer()
+	fenetre.Visible = not fenetre.Visible
+	remplirBoutique()
+end
+ouvrir.Activated:Connect(basculer)
+fermer.Activated:Connect(basculer)
+ongletBalles.Activated:Connect(function()
+	onglet = "balle"
+	remplirBoutique()
+end)
+ongletFans.Activated:Connect(function()
+	onglet = "fan"
+	remplirBoutique()
+end)
+UserInputService.InputBegan:Connect(function(input, dejaTraite)
+	if not dejaTraite and input.KeyCode == Enum.KeyCode.B then
+		basculer()
+	end
+end)
+for _, nom in { "Pieces", "Balles", "Fans", "Balle" } do
+	moi:GetAttributeChangedSignal(nom):Connect(remplirBoutique)
+end
+]]></string></Properties>
+</Item>
+</Item>
+</Item>
+<Item class="Workspace" referent="10"><Properties><string name="Name">Workspace</string><bool name="NeedsPivotMigration">false</bool><bool name="StreamingEnabled">false</bool></Properties>
+</Item>
+</roblox>
