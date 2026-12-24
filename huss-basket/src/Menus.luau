@@ -1,0 +1,531 @@
+-- L'INTERFACE : infos en bas à gauche, boutons, banc, shop et index
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local function module(nom)
+	return require(script.Parent:FindFirstChild(nom) or ReplicatedStorage:WaitForChild(nom)) :: any
+end
+local Config, Bonshommes, Balles, Sons = module("Config"), module("Bonshommes"), module("Balles"), module("Sons")
+local Kit = module("Kit")
+local moi = Players.LocalPlayer
+local rgb = Color3.fromRGB
+local BLANC = Color3.new(1, 1, 1)
+local formater = Config.Formater
+
+local UI = {}
+UI.VERT, UI.BLEU, UI.ROUGE, UI.GRIS, UI.ORANGE, UI.VIOLET = "citron", "bleu", "rouge", "gris", "orange", "violet"
+UI.TEINTES_RARETE = { Commun = "blanc", Rare = "bleu", Epique = "violet", Legendaire = "jaune", Secret = "rouge" }
+
+-- ===== BRIQUES : tout vient du Kit =====
+Kit.Clic = function()
+	Sons.Jouer("clic")
+end
+UI.Kit = Kit
+UI.arrondi, UI.contour, UI.cadre, UI.texte = Kit.arrondi, Kit.contour, Kit.cadre, Kit.texte
+UI.bouton, UI.maj = Kit.bouton, Kit.majBouton
+local panneaux = {}
+function UI.panneau(titre, theme, largeur, hauteur)
+	local p = Kit.panneau(UI.gui, titre, theme, largeur or 720, hauteur or 570)
+	p.solde = Kit.pastille(p.entete, "", UDim2.new(1, -262, 0, 24), UDim2.fromOffset(150, 40), "jaune", 20)
+	local function maj()
+		p.solde.Text = `💰 {formater(moi:GetAttribute("Argent") or 0)}`
+	end
+	moi:GetAttributeChangedSignal("Argent"):Connect(maj)
+	maj()
+	table.insert(panneaux, p)
+	return p
+end
+function UI.ouvrir(panneau, ouvert)
+	for _, p in panneaux do
+		p.montrer(p == panneau and ouvert)
+	end
+end
+function UI.unPanneauOuvert(): boolean
+	for _, p in panneaux do
+		if p.estOuvert() then
+			return true
+		end
+	end
+	return false
+end
+function UI.liste(parent, position, taille)
+	local l = Instance.new("ScrollingFrame")
+	l.Position = position
+	l.Size = taille
+	l.BackgroundTransparency = 1
+	l.BorderSizePixel = 0
+	l.ScrollBarThickness = 7
+	l.CanvasSize = UDim2.new()
+	l.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	l.ZIndex = 2
+	l.ScrollBarImageColor3 = rgb(200, 255, 90)
+	l.Parent = parent
+	local marge = Instance.new("UIPadding")
+	marge.PaddingTop = UDim.new(0, 4)
+	marge.PaddingLeft = UDim.new(0, 4)
+	marge.PaddingRight = UDim.new(0, 10)
+	marge.PaddingBottom = UDim.new(0, 6)
+	marge.Parent = l
+	return l
+end
+function UI.colonne(liste, ecart)
+	local r = Instance.new("UIListLayout")
+	r.Padding = UDim.new(0, ecart)
+	r.SortOrder = Enum.SortOrder.LayoutOrder
+	r.Parent = liste
+end
+function UI.grille(liste, largeur, hauteur)
+	local g = Instance.new("UIGridLayout")
+	g.CellSize = UDim2.fromOffset(largeur, hauteur)
+	g.CellPadding = UDim2.fromOffset(9, 9)
+	g.SortOrder = Enum.SortOrder.LayoutOrder
+	g.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	g.Parent = liste
+end
+function UI.vider(liste)
+	for _, e in liste:GetChildren() do
+		if e:IsA("GuiObject") then
+			e:Destroy()
+		end
+	end
+end
+-- petite fenêtre 3D avec un modèle dedans
+function UI.vue(parent, modele, position, taille, camera)
+	local v = Instance.new("ViewportFrame")
+	v.Position = position
+	v.Size = taille
+	v.BackgroundTransparency = 1
+	v.Ambient = rgb(195, 195, 205)
+	v.LightColor = BLANC
+	v.ZIndex = 4
+	v.Parent = parent
+	modele.Parent = v
+	local c = Instance.new("Camera")
+	c.FieldOfView = 38
+	c.CFrame = camera
+	c.Parent = v
+	v.CurrentCamera = c
+	return v
+end
+function UI.portrait(parent, info, position, taille, silhouette)
+	local copie = table.clone(info)
+	copie.echelle = 1
+	local m = Bonshommes.Construire(copie)
+	if silhouette then
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Color = Color3.new()
+				p.Material = Enum.Material.SmoothPlastic
+				if p:IsA("MeshPart") then
+					p.TextureID = ""
+					local peau = p:FindFirstChildOfClass("SurfaceAppearance")
+					if peau then
+						peau:Destroy()
+					end
+				end
+			end
+		end
+	end
+	return UI.vue(parent, m, position, taille, CFrame.lookAt(Vector3.new(2, 3.2, -8.4), Vector3.new(0, 2.5, 0)))
+end
+
+function UI.lireEtat(joueur)
+	local ok, etat = pcall(function()
+		return HttpService:JSONDecode(joueur:GetAttribute("Etat") or "")
+	end)
+	etat = if ok and type(etat) == "table" then etat else {}
+	for _, cle in { "collection", "banc", "balles", "trainees", "index", "quetes" } do
+		etat[cle] = etat[cle] or {}
+	end
+	return etat
+end
+
+-- petit message qui descend du haut de l'écran
+local numeroToast = 0
+function UI.toast(contenu, couleur)
+	if UI.enScene() and not UI.enVisee() then -- jamais par-dessus un tir : le message attend la fin
+		task.spawn(function()
+			repeat
+				task.wait(0.3)
+			until not UI.enScene() or UI.enVisee()
+			UI.toast(contenu, couleur)
+		end)
+		return
+	end
+	numeroToast += 1
+	local rang = numeroToast % 3
+	local f = Kit.bloc(UI.gui, UDim2.new(0.5, 0, 0, -70), UDim2.fromOffset(470, 48), couleur, 18, 4)
+	f.AnchorPoint = Vector2.new(0.5, 0)
+	f.ZIndex = 40
+	UI.texte(f, contenu, UDim2.fromOffset(12, 0), UDim2.new(1, -24, 1, 0), 20)
+	TweenService:Create(f, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 60 + rang * 52) }):Play()
+	task.delay(3.2, function()
+		TweenService:Create(f, TweenInfo.new(0.3), { Position = UDim2.new(0.5, 0, 0, -70) }):Play()
+		task.wait(0.35)
+		f:Destroy()
+	end)
+end
+
+-- enScene() : vrai pendant un tir, quand l'interface doit s'effacer ; enVisee() : pendant la barre
+function UI.Creer(gui, enScene, enVisee)
+	UI.gui, UI.enScene, UI.enVisee = gui, enScene, enVisee
+	local actionServeur = ReplicatedStorage:WaitForChild("Action") :: RemoteEvent
+	local VERT, BLEU, ROUGE, GRIS = UI.VERT, UI.BLEU, UI.ROUGE, UI.GRIS
+
+	-- ===== INFOS, en bas à gauche =====
+	local echelles = {}
+	local function adapter(objet, base) -- l'interface garde la même allure sur tous les écrans
+		table.insert(echelles, { Kit.Creer("UIScale", {}, objet), base })
+	end
+	UI.adapter = adapter
+	local function majEchelles()
+		local e = gui.AbsoluteSize
+		for _, x in echelles do
+			x[1].Scale = math.clamp(math.min(e.X / 1240, e.Y / 765), 0.5, 1.3) * x[2]
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(majEchelles)
+	task.defer(majEchelles)
+	local infos = UI.cadre(gui, UDim2.new(0, 22, 1, -14), UDim2.fromOffset(330, 116))
+	infos.AnchorPoint = Vector2.new(0, 1)
+	infos.BackgroundTransparency = 1
+	infos.ZIndex = 5
+	adapter(infos, 1)
+	local force = Kit.chiffre(infos, "💪", UDim2.fromOffset(0, 0), 280, rgb(255, 165, 60))
+	local argent = Kit.chiffre(infos, "💰", UDim2.fromOffset(0, 42), 280, rgb(140, 255, 95))
+	local niveau = UI.texte(infos, "", UDim2.fromOffset(4, 88), UDim2.fromOffset(300, 26), 19, nil, Enum.TextXAlignment.Left)
+	local function actif(id): boolean
+		return (moi:GetAttribute("Bonus_" .. id) or 0) > workspace:GetServerTimeNow()
+	end
+	UI.bonusActif = actif
+	local function majInfos()
+		local n = moi:GetAttribute("Niveau") or 1
+		local gain = math.ceil(Config.GainParUs(n) * Config.GainSalle(moi:GetAttribute("Salle") or 0)) * (if actif("force") then 2 else 1)
+		force.Text = `{formater(moi:GetAttribute("Force") or 0)} <font size="17">+{formater(gain)}/huss</font>`
+		argent.Text = `{formater(moi:GetAttribute("Argent") or 0)} <font size="17">+{formater(moi:GetAttribute("Revenu") or 0)}/s</font>`
+		niveau.Text = `⭐ Niveau {n}   •   {Config.Zone(n).nom}`
+	end
+	for _, nom in { "Force", "Niveau", "Salle", "Argent", "Revenu", "Bonus_force" } do
+		moi:GetAttributeChangedSignal(nom):Connect(majInfos)
+	end
+	majInfos()
+
+	-- ===== LE BANC =====
+	local menuBanc = UI.panneau("Mon banc", "vert")
+	local listeBanc = UI.liste(menuBanc.contenu, UDim2.fromOffset(12, 66), UDim2.new(1, -20, 1, -76))
+	UI.colonne(listeBanc, 12)
+	local boutonMeilleurs = UI.bouton(menuBanc.contenu, "⚡ Les plus efficaces", UDim2.fromOffset(16, 12), UDim2.new(0.5, -24, 0, 46), VERT, 20)
+	local boutonVendre = UI.bouton(menuBanc.contenu, "", UDim2.new(0.5, 8, 0, 12), UDim2.new(0.5, -24, 0, 46), ROUGE, 20)
+	local venteAConfirmer, gainVente = false, 0
+
+	local function majBanc()
+		local etat = UI.lireEtat(moi)
+		local places = Config.Places(moi:GetAttribute("Stade") or 0)
+		local surBanc = {}
+		for _, id in etat.banc do
+			surBanc[id] = (surBanc[id] or 0) + 1
+		end
+		UI.vider(listeBanc)
+		gainVente, venteAConfirmer = 0, false
+		menuBanc.titre.Text = `Mon banc {#etat.banc}/{places}`
+		local tous = {}
+		for id, nombre in etat.collection do
+			local info = Bonshommes.Trouver(id)
+			if info then
+				local assis = surBanc[id] or 0
+				gainVente += (nombre - assis) * Bonshommes.PrixVente(info)
+				table.insert(tous, { id = id, info = info, nombre = nombre, assis = assis, revenu = Bonshommes.Revenu(info) })
+			end
+		end
+		table.sort(tous, function(a, b)
+			if (a.assis > 0) ~= (b.assis > 0) then
+				return a.assis > 0
+			end
+			return if a.revenu == b.revenu then a.id < b.id else a.revenu > b.revenu
+		end)
+		for i = 1, math.min(#tous, 60) do
+			local s = tous[i]
+			local l = Kit.bloc(listeBanc, UDim2.new(), UDim2.new(1, 0, 0, 84), UI.TEINTES_RARETE[s.info.rarete], 16, 3)
+			l.LayoutOrder = i
+			local fond = Kit.vignette(l, nil, UDim2.fromOffset(8, 8), 68)
+			UI.portrait(fond, s.info, UDim2.new(), UDim2.fromScale(1, 1))
+			UI.texte(l, `{s.info.affiche}  x{s.nombre}`, UDim2.fromOffset(90, 12), UDim2.new(1, -230, 0, 30), 25, nil, Enum.TextXAlignment.Left)
+			UI.texte(l, `+{formater(s.revenu)} $/s  •  sur le banc : {s.assis}`, UDim2.fromOffset(90, 46), UDim2.new(1, -230, 0, 24), 18, nil, Enum.TextXAlignment.Left)
+			if s.assis > 0 then
+				local ok = Kit.bloc(l, UDim2.fromOffset(60, -8), UDim2.fromOffset(28, 28), "vert", 14, 3)
+				ok.ZIndex = 6
+				UI.texte(ok, "✓", UDim2.new(), UDim2.fromScale(1, 1), 18)
+			end
+			local peut = s.nombre > s.assis and #etat.banc < places
+			UI.bouton(l, "+", UDim2.new(1, -64, 0, 16), UDim2.fromOffset(52, 52), if peut then VERT else GRIS, 32).Activated:Connect(function()
+				actionServeur:FireServer("asseoir", s.id)
+			end)
+			UI.bouton(l, "–", UDim2.new(1, -126, 0, 16), UDim2.fromOffset(52, 52), if s.assis > 0 then ROUGE else GRIS, 32).Activated:Connect(function()
+				actionServeur:FireServer("lever", s.id)
+			end)
+		end
+		if #tous == 0 then
+			local l = Kit.bloc(listeBanc, UDim2.new(), UDim2.new(1, 0, 0, 84), "bleu", 16, 3)
+			UI.texte(l, "Marque un panier pour gagner ton premier supporter !", UDim2.fromOffset(10, 0), UDim2.new(1, -20, 1, 0), 21)
+		end
+		UI.maj(boutonVendre, `Vendre les autres +{formater(gainVente)} $`, if gainVente > 0 then ROUGE else GRIS)
+	end
+	boutonMeilleurs.Activated:Connect(function()
+		actionServeur:FireServer("meilleurs")
+	end)
+	boutonVendre.Activated:Connect(function()
+		if gainVente <= 0 then
+			return
+		elseif not venteAConfirmer then -- la vente est définitive : on demande confirmation
+			venteAConfirmer = true
+			UI.maj(boutonVendre, "Sûr ? Appuie encore")
+			task.delay(3, function()
+				if venteAConfirmer then
+					majBanc()
+				end
+			end)
+		else
+			venteAConfirmer = false
+			Sons.Jouer("piece")
+			actionServeur:FireServer("vendre")
+		end
+	end)
+
+	-- ===== LE SHOP : trois onglets =====
+	local menuShop = UI.panneau("Shop", "orange")
+	local onglets, pages, pageShop = {}, {}, "ameliorer"
+	local boutonsPrix = {} -- [bouton] = prix, pour les recolorer quand l'argent change
+	for i, o in { { "ameliorer", "⬆ Améliorer" }, { "balles", "🏀 Balles" }, { "trainees", "✨ Traînées" } } do
+		onglets[o[1]] = UI.bouton(menuShop.contenu, o[2], UDim2.new((i - 1) / 3, 12, 0, 12), UDim2.new(1 / 3, -24, 0, 46), GRIS, 20)
+		local page = UI.liste(menuShop.contenu, UDim2.fromOffset(12, 68), UDim2.new(1, -20, 1, -78))
+		if o[1] == "ameliorer" then
+			UI.colonne(page, 14)
+		else
+			UI.grille(page, 146, 196)
+		end
+		pages[o[1]] = page
+	end
+
+	local function boutonAchat(parent, position, taille, prix, action)
+		local b = UI.bouton(parent, `{formater(prix)} $`, position, taille, if (moi:GetAttribute("Argent") or 0) >= prix then VERT else GRIS, 20)
+		boutonsPrix[b] = prix
+		b.Activated:Connect(function()
+			if (moi:GetAttribute("Argent") or 0) >= prix then
+				Sons.Jouer("piece")
+			end
+			action()
+		end)
+		return b
+	end
+
+	local function majShop()
+		local etat = UI.lireEtat(moi)
+		table.clear(boutonsPrix)
+		for nom, page in pages do
+			page.Visible = nom == pageShop
+			UI.maj(onglets[nom], nil, if nom == pageShop then VERT else BLEU)
+			UI.vider(page)
+		end
+		if pageShop == "ameliorer" then
+			local salle, stade, trefle = moi:GetAttribute("Salle") or 0, moi:GetAttribute("Stade") or 0, moi:GetAttribute("Trefle") or 0
+			for i, a in {
+				{ "salle", "💪", `Salle d'entraînement  {salle}/{Config.SalleMax}`, `Force {Config.TexteGain(salle)}   ›   {Config.TexteGain(salle + 1)}`, Config.PrixSalle(salle), "bleu", salle >= Config.SalleMax },
+				{ "stade", "🏟", `Stade  {stade}/{Config.StadeMax}`, `{Config.Places(stade)}   ›   {Config.Places(stade + 1)} places sur le banc`, Config.PrixStade(stade), "violet", stade >= Config.StadeMax },
+				{ "trefle", "🍀", `Trèfle porte-bonheur  {trefle}`, string.format("Chance x%.1f   ›   x%.1f", Config.ChanceTrefle(trefle), Config.ChanceTrefle(trefle + 1)), Config.PrixTrefle(trefle), "vert", false },
+			} do
+				local l = Kit.bloc(pages.ameliorer, UDim2.new(), UDim2.new(1, 0, 0, 108), a[6], 18, 3)
+				l.LayoutOrder = i
+				Kit.vignette(l, a[2], UDim2.fromOffset(12, 12), 84)
+				UI.texte(l, a[3], UDim2.fromOffset(110, 18), UDim2.new(1, -262, 0, 34), 26, nil, Enum.TextXAlignment.Left)
+				UI.texte(l, if a[7] then "Niveau maximum" else a[4], UDim2.fromOffset(110, 58), UDim2.new(1, -262, 0, 28), 19, nil, Enum.TextXAlignment.Left)
+				if a[7] then
+					UI.bouton(l, "MAX", UDim2.new(1, -144, 0, 26), UDim2.fromOffset(128, 56), GRIS, 18)
+				else
+					boutonAchat(l, UDim2.new(1, -144, 0, 26), UDim2.fromOffset(128, 56), a[5], function()
+						actionServeur:FireServer(a[1])
+					end)
+				end
+			end
+		else
+			local balles = pageShop == "balles"
+			for i, b in if balles then Balles.Liste else Balles.Trainees do
+				local possede = (if balles then etat.balles else etat.trainees)[b.nom] == true
+				local equipe = moi:GetAttribute(if balles then "Balle" else "Trainee") == b.nom
+				local bloquee = balles and not possede and i > 1 and etat.balles[Balles.Liste[i - 1].nom] ~= true
+				local teintes = { "bleu", "violet", "rose", "orange", "jaune", "vert", "cyan" }
+				local c = Kit.bloc(pages[pageShop], UDim2.new(), UDim2.new(), if bloquee then "gris" else teintes[(i - 1) % #teintes + 1], 18, 3)
+				c.LayoutOrder = i
+				local v = Kit.vignette(c, nil, UDim2.fromOffset(28, 36), 90)
+				if balles then
+					local p = Instance.new("Part")
+					p.Shape = Enum.PartType.Ball
+					p.Size = Vector3.one * 2
+					p.Color = if bloquee then rgb(25, 27, 45) else b.couleur
+					p.Material = if bloquee then Enum.Material.SmoothPlastic else b.matiere
+					p.Anchored = true
+					UI.vue(v, p, UDim2.new(), UDim2.fromScale(1, 1), CFrame.lookAt(Vector3.new(1.4, 1.2, -3.2), Vector3.zero))
+				else
+					local bande = UI.cadre(v, UDim2.new(0, 8, 0.5, -15), UDim2.new(1, -16, 0, 30), BLANC, 15)
+					bande.ZIndex = 4
+					Kit.Creer("UIGradient", { Color = b.couleur, Transparency = NumberSequence.new(0, 0.85) }, bande)
+				end
+				UI.texte(c, if bloquee then "???" else b.nom, UDim2.fromOffset(4, 6), UDim2.new(1, -8, 0, 26), 21)
+				UI.texte(c, if balles then `Chance x{b.chance}` else "Décoratif", UDim2.fromOffset(4, 128), UDim2.new(1, -8, 0, 20), 16)
+				local pos, taille = UDim2.fromOffset(12, 151), UDim2.new(1, -24, 0, 36)
+				local function choisir()
+					actionServeur:FireServer(if balles then "balle" else "trainee", b.nom)
+				end
+				if equipe then
+					UI.bouton(c, "Équipée", pos, taille, GRIS, 16)
+				elseif possede then
+					UI.bouton(c, "Équiper", pos, taille, BLEU, 16).Activated:Connect(choisir)
+				elseif bloquee then
+					UI.bouton(c, "🔒", pos, taille, GRIS, 16).Activated:Connect(function()
+						UI.toast(`Achète d'abord « {Balles.Liste[i - 1].nom} »`, UI.ROUGE)
+					end)
+				else
+					boutonAchat(c, pos, taille, b.prix, choisir)
+				end
+			end
+		end
+	end
+	for nom, b in onglets do
+		b.Activated:Connect(function()
+			pageShop = nom
+			majShop()
+		end)
+	end
+	function UI.ouvrirBoutique()
+		pageShop = "balles"
+		UI.ouvrir(menuShop, true)
+		majShop()
+	end
+	function UI.fermerBoutique()
+		menuShop.montrer(false)
+	end
+	moi:GetAttributeChangedSignal("Argent"):Connect(function()
+		local a = moi:GetAttribute("Argent") or 0
+		for bouton, prix in boutonsPrix do
+			UI.maj(bouton, nil, if a >= prix then VERT else GRIS)
+		end
+	end)
+
+	-- ===== L'INDEX, rangé par zone =====
+	local menuIndex = UI.panneau("Index", "violet")
+	local zoneIndex = Config.Zones[1].nom
+	local ongletsZone = {}
+	local grilleIndex = UI.liste(menuIndex.contenu, UDim2.fromOffset(10, 68), UDim2.new(1, -16, 1, -78))
+	UI.grille(grilleIndex, 146, 222)
+
+	local function majIndex()
+		local index = UI.lireEtat(moi).index
+		UI.vider(grilleIndex)
+		local trouves = 0
+		for ordre, b in Bonshommes.Liste do
+			local connu, tailles, versions = false, {}, {}
+			for t = 1, #Bonshommes.Tailles do
+				for v = 1, #Bonshommes.Versions do
+					if index[Bonshommes.Id(b.nom, t, v)] then
+						connu, tailles[t], versions[v] = true, true, true
+					end
+				end
+			end
+			if connu then
+				trouves += 1
+			end
+			if b.zone == zoneIndex then
+				local rarete = Bonshommes.Raretes[b.rarete]
+				local c = Kit.bloc(grilleIndex, UDim2.new(), UDim2.new(), if connu then UI.TEINTES_RARETE[b.rarete] else "nuit", 18, 3)
+				c.LayoutOrder = ordre
+				local v = Kit.vignette(c, nil, UDim2.fromOffset(28, 34), 90)
+				UI.portrait(v, b, UDim2.new(), UDim2.fromScale(1, 1), not connu)
+				UI.texte(c, if connu then b.nom else "???", UDim2.fromOffset(2, 6), UDim2.new(1, -4, 0, 24), 17)
+				UI.texte(c, rarete.titre, UDim2.fromOffset(4, 128), UDim2.new(1, -8, 0, 20), 16, if connu then nil else rarete.couleur)
+				UI.texte(c, Bonshommes.TexteProba(Bonshommes.Probabilite(b)), UDim2.fromOffset(4, 149), UDim2.new(1, -8, 0, 22), 19, rgb(255, 238, 130))
+				for t, taille in Bonshommes.Tailles do -- tailles obtenues ; la XXL reste secrète
+					local lettre = if t == 4 and not tailles[t] then "?" else taille.lettre
+					UI.texte(c, lettre, UDim2.new((t - 1) / 4, 3, 0, 173), UDim2.new(0.25, -4, 0, 20), 15, if tailles[t] then rgb(150, 255, 120) else rgb(150, 150, 185))
+				end
+				for w = 2, #Bonshommes.Versions do -- versions cachées obtenues
+					local p = UI.cadre(c, UDim2.new((w - 2) / 6, 8, 0, 199), UDim2.new(1 / 6, -10, 0, 13), if versions[w] then Bonshommes.Versions[w].couleur else rgb(25, 27, 45), 6)
+					Kit.contour(p, nil, 1.5)
+				end
+			end
+		end
+		menuIndex.titre.Text = `Index {trouves}/{#Bonshommes.Liste}`
+		for nom, o in ongletsZone do
+			UI.maj(o, nil, if nom == zoneIndex then VERT else UI.VIOLET)
+		end
+	end
+	for i, zone in Config.Zones do
+		local o = UI.bouton(menuIndex.contenu, zone.nom, UDim2.new((i - 1) / 5, 8, 0, 12), UDim2.new(0.2, -16, 0, 46), GRIS, 19)
+		ongletsZone[zone.nom] = o
+		o.Activated:Connect(function()
+			zoneIndex = zone.nom
+			majIndex()
+		end)
+	end
+
+	-- ===== BOUTONS À GAUCHE =====
+	local menus = {
+		{ "👥", "Banc", "vert", menuBanc, majBanc },
+		{ "🏀", "Shop", "orange", menuShop, majShop },
+		{ "📖", "Index", "violet", menuIndex, majIndex },
+	}
+	local colonne = UI.cadre(gui, UDim2.new(0, 20, 0.46, 0), UDim2.fromOffset(190, 300))
+	colonne.AnchorPoint = Vector2.new(0, 0.5)
+	colonne.BackgroundTransparency = 1
+	adapter(colonne, 1)
+	Kit.Creer("UIGridLayout", { CellSize = UDim2.fromOffset(86, 86), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }, colonne)
+	function UI.boutonMenu(icone, nom, teinte, ordre)
+		local b, alerte = Kit.tuile(colonne, icone, nom, teinte)
+		b.LayoutOrder = ordre
+		return b, alerte
+	end
+	for i, m in menus do
+		UI.boutonMenu(m[1], m[2], m[3], i).Activated:Connect(function()
+			local ouvrir = not m[4].estOuvert()
+			UI.ouvrir(m[4], ouvrir)
+			if ouvrir then
+				m[5]()
+			end
+		end)
+	end
+	local function toutMaj()
+		for _, m in menus do
+			if m[4].estOuvert() then
+				m[5]()
+			end
+		end
+	end
+	for _, nom in { "Etat", "Balle", "Trainee", "Trefle", "Salle", "Stade" } do
+		moi:GetAttributeChangedSignal(nom):Connect(toutMaj)
+	end
+
+	RunService.Heartbeat:Connect(function()
+		local scene = enScene()
+		colonne.Visible = not scene
+		infos.Visible = not scene or enVisee()
+		if scene then
+			UI.ouvrir(nil, false)
+		end
+	end)
+
+	local annonce = ReplicatedStorage:WaitForChild("Annonce") :: RemoteEvent
+	annonce.OnClientEvent:Connect(function(type_, a, b)
+		if type_ == "quete" then
+			Sons.Jouer("piece")
+			UI.toast(`✅ {a}  •  +{formater(b)} $`, UI.VERT)
+		elseif type_ == "tireur" then
+			local info = Bonshommes.Trouver(a)
+			if info then
+				UI.toast(`🤖 {info.affiche}{if b then "  •  NOUVEAU !" else ""}`, UI.TEINTES_RARETE[info.rarete])
+			end
+		end
+	end)
+	return UI
+end
+
+return UI
