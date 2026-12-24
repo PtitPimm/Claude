@@ -1647,7 +1647,7 @@ RunService.Heartbeat:Connect(function(dt)
 				if s then
 					s.modele:Destroy()
 				end
-				s = { nom = nom, modele = Bonshommes.Construire(info), position = s and s.position, recul = 2.6 + info.echelle * 1.6 }
+				s = { nom = nom, modele = Bonshommes.Construire(info), position = s and s.position, recul = 2.6 + info.echelle * 1.6, echelle = info.echelle }
 				s.modele.Parent = workspace
 				suiveurs[joueur] = s
 			end
@@ -1662,7 +1662,9 @@ RunService.Heartbeat:Connect(function(dt)
 			s.position = avant:Lerp(cible, 1 - math.exp(-5 * dt))
 			local vitesse = (s.position - avant).Magnitude / math.max(dt, 0.001)
 			local saut = math.abs(math.sin(os.clock() * 9)) * math.clamp(vitesse / 8, 0.12, 1) * 0.9
-			if Bonshommes.Animer(s.modele, if vitesse > 1.5 then "marche" else "repos", os.clock()) then
+			-- les pas suivent la vitesse : il ne patine plus, et les géants font de grands pas lents
+			s.pas = (s.pas or 0) + dt * (if vitesse > 1.5 then math.clamp(vitesse / 15, 0.6, 1.5) / math.sqrt(s.echelle) else 1)
+			if Bonshommes.Animer(s.modele, if vitesse > 1.5 then "marche" else "repos", s.pas) then
 				saut = 0
 			end
 			local regard = racine.CFrame.LookVector

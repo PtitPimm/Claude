@@ -265,47 +265,97 @@ local function construireMaille(info): Model?
 end
 
 local Animations = require(script.Parent:WaitForChild("Animations"))
-local function valeur(pose, nom, defaut)
-	return pose[nom] or defaut
-end
-local NUL = { 0, 0, 0 }
--- Joue une animation (« repos », « marche », « danse », « joie ») à l'instant t. Renvoie faux si le personnage est en blocs
+local FONDU = 0.22 -- secondes pour passer d'un mouvement à l'autre
+local enCours = setmetatable({}, { __mode = "k" }) -- [modèle] = { nom, depuis }
+-- Joue une animation (« repos », « marche », « danse », « joie ») à l'instant t, dans le style du personnage.
+-- Renvoie faux si le personnage est en blocs
 function Bonshommes.Animer(modele: Model, nom: string, t: number): boolean
 	local reperes = squelettes[modele]
 	if not reperes then
 		return false
 	end
-	local anim = Animations[nom]
-	t %= anim.duree
-	local i = 1
-	while anim.cles[i + 1] and anim.cles[i + 1].t <= t do
-		i += 1
+	local pose = Animations.Pose(Animations.Profils[modele.Name] or Animations.Defaut, nom, t)
+	local e, maintenant = enCours[modele], os.clock()
+	if not e then
+		e = { nom = nom, depuis = 0 }
+		enCours[modele] = e
+	elseif e.nom ~= nom then
+		e.nom, e.depuis = nom, maintenant
 	end
-	local a, b = anim.cles[i], anim.cles[i + 1]
-	local fin = if b then b.t else anim.duree
-	b = b or anim.cles[1]
-	local f = (t - a.t) / (fin - a.t)
-	f = f * f * (3 - 2 * f)
+	local fondu = math.min((maintenant - e.depuis) / FONDU, 1)
 	local echelle = modele:GetScale()
 	for nomOs, r in reperes do
-		local p, q = valeur(a, nomOs, NUL), valeur(b, nomOs, NUL)
-		local angle = CFrame.Angles(math.rad(p[1] + (q[1] - p[1]) * f), 0, 0)
-			* CFrame.Angles(0, math.rad(p[2] + (q[2] - p[2]) * f), 0)
-			* CFrame.Angles(0, 0, math.rad(p[3] + (q[3] - p[3]) * f))
-		local champ = if nomOs == "Racine" then "haut" elseif nomOs == "Tronc" then "tasse" else nil
-		if champ then
-			local h = valeur(a, champ, 0) + (valeur(b, champ, 0) - valeur(a, champ, 0)) * f
-			angle += Vector3.new(0, h * echelle, 0)
+		local a = pose[nomOs]
+		if a then
+			local angle = CFrame.Angles(math.rad(a[1]), 0, 0) * CFrame.Angles(0, math.rad(a[2]), 0) * CFrame.Angles(0, 0, math.rad(a[3]))
+			if nomOs == "Racine" then
+				angle += Vector3.new(0, pose.haut, -pose.avant) * echelle
+			elseif nomOs == "Tronc" then
+				angle += Vector3.new(0, pose.tasse * echelle, 0)
+			end
+			local but = r.avant * angle * r.apres
+			r.os.Transform = if fondu < 1 then r.os.Transform:Lerp(but, fondu) else but
 		end
-		r.os.Transform = r.avant * angle * r.apres
 	end
 	return true
+end
+
+-- ===== EFFETS : une petite signature visuelle, sans image à importer =====
+local ETINCELLE, FUMEE, FEU = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/fire_main.dds"
+-- { image, couleur, taille, montée (négatif = tombe), par seconde, brillance }
+Bonshommes.Effets = {
+	["Abeille Coach"] = { ETINCELLE, rgb(255, 215, 70), 0.3, 1, 5, 0.6 },
+	["Carotte Ninja"] = { FUMEE, rgb(70, 70, 85), 1.1, 0.6, 5, 0 },
+	["Roi Tondeuse"] = { ETINCELLE, rgb(120, 230, 90), 0.4, 2.5, 9, 0.3 },
+	["Hibou Vigile"] = { ETINCELLE, rgb(255, 225, 140), 0.25, 0.5, 4, 0.8 },
+	["Roi des Gouttières"] = { ETINCELLE, rgb(255, 205, 70), 0.4, 1.5, 7, 0.7 },
+	["Néon Fantôme"] = { FUMEE, rgb(255, 80, 200), 1.3, 1.2, 8, 0.9 },
+	["Flocon Timide"] = { ETINCELLE, rgb(235, 248, 255), 0.25, -1, 4, 0.4 },
+	["Loup Surgelé"] = { FUMEE, rgb(190, 225, 255), 1, -0.6, 5, 0.3 },
+	["Yéti Frisquet"] = { ETINCELLE, rgb(235, 248, 255), 0.35, -1.5, 8, 0.4 },
+	["Dragon Glaçon"] = { FUMEE, rgb(120, 225, 255), 1.4, 1, 9, 0.6 },
+	["Goutte Pressée"] = { ETINCELLE, rgb(110, 180, 255), 0.25, -2.5, 5, 0.2 },
+	["Orage de Poche"] = { ETINCELLE, rgb(255, 240, 90), 0.5, -3, 8, 1 },
+	["Ange Dunkeur"] = { ETINCELLE, rgb(255, 245, 200), 0.45, -0.8, 8, 0.9 },
+	["Licorne en Retard"] = { ETINCELLE, rgb(255, 140, 225), 0.5, 1.5, 11, 0.8 },
+	["Pieuvre Cosmique"] = { ETINCELLE, rgb(190, 120, 255), 0.35, 1, 6, 0.8 },
+	["Empereur Comète"] = { FEU, rgb(255, 140, 60), 1.2, 3, 10, 0.9 },
+	["Trou Noir Affamé"] = { FUMEE, rgb(130, 50, 255), 1.5, 0.3, 11, 0.8 },
+}
+local function habiller(info, corps)
+	local e = Bonshommes.Effets[info.nom]
+	if e then
+		local f = Instance.new("ParticleEmitter")
+		f.Texture = e[1]
+		f.Color = ColorSequence.new(e[2])
+		f.Size = NumberSequence.new(e[3], 0)
+		f.Transparency = NumberSequence.new(if e[1] == ETINCELLE then 0.1 else 0.55, 1)
+		f.Lifetime = NumberRange.new(0.8, 1.6)
+		f.Speed = NumberRange.new(0.2, 0.5)
+		f.Acceleration = Vector3.new(0, e[4], 0)
+		f.SpreadAngle = Vector2.new(180, 180)
+		f.Rotation = NumberRange.new(0, 360)
+		f.RotSpeed = NumberRange.new(-60, 60)
+		f.Rate = e[5]
+		f.LightEmission = e[6]
+		f.Parent = corps
+	end
+	-- les légendaires et les secrets éclairent autour d'eux
+	local rang = Bonshommes.Raretes[info.rarete].rang
+	if rang >= 4 then
+		local l = Instance.new("PointLight")
+		l.Color = if e then e[2] else Bonshommes.Raretes[info.rarete].couleur
+		l.Range = if rang == 5 then 14 else 10
+		l.Brightness = if rang == 5 then 1.4 else 0.8
+		l.Parent = corps
+	end
 end
 
 -- Construit le petit personnage. Son pivot est au niveau des pieds, il regarde vers -Z
 function Bonshommes.Construire(info): Model
 	local net = construireMaille(info)
 	if net then
+		habiller(info, net:FindFirstChild("Tronc"))
 		local v = Bonshommes.Versions[info.version or 1]
 		if v.couleur then -- version précieuse : un voile brillant par-dessus la texture
 			local voile = Instance.new("Highlight")
