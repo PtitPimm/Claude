@@ -29,5 +29,12 @@ if sorted(faits) != sorted(codes):
 places = len(re.search(r"Config\.PlacesTir = \{([^}]*)\}", codes["Config"])[1].split(","))
 texte, n = re.subn(r'(<int name="MaxPlayersInternal">)\d+', rf"\g<1>{places}", texte)
 assert n == 1
+# Lumière : style réaliste et ombres (visible aussi dans Studio, sans lancer le jeu)
+for motif, valeur in (
+    (r'(<token name="LightingStyle">)\d+', "0"),
+    (r'(<bool name="GlobalShadows">)\w+', "true"),
+):
+    texte, n = re.subn(motif, rf"\g<1>{valeur}", texte)
+    assert n == 1, motif
 pathlib.Path(nouveau).write_bytes(texte.encode("utf-8"))
 print(f"{len(faits)} scripts, {places} joueurs maximum : {nouveau}")

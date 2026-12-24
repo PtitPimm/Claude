@@ -3,6 +3,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 local Config = require(script.Parent:FindFirstChild("Config") or ReplicatedStorage:WaitForChild("Config"))
+local Styles = require(script.Parent:FindFirstChild("Styles") or ReplicatedStorage:WaitForChild("Styles"))
+local TweenService = game:GetService("TweenService")
 local Paysage = {}
 
 local BOULE, CYLINDRE = Enum.PartType.Ball, Enum.PartType.Cylinder
@@ -21,7 +23,7 @@ local function p(taille, cf, couleur, materiau, forme)
 	x.CanCollide = false
 	x.CanQuery = false
 	x.CanTouch = false
-	x.CastShadow = false
+	x.CastShadow = math.abs(cf.Position.X) < 130 -- les ombres coûtent cher : seulement près du couloir
 	x.TopSurface = Enum.SurfaceType.Smooth
 	x.BottomSurface = Enum.SurfaceType.Smooth
 	x.Size = taille
@@ -63,11 +65,7 @@ local function semer(h, x, de, a, pasZ, dePres, loin, rangs, poser)
 end
 
 local function arbre(h, x, z, k)
-	local ht = h:NextNumber(8, 12) * k
-	p(Vector3.new(ht, 2 * k, 2 * k), CFrame.new(x, ht / 2, z) * DEBOUT, rgb(120, 80, 45), M.Wood, CYLINDRE)
-	local vert = rgb(h:NextInteger(50, 95), h:NextInteger(145, 195), 60)
-	p(Vector3.one * 12 * k, CFrame.new(x, ht + 2 * k, z), vert, M.Grass, BOULE)
-	p(Vector3.one * 8 * k, CFrame.new(x + 3 * k, ht + 6 * k, z + 2 * k), vert, M.Grass, BOULE)
+	Styles.Arbre(p, Vector3.new(x, 0, z), 1.5 * k, h)
 end
 
 local function maison(h, x, z)
@@ -88,31 +86,39 @@ local function colline(h, x, z, r)
 end
 
 local function montagne(h, x, z, ht)
-	for i = 0, 3 do
-		local neige = i >= 2
-		local l = ht * (1.05 - i * 0.26)
-		p(Vector3.new(l, ht * 0.42, l), CFrame.new(x, ht * (0.1 + i * 0.25), z) * CFrame.Angles(h:NextNumber(-0.14, 0.14), h:NextNumber(0, 3), h:NextNumber(-0.14, 0.14)), if neige then rgb(240, 246, 255) else rgb(105 - i * 8, 110 - i * 8, 128), if neige then M.Snow else M.Slate)
+	-- jamais sur la piste : la largeur suit la hauteur
+	local s = if x < 0 then -1 else 1
+	x = s * math.max(math.abs(x), 50 + ht * 0.95)
+	local roche = rgb(112, 128, 172):Lerp(rgb(150, 160, 200), h:NextNumber())
+	Styles.Pic(p, Vector3.new(x, 0, z), ht, h:NextNumber(0, 2), roche, nil, 0.45)
+	for i = -1, 1, 2 do -- deux épaules plus basses
+		local k = h:NextNumber(0.45, 0.65)
+		Styles.Pic(p, Vector3.new(x + s * ht * 0.15, 0, z + i * ht * h:NextNumber(0.6, 0.8)), ht * k, h:NextNumber(0, 2), roche:Lerp(rgb(80, 95, 145), 0.25), nil, if k > 0.52 then 0.35 else nil)
 	end
 end
 
-local function immeuble(h, x, z, ht, l)
-	local mur = ({ rgb(180, 90, 70), rgb(200, 165, 125), rgb(95, 110, 150), rgb(140, 75, 100), rgb(70, 80, 110) })[h:NextInteger(1, 5)]
-	p(Vector3.new(l, ht, l), CFrame.new(x, ht / 2, z), mur, M.Concrete)
-	p(Vector3.new(l + 2, 2, l + 2), CFrame.new(x, ht + 1, z), rgb(55, 55, 70))
-	local etages = math.clamp(math.floor(ht / 16), 2, 6)
-	for i = 1, etages do -- une ceinture de fenêtres éclairées par étage
-		p(Vector3.new(l + 0.5, 3.2, l + 0.5), CFrame.new(x, ht * i / (etages + 0.6), z), if h:NextNumber() < 0.75 then rgb(255, 215, 130) else rgb(120, 200, 255), M.Neon)
-	end
-	if h:NextNumber() < 0.25 then -- enseigne ou antenne sur le toit
-		p(Vector3.new(l * 0.7, 7, 1), CFrame.new(x, ht + 7, z), ({ rgb(255, 60, 140), rgb(60, 220, 255), rgb(120, 255, 90) })[h:NextInteger(1, 3)], M.Neon)
-	end
-end
 
 local decors = {}
 
+-- un moulin, repère du jardin
+local function moulin(x, z)
+	for i = 0, 3 do
+		local d = 17 - i * 2.6
+		p(Vector3.new(9, d, d), CFrame.new(x, 4.5 + i * 9, z) * DEBOUT, if i % 2 == 0 then rgb(255, 246, 228) else rgb(244, 226, 198), nil, CYLINDRE)
+	end
+	p(Vector3.one * 12, CFrame.new(x, 36, z), rgb(214, 88, 72), nil, BOULE)
+	for i = 0, 3 do
+		local aile = CFrame.new(x, 33, z + 8) * CFrame.Angles(0, 0, i * math.pi / 2 + 0.5)
+		p(Vector3.new(1, 24, 0.8), aile * CFrame.new(0, 12, 0), rgb(128, 86, 60), M.Wood)
+		p(Vector3.new(5, 18, 0.4), aile * CFrame.new(2.6, 14, 0), rgb(255, 250, 240))
+	end
+end
+
 function decors.Jardin(h, x, de, a)
+	moulin(-104, -88)
+	moulin(150, -30)
 	-- tout autour du terrain aussi, même derrière
-	sol(x, -700, a, rgb(100, 185, 85), M.Grass, 0.2)
+	sol(x, -700, a, rgb(126, 200, 92), M.Grass, 0.2)
 	semer(h, x, de, a, 19, BORD + 6, 330, 6, function(px, pz, e)
 		if h:NextNumber() < 0.2 and e < 0.6 then
 			maison(h, px, pz)
@@ -144,22 +150,21 @@ function decors.Jardin(h, x, de, a)
 end
 
 function decors.Toits(h, x, de, a)
-	sol(x, de, a, rgb(72, 74, 88), M.Asphalt, 0.2)
-	semer(h, x, de, a, 37, BORD + 16, 620, 9, function(px, pz, e)
-		immeuble(h, px, pz, h:NextNumber(40, 85) + 110 * e, h:NextNumber(23, 30) + 26 * e)
+	sol(x, de, a, rgb(150, 120, 150), M.SmoothPlastic, 0.2)
+	semer(h, x, de, a, 37, BORD + 16, 620, 8, function(px, pz, e)
+		-- la ville commence basse au bord du jardin et grandit : on ne se cogne plus à un mur de tours
+		local monte = math.clamp((-pz - de) / 160, 0.35, 1)
+		Styles.Immeuble(p, Vector3.new(px, 0, pz), (h:NextNumber(34, 70) + 120 * e) * monte, h:NextNumber(23, 30) + 26 * e, h, e < 0.2)
 	end)
 end
 
 function decors.Montagne(h, x, de, a)
-	sol(x, de, a, rgb(228, 236, 248), M.Snow, 0.2)
+	sol(x, de, a, rgb(236, 243, 255), M.SmoothPlastic, 0.2)
 	semer(h, x, de, a, 74, BORD + 75, 760, 4, function(px, pz, e)
 		montagne(h, px, pz, h:NextNumber(90, 130) + 130 * e)
 	end)
 	semer(h, x, de, a, 24, BORD + 4, 120, 3, function(px, pz) -- forêt de sapins
-		local k = h:NextNumber(1.2, 2)
-		for i = 0, 2 do
-			p(Vector3.new(6 * k, (11 - i * 3.2) * k, (11 - i * 3.2) * k), CFrame.new(px, (4 + i * 5) * k, pz) * DEBOUT, if i == 2 then rgb(235, 243, 255) else rgb(35, 100 + i * 20, 75), M.Grass, CYLINDRE)
-		end
+		Styles.Sapin(p, Vector3.new(px, 0, pz), h:NextNumber(1.3, 2.3), h:NextNumber() < 0.6)
 	end)
 end
 
@@ -193,13 +198,13 @@ function decors.Nuages(h, x, de, a)
 end
 
 function decors.Lune(h, x, de, a)
-	sol(x, de, a + 900, rgb(160, 155, 182), M.Slate, 0.2)
+	sol(x, de, a + 900, rgb(126, 108, 178), M.SmoothPlastic, 0.2)
 	semer(h, x, de, a + 500, 105, BORD + 45, 850, 6, function(px, pz, e)
 		local n = h:NextInteger(1, 4)
 		local k = 1 + 1.6 * e
 		if n == 1 then -- cratère
-			p(Vector3.new(5, 74 * k, 74 * k), CFrame.new(px, 0.5, pz) * DEBOUT, rgb(200, 195, 218), M.Slate, CYLINDRE)
-			p(Vector3.new(5.4, 58 * k, 58 * k), CFrame.new(px, 0.6, pz) * DEBOUT, rgb(95, 88, 120), M.Slate, CYLINDRE)
+			p(Vector3.new(5, 74 * k, 74 * k), CFrame.new(px, 0.5, pz) * DEBOUT, rgb(172, 152, 220), M.SmoothPlastic, CYLINDRE)
+			p(Vector3.new(5.4, 58 * k, 58 * k), CFrame.new(px, 0.6, pz) * DEBOUT, rgb(84, 62, 138), M.SmoothPlastic, CYLINDRE)
 		elseif n == 2 then -- cristaux géants
 			local c = ({ rgb(170, 90, 255), rgb(80, 220, 255), rgb(255, 110, 220) })[h:NextInteger(1, 3)]
 			for i = -1, 1 do
@@ -211,7 +216,7 @@ function decors.Lune(h, x, de, a)
 			p(Vector3.new(3, 47 * k, 47 * k), CFrame.new(px, 4, pz) * DEBOUT, rgb(90, 220, 255), M.Neon, CYLINDRE)
 		else -- colline
 			local r = 55 * k
-			p(Vector3.one * r * 2, CFrame.new(px, -r * 0.62, pz), rgb(140, 134, 165), M.Slate, BOULE)
+			p(Vector3.one * r * 2, CFrame.new(px, -r * 0.62, pz), rgb(112, 92, 168), M.SmoothPlastic, BOULE)
 		end
 	end)
 	-- des planètes dans le ciel
@@ -223,20 +228,55 @@ function decors.Lune(h, x, de, a)
 	end
 end
 
+-- LA LUMIÈRE. Passe en douceur à l'ambiance d'une zone (Styles.Ambiances) ; duree = 0 : tout de suite
+local function unSeul(classe, nom)
+	local e = Lighting:FindFirstChild(nom) or Lighting:FindFirstChildOfClass(classe)
+	if not e then
+		e = Instance.new(classe)
+		e.Name = nom
+		e.Parent = Lighting
+	end
+	return e
+end
+local image -- à part : le jeu a déjà son propre réglage de couleurs pour les scènes de tir
+function Paysage.Ambiance(zone: string, duree: number?)
+	local a = Styles.Ambiances[zone]
+	if not image then
+		image = Instance.new("ColorCorrectionEffect")
+		image.Name = "AmbianceZone"
+		image.Parent = Lighting
+		Lighting.GlobalShadows = true
+		Lighting.EnvironmentDiffuseScale = 0.6
+		Lighting.EnvironmentSpecularScale = 0.6
+		Lighting.Ambient = rgb(70, 66, 90)
+		Lighting.ShadowSoftness = 0.25
+		local halo = unSeul("BloomEffect", "Bloom")
+		halo.Intensity, halo.Size, halo.Threshold = 0.5, 28, 1.6
+		local rayons = unSeul("SunRaysEffect", "Rayons")
+		rayons.Intensity, rayons.Spread = 0.06, 0.7
+	end
+	local buts = {
+		[unSeul("Atmosphere", "Atmosphere")] = { Density = a.densite, Haze = a.brume, Color = a.air, Decay = a.loin, Glare = 0.2, Offset = 0.15 },
+		[Lighting] = { OutdoorAmbient = a.ombre, ColorShift_Top = a.soleil:Lerp(Color3.new(), 0.75), Brightness = a.force },
+		[image] = { TintColor = a.teinte, Saturation = a.saturation, Contrast = 0.06 },
+	}
+	for objet, valeurs in buts do
+		if duree == 0 then
+			for cle, v in valeurs do
+				objet[cle] = v
+			end
+		else
+			TweenService:Create(objet, TweenInfo.new(duree or 0.8), valeurs):Play()
+		end
+	end
+end
+
 -- x = le terrain du joueur
 function Paysage.Construire(x: number)
 	dossier = Instance.new("Folder")
 	dossier.Name = "Paysage"
 	dossier.Parent = workspace
-	-- une brume légère fond le bord du monde dans le ciel
-	local air = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
-	air.Density = 0.24
-	air.Offset = 0.1
-	air.Color = rgb(200, 222, 250)
-	air.Decay = rgb(150, 185, 235)
-	air.Haze = 1
-	air.Glare = 0
-	air.Parent = Lighting
+	Paysage.Ambiance(Config.Zones[1].nom, 0)
 	local h = Random.new(11)
 	for i, zone in Config.Zones do
 		local de, a = Config.LimitesZone(i)

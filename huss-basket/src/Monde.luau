@@ -61,55 +61,54 @@ end
 local objets = {}
 
 function objets.Jardin(f, h, x, y, z, s, k, n)
+	local function poser(taille, cf, couleur, matiere, forme)
+		return deco("Plante", taille, cf, couleur, f, matiere, forme)
+	end
 	if n % 3 ~= 0 then
-		local ht = h:NextNumber(6, 10) * k
-		deco("Tronc", Vector3.new(ht, 1.5 * k, 1.5 * k), CFrame.new(x, y + ht / 2, z) * DEBOUT, rgb(120, 80, 45), f, M.Wood, CYLINDRE)
-		for _ = 1, 3 do
-			local r = h:NextNumber(5, 8) * k
-			deco("Feuilles", Vector3.one * r, CFrame.new(x + h:NextNumber(-2, 2), y + ht + h:NextNumber(-1, 3), z + h:NextNumber(-2, 2)), rgb(60, h:NextInteger(140, 195), 60), f, M.Grass, BOULE)
-		end
+		Styles.Arbre(poser, Vector3.new(x, y, z), h:NextNumber(1, 1.35) * k, h)
 	else
-		deco("Buisson", Vector3.one * 5 * k, CFrame.new(x, y + 1, z), rgb(50, 150, 65), f, M.Grass, BOULE)
-		deco("Rocher", Vector3.new(3, 2, 3), CFrame.new(x + s * 4, y + 0.5, z) * CFrame.Angles(0, h:NextNumber(0, 3), 0.2), rgb(140, 140, 145), f, M.Slate)
+		for i, e in { { 0, 5.4 }, { 3, 4 }, { -2.6, 3.6 } } do
+			poser(Vector3.one * e[2] * k, CFrame.new(x + (i - 2), y + 0.9, z + e[1]), rgb(70 + i * 12, 158 + i * 10, 74), nil, BOULE)
+		end
 	end
-	for _ = 1, 2 do -- fleurs le long du couloir
-		local fx, fz = s * h:NextNumber(D + 1.5, D + 4), z + h:NextNumber(-3, 3)
-		local cx = f:GetAttribute("X") + fx
-		deco("Tige", Vector3.new(0.2, 1.2, 0.2), CFrame.new(cx, y + 0.6, fz), rgb(60, 150, 60), f)
-		deco("Fleur", Vector3.one * 0.9, CFrame.new(cx, y + 1.4, fz), ({ rgb(255, 90, 120), rgb(255, 215, 60), rgb(190, 110, 255) })[h:NextInteger(1, 3)], f, nil, BOULE)
+	for _ = 1, 3 do -- fleurs le long du couloir
+		local cx, fz = f:GetAttribute("X") + s * h:NextNumber(D + 1.8, D + 4.5), z + h:NextNumber(-3.4, 3.4)
+		local ht = h:NextNumber(0.9, 1.6)
+		poser(Vector3.new(0.2, ht, 0.2), CFrame.new(cx, y + ht / 2, fz), rgb(74, 160, 70))
+		poser(Vector3.one * h:NextNumber(0.8, 1.2), CFrame.new(cx, y + ht + 0.2, fz), ({ rgb(255, 104, 138), rgb(255, 214, 84), rgb(186, 124, 255), BLANC })[h:NextInteger(1, 4)], nil, BOULE)
 	end
+	-- barrière blanche
+	poser(Vector3.new(0.3, 0.35, 6.9), CFrame.new(f:GetAttribute("X") + s * (D + 0.9), y + 1.6, z), BLANC)
+	poser(Vector3.new(0.5, 2.3, 0.5), CFrame.new(f:GetAttribute("X") + s * (D + 0.9), y + 1.1, z), BLANC)
 end
 
 function objets.Toits(f, h, x, y, z, s, k, n)
-	local ht, l = h:NextNumber(16, 44) * k, h:NextNumber(10, 13) * k
-	deco("Immeuble", Vector3.new(l, ht, l), CFrame.new(x, y + ht / 2, z), ({ rgb(180, 90, 70), rgb(205, 170, 125), rgb(105, 120, 155), rgb(150, 75, 95) })[h:NextInteger(1, 4)], f, M.Brick)
-	deco("Toit", Vector3.new(l + 1.4, 1.2, l + 1.4), CFrame.new(x, y + ht + 0.6, z), rgb(65, 65, 78), f)
-	for yy = 5, ht - 4, 6.5 do
-		local allume = h:NextNumber() < 0.75
-		deco("Fenetres", Vector3.new(0.3, 2.4, l * 0.72), CFrame.new(x - s * (l / 2 + 0.05), y + yy, z), if allume then rgb(255, 225, 140) else rgb(60, 75, 105), f, if allume then M.Neon else M.Glass)
+	local ht, l = h:NextNumber(16, 40) * k, h:NextNumber(9.5, 11.5) * k
+	local function poser(taille, cf, couleur, matiere, forme)
+		return deco("Immeuble", taille, cf, couleur, f, matiere, forme)
 	end
+	Styles.Immeuble(poser, Vector3.new(x, y, z), ht, l, h, true)
 	if n % 3 == 0 then
-		deco("Citerne", Vector3.new(5, 5, 5), CFrame.new(x, y + ht + 4, z) * DEBOUT, rgb(140, 95, 60), f, M.Wood, CYLINDRE)
-	elseif n % 3 == 1 then
-		deco("Enseigne", Vector3.new(0.4, 3, 7), CFrame.new(x - s * (l / 2 + 0.6), y + ht * 0.55, z), ({ rgb(255, 60, 140), rgb(60, 220, 255), rgb(120, 255, 90) })[h:NextInteger(1, 3)], f, M.Neon)
+		poser(Vector3.new(5, 5, 5), CFrame.new(x - s * 1.5, y + ht + 4.4, z + 2) * DEBOUT, rgb(176, 116, 84), M.Wood, CYLINDRE)
+		Styles.Pic(poser, Vector3.new(x - s * 1.5, y + ht + 6.9, z + 2), 2.6, 0.4, rgb(120, 78, 90))
+	elseif n % 3 == 1 then -- store coloré au-dessus de la vitrine
+		poser(Vector3.new(2.6, 0.4, l * 0.8), CFrame.new(x - s * (l / 2 + 1.1), y + 4.4, z) * CFrame.Angles(0, 0, s * 0.35), ({ rgb(255, 96, 140), rgb(64, 190, 200), rgb(255, 190, 70) })[h:NextInteger(1, 3)])
 	end
 	local lx = f:GetAttribute("X") + s * (D + 1.3)
-	deco("Lampadaire", Vector3.new(0.4, 9, 0.4), CFrame.new(lx, y + 4.5, z + 5), rgb(50, 50, 60), f, M.Metal)
-	deco("Lampe", Vector3.one * 1.4, CFrame.new(lx, y + 9.3, z + 5), rgb(255, 235, 170), f, M.Neon, BOULE)
+	poser(Vector3.new(0.4, 9, 0.4), CFrame.new(lx, y + 4.5, z + 5), rgb(74, 58, 104))
+	poser(Vector3.one * 1.5, CFrame.new(lx, y + 9.3, z + 5), rgb(255, 226, 160), M.Neon, BOULE)
 end
 
 function objets.Montagne(f, h, x, y, z, s, k, n)
-	local ht = h:NextNumber(18, 34) * k
-	for i = 0, 3 do
-		local l = math.min(ht * (0.8 - i * 0.19), 17)
-		local neige = i >= 2
-		deco("Roche", Vector3.new(l, ht * 0.38, l), CFrame.new(x, y + ht * (0.12 + i * 0.24), z) * CFrame.Angles(h:NextNumber(-0.15, 0.15), h:NextNumber(0, 3), h:NextNumber(-0.15, 0.15)), if neige then rgb(240, 246, 255) else rgb(105, 108, 120), f, if neige then M.Snow else M.Slate)
+	local function poser(taille, cf, couleur, matiere, forme)
+		return deco("Roche", taille, cf, couleur, f, matiere, forme)
 	end
-	local sx = f:GetAttribute("X") + s * h:NextNumber(D + 2, D + 4) -- sapins devant
-	for i = 0, 2 do
-		deco("Sapin", Vector3.new(2.2, 4.6 - i * 1.3, 4.6 - i * 1.3), CFrame.new(sx, y + 2.4 + i * 1.9, z + 8 * k) * DEBOUT, rgb(35, 105 + i * 18, 75), f, M.Grass, CYLINDRE)
+	local cx = f:GetAttribute("X")
+	local ht = h:NextNumber(12, 24) * k
+	Styles.Pic(poser, Vector3.new(cx + s * (D + 5 + ht * 0.92), y - 0.5, z), ht, h:NextNumber(0, 2), rgb(118, 134, 180):Lerp(rgb(150, 162, 204), h:NextNumber()), nil, 0.5)
+	for i = 1, 2 do -- sapins devant
+		Styles.Sapin(poser, Vector3.new(cx + s * h:NextNumber(D + 4, D + 9), y, z + (i - 1.4) * 8), h:NextNumber(0.8, 1.25), n % 2 == 0)
 	end
-	deco("Neige", Vector3.one * 1.6, CFrame.new(sx, y + 7.8, z + 8 * k), BLANC, f, M.Snow, BOULE)
 end
 
 function objets.Nuages(f, h, x, y, z, s, k, n)
@@ -136,15 +135,15 @@ end
 function objets.Lune(f, h, x, y, z, s, k, n)
 	if n % 3 == 0 then
 		local r = h:NextNumber(11, 15)
-		deco("Cratere", Vector3.new(1.6, r, r), CFrame.new(x, y + 0.5, z) * DEBOUT, rgb(205, 200, 220), f, M.Slate, CYLINDRE)
-		deco("Creux", Vector3.new(1.8, r * 0.75, r * 0.75), CFrame.new(x, y + 0.6, z) * DEBOUT, rgb(90, 85, 110), f, M.Slate, CYLINDRE)
+		deco("Cratere", Vector3.new(1.6, r, r), CFrame.new(x, y + 0.5, z) * DEBOUT, rgb(172, 152, 220), f, nil, CYLINDRE)
+		deco("Creux", Vector3.new(1.8, r * 0.75, r * 0.75), CFrame.new(x, y + 0.6, z) * DEBOUT, rgb(84, 62, 138), f, nil, CYLINDRE)
 	elseif n % 3 == 1 then
 		local ht = h:NextNumber(10, 24)
 		for i = 0, 2 do -- cristaux
 			deco("Cristal", Vector3.new(2.6, ht * (1 - i * 0.28), 2.6), CFrame.new(x + (i - 1) * 3, y + ht * 0.35, z + i * 2) * CFrame.Angles(h:NextNumber(-0.3, 0.3), 0.7, h:NextNumber(-0.3, 0.3)), ({ rgb(170, 90, 255), rgb(80, 220, 255), rgb(255, 110, 220) })[h:NextInteger(1, 3)], f, M.Neon)
 		end
 	else
-		deco("Rocher", Vector3.new(11, 9, 11), CFrame.new(x, y + 2.5, z) * CFrame.Angles(h:NextNumber(0, 3), h:NextNumber(0, 3), 0), rgb(150, 145, 168), f, M.Slate)
+		deco("Rocher", Vector3.new(11, 9, 11), CFrame.new(x, y + 2.5, z) * CFrame.Angles(h:NextNumber(0, 3), h:NextNumber(0, 3), 0), rgb(130, 110, 186), f, nil)
 		deco("Fusee", Vector3.new(12, 3.4, 3.4), CFrame.new(x, y + 13, z) * DEBOUT, rgb(240, 240, 245), f, nil, CYLINDRE)
 		deco("Pointe", Vector3.one * 3.4, CFrame.new(x, y + 19, z), rgb(230, 60, 60), f, nil, BOULE)
 	end
@@ -152,11 +151,11 @@ end
 
 -- piste = couleur du couloir, cote = sol des côtés, pas = espace entre deux groupes de décor
 local STYLES = {
-	Jardin = { piste = rgb(75, 165, 95), cote = rgb(92, 180, 80), matiere = M.Grass, pas = 7, k = 1 },
-	Toits = { piste = rgb(190, 85, 65), cote = rgb(95, 95, 108), matiere = M.Concrete, pas = 12, k = 1 },
-	Montagne = { piste = rgb(120, 160, 200), cote = rgb(225, 235, 248), matiere = M.Snow, pas = 17, k = 1.1 },
-	Nuages = { piste = rgb(150, 200, 250), cote = rgb(240, 247, 255), matiere = M.SmoothPlastic, pas = 26, k = 1 },
-	Lune = { piste = rgb(95, 85, 135), cote = rgb(165, 160, 185), matiere = M.Slate, pas = 38, k = 1 },
+	Jardin = { piste = rgb(94, 190, 120), cote = rgb(126, 200, 92), matiere = M.Grass, pas = 7, k = 1 },
+	Toits = { piste = rgb(226, 112, 92), cote = rgb(168, 138, 165), matiere = M.SmoothPlastic, pas = 13, k = 1 },
+	Montagne = { piste = rgb(112, 172, 228), cote = rgb(236, 243, 255), matiere = M.SmoothPlastic, pas = 19, k = 1.1 },
+	Nuages = { piste = rgb(150, 190, 255), cote = rgb(250, 244, 255), matiere = M.SmoothPlastic, pas = 26, k = 1 },
+	Lune = { piste = rgb(92, 66, 158), cote = rgb(126, 108, 178), matiere = M.SmoothPlastic, pas = 38, k = 1, ligne = rgb(120, 240, 255) },
 }
 
 local function creerCouloir(x, parent)
@@ -176,7 +175,7 @@ local function creerCouloir(x, parent)
 			part("Piste", Vector3.new(PISTE, 2, long), CFrame.new(x, SOL - 1, z), style.piste, f, M.SmoothPlastic)
 			for _, s in { -1, 1 } do
 				part("Cote", Vector3.new(17, 2, long), CFrame.new(x + s * (D + 8.5), SOL - 1.3, z), style.cote, f, style.matiere)
-				deco("Ligne", Vector3.new(0.5, 0.06, long), CFrame.new(x + s * (D - 0.6), SOL + 0.03, z), BLANC, f)
+				deco("Ligne", Vector3.new(0.5, 0.06, long), CFrame.new(x + s * (D - 0.6), SOL + 0.03, z), style.ligne or BLANC, f, if style.ligne then M.Neon else nil)
 			end
 			d += long
 		end
@@ -206,11 +205,43 @@ local function creerTerrain(x, parent)
 	-- esplanade autour du terrain, jusqu'à la ligne de fond
 	-- la place continue derrière le terrain, avec une salle et un banc par joueur : jamais de salle dans le vide
 	local loin = math.max(178, Config.Base(game:GetService("Players").MaxPlayers).salle.Z + Config.TailleEntrainement / 2 + 4)
-	part("Esplanade", Vector3.new(124, 2, loin + FOND), CFrame.new(x, SOL - 1.5, (loin - FOND) / 2), rgb(70, 75, 95), parent, M.Concrete)
-	for _, s in { -1, 1 } do -- allée claire autour du terrain
-		part("Allee", Vector3.new(8, 0.1, loin + FOND - 4), CFrame.new(x + s * 23, SOL - 0.46, (loin - FOND) / 2), rgb(105, 112, 138), parent, M.Concrete)
+	part("Esplanade", Vector3.new(124, 2, loin + FOND), CFrame.new(x, SOL - 1.5, (loin - FOND) / 2), rgb(236, 214, 184), parent)
+	for z = -FOND + 12, loin - 8, 24 do -- grandes dalles alternées
+		part("Dalles", Vector3.new(124, 0.06, 12), CFrame.new(x, SOL - 0.49, z), rgb(226, 198, 166), parent)
 	end
-	part("Parquet", Vector3.new(LARGEUR, 1, ARRIERE + FOND), CFrame.new(x, SOL - 0.5, (ARRIERE - FOND) / 2), rgb(215, 150, 85), parent, M.WoodPlanks)
+	for _, s in { -1, 1 } do
+		part("Allee", Vector3.new(8, 0.1, loin + FOND - 4), CFrame.new(x + s * 24, SOL - 0.44, (loin - FOND) / 2), rgb(214, 134, 108), parent)
+		-- haie fleurie, bancs et lampadaires au bord de la place
+		part("Bac", Vector3.new(3.6, 1.4, loin + FOND - 4), CFrame.new(x + s * 60, SOL + 0.1, (loin - FOND) / 2), rgb(250, 240, 226), parent)
+		part("Haie", Vector3.new(2.6, 2, loin + FOND - 5), CFrame.new(x + s * 60, SOL + 1.6, (loin - FOND) / 2), rgb(84, 166, 84), parent)
+		local n = 0
+		for z = -FOND + 8, loin - 6, 7 do
+			n += 1
+			deco("Fleur", Vector3.one * 1.3, CFrame.new(x + s * 59.4, SOL + 2.7, z), ({ rgb(255, 104, 138), rgb(255, 214, 84), BLANC })[n % 3 + 1], parent, nil, BOULE)
+			if n % 4 == 0 then
+				part("Lampadaire", Vector3.new(0.6, 12, 0.6), CFrame.new(x + s * 56.6, SOL + 5.5, z), rgb(66, 58, 104), parent)
+				part("Bras", Vector3.new(3.4, 0.5, 0.5), CFrame.new(x + s * 55.2, SOL + 11.4, z), rgb(66, 58, 104), parent)
+				deco("Lampe", Vector3.one * 1.8, CFrame.new(x + s * 53.6, SOL + 10.6, z), rgb(255, 232, 176), parent, M.Neon, BOULE)
+			end
+		end
+		-- deux arbres en pot entre le terrain et la boutique
+		part("Pot", Vector3.new(2, 4.6, 4.6), CFrame.new(x + s * 15, SOL + 0.4, 25) * DEBOUT, rgb(250, 240, 226), parent, nil, CYLINDRE)
+		Styles.Arbre(function(taille, cf, couleur, matiere, forme)
+			return deco("Arbre", taille, cf, couleur, parent, matiere, forme)
+		end, Vector3.new(x + s * 15, SOL + 1.2, 25), 0.65, Random.new(3 + s))
+		-- projecteurs aux coins du terrain
+		for _, z in { -FOND + 5, ARRIERE - 1 } do
+			part("Mat", Vector3.new(0.9, 26, 0.9), CFrame.new(x + s * 21.4, SOL + 12.5, z), rgb(66, 58, 104), parent)
+			local tete = CFrame.lookAt(Vector3.new(x + s * 21, SOL + 26, z), Vector3.new(x, 0, -8))
+			part("Projecteur", Vector3.new(5, 3.2, 0.9), tete, rgb(66, 58, 104), parent)
+			for i = -1, 1 do
+				deco("Ampoule", Vector3.new(1.3, 2.4, 0.3), tete * CFrame.new(i * 1.55, 0, -0.5), rgb(255, 246, 214), parent, M.Neon)
+			end
+		end
+	end
+	-- bordure bleue autour du parquet
+	part("Bordure", Vector3.new(LARGEUR + 7, 0.3, ARRIERE + FOND + 3.5), CFrame.new(x, SOL - 0.5, (ARRIERE - FOND) / 2 + 1.75), rgb(52, 104, 190), parent)
+	part("Parquet", Vector3.new(LARGEUR, 1, ARRIERE + FOND), CFrame.new(x, SOL - 0.5, (ARRIERE - FOND) / 2), rgb(236, 172, 104), parent, M.WoodPlanks)
 
 	local function ligne(x1, z1, x2, z2)
 		local a, b = Vector3.new(x + x1, SOL + 0.03, z1), Vector3.new(x + x2, SOL + 0.03, z2)
@@ -337,11 +368,11 @@ function Monde.Salle(centre: Vector3, cote: number, niveau, parent)
 	deco("Cercle", Vector3.new(0.1, 9, 9), CFrame.new(x, SOL + 0.09, 0) * DEBOUT, BLANC, f, nil, CYLINDRE)
 	deco("Cercle", Vector3.new(0.12, 8.2, 8.2), CFrame.new(x, SOL + 0.1, 0) * DEBOUT, teinte:Lerp(BLANC, 0.15), f, nil, CYLINDRE)
 	-- mur du fond avec miroirs et titre, côté extérieur
-	part("Mur", Vector3.new(1, 11, c * 2), CFrame.new(x + c - 0.5, SOL + 5.5, 0), rgb(48, 50, 68), f, M.Concrete)
+	part("Mur", Vector3.new(1, 11, c * 2), CFrame.new(x + c - 0.5, SOL + 5.5, 0), teinte:Lerp(BLANC, 0.55), f)
 	for i = -1, 1 do
 		part("Miroir", Vector3.new(0.2, 6, 5.6), CFrame.new(x + c - 1.1, SOL + 4.2, i * 6.6), rgb(175, 215, 235), f, M.Glass).Reflectance = 0.25
 	end
-	local bandeau = part("Bandeau", Vector3.new(0.5, 2.6, c * 2 - 2), CFrame.new(x + c - 1.2, SOL + 9.2, 0), rgb(25, 26, 38), f)
+	local bandeau = part("Bandeau", Vector3.new(0.5, 2.6, c * 2 - 2), CFrame.new(x + c - 1.2, SOL + 9.2, 0), teinte:Lerp(rgb(30, 20, 70), 0.55), f)
 	ecrireSur(bandeau, Enum.NormalId.Left, `SALLE HUSS  NIV. {niveau}`, teinte:Lerp(BLANC, 0.5))
 	-- râtelier de ballons
 	part("Ratelier", Vector3.new(7, 0.3, 1.6), CFrame.new(x - 5, SOL + 1.2, c - 1.4), rgb(60, 62, 78), f, M.Metal)
@@ -488,14 +519,14 @@ function Monde.Boutique(centre: Vector3, balles, parent)
 	part("Sol", Vector3.new(30, 0.3, 16), cf * CFrame.new(0, SOL - 0.4, 0), rgb(120, 60, 40), f, M.WoodPlanks)
 	part("Comptoir", Vector3.new(26, 3.4, 2.6), cf * CFrame.new(0, SOL + 1.6, -4), rgb(200, 110, 50), f, M.WoodPlanks)
 	part("Plateau", Vector3.new(27, 0.5, 3.4), cf * CFrame.new(0, SOL + 3.5, -4), rgb(255, 235, 200), f, M.Marble)
-	part("MurBoutique", Vector3.new(28, 13, 1), cf * CFrame.new(0, SOL + 6.5, 7), rgb(45, 48, 70), f, M.Brick)
+	part("MurBoutique", Vector3.new(28, 13, 1), cf * CFrame.new(0, SOL + 6.5, 7), rgb(255, 226, 190), f)
 	for _, s in { -1, 1 } do
 		part("Pilier", Vector3.new(1.2, 13, 1.2), cf * CFrame.new(s * 14, SOL + 6.5, -5), rgb(235, 235, 240), f)
 	end
 	for i = 0, 9 do -- auvent rayé
 		part("Auvent", Vector3.new(3, 0.5, 8), cf * CFrame.new(-13.5 + i * 3, SOL + 12.2, -4.4) * CFrame.Angles(-0.35, 0, 0), if i % 2 == 0 then rgb(255, 120, 40) else BLANC, f, M.Fabric)
 	end
-	local enseigne = part("Enseigne", Vector3.new(24, 5, 1), cf * CFrame.new(0, SOL + 16.5, -5), rgb(28, 30, 45), f)
+	local enseigne = part("Enseigne", Vector3.new(24, 5, 1), cf * CFrame.new(0, SOL + 16.5, -5), rgb(112, 52, 150), f)
 	part("CadreEnseigne", Vector3.new(25, 6, 0.8), cf * CFrame.new(0, SOL + 16.5, -4.8), rgb(255, 150, 50), f, M.Neon)
 	ecrireSur(enseigne, Enum.NormalId.Front, "BALLES & CO", rgb(255, 220, 120))
 	for i, b in balles do -- toutes les balles du jeu sur les étagères

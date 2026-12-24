@@ -27,6 +27,78 @@ Styles.Zones = {
 		planche = { rgb(50, 30, 95), M.SmoothPlastic, 0 }, carre = rgb(90, 255, 140), anneau = { rgb(90, 255, 140), M.Neon }, filet = rgb(200, 120, 255), poteau = { rgb(80, 60, 130), M.Metal } },
 }
 
+-- L'AMBIANCE de chaque zone : couleur de l'air, lumière et teinte de l'image
+Styles.Ambiances = {
+	Jardin = { air = rgb(196, 226, 255), loin = rgb(255, 226, 190), densite = 0.26, brume = 1.2, ombre = rgb(118, 132, 168), soleil = rgb(255, 238, 205), force = 3, teinte = rgb(255, 252, 244), saturation = 0.12 },
+	Toits = { air = rgb(255, 196, 160), loin = rgb(255, 128, 110), densite = 0.3, brume = 2, ombre = rgb(138, 104, 150), soleil = rgb(255, 196, 140), force = 2.8, teinte = rgb(255, 240, 228), saturation = 0.14 },
+	Montagne = { air = rgb(188, 222, 255), loin = rgb(140, 185, 245), densite = 0.3, brume = 1.8, ombre = rgb(112, 138, 190), soleil = rgb(255, 246, 230), force = 3, teinte = rgb(242, 249, 255), saturation = 0.08 },
+	Nuages = { air = rgb(255, 214, 236), loin = rgb(190, 180, 255), densite = 0.28, brume = 1.8, ombre = rgb(150, 135, 185), soleil = rgb(255, 228, 200), force = 2.9, teinte = rgb(255, 246, 252), saturation = 0.12 },
+	Lune = { air = rgb(92, 62, 160), loin = rgb(50, 26, 110), densite = 0.24, brume = 1, ombre = rgb(118, 96, 190), soleil = rgb(200, 190, 255), force = 2.4, teinte = rgb(246, 240, 255), saturation = 0.16 },
+}
+
+-- UN PIC : un cube posé sur la pointe, à moitié enterré. Sommet net à trois faces, pour une seule pièce.
+-- poser(taille, cf, couleur, matiere) crée la pièce ; sommet = hauteur au-dessus de pos
+local POINTE = CFrame.Angles(-math.atan(1 / math.sqrt(2)), 0, 0) * CFrame.Angles(0, 0, math.pi / 4)
+local DEMI = math.sqrt(3) / 2 -- du centre du cube à sa pointe
+function Styles.Pic(poser, pos: Vector3, sommet: number, tour: number, couleur: Color3, matiere, neige: number?)
+	local cote = sommet / DEMI
+	local sens = CFrame.Angles(0, tour, 0) * POINTE
+	poser(Vector3.one * cote, CFrame.new(pos) * sens, couleur, matiere)
+	if neige then -- le même cube en plus petit, calé dans la pointe : la limite de la neige est nette
+		local c = cote * neige
+		poser(Vector3.one * c, CFrame.new(pos + Vector3.new(0, sommet * 1.02 - c * DEMI, 0)) * sens, rgb(244, 249, 255), M.SmoothPlastic)
+	end
+end
+
+-- UN SAPIN : des étages ronds de plus en plus étroits, avec de la neige sur la pointe. k = échelle
+function Styles.Sapin(poser, pos: Vector3, k: number, enneige: boolean)
+	poser(Vector3.new(3, 1.3, 1.3) * k, CFrame.new(pos + Vector3.new(0, 1.2 * k, 0)) * DEBOUT, rgb(105, 72, 52), M.Wood, CYLINDRE)
+	for i, large in { 6.6, 5.3, 5, 3.7, 3.4, 2, 0.9 } do
+		local blanc = enneige and (i == 3 or i == 5 or i == 7)
+		poser(Vector3.new(1.5, large, large) * k, CFrame.new(pos + Vector3.new(0, (1.9 + i * 1.35) * k, 0)) * DEBOUT, if blanc then rgb(240, 247, 255) else rgb(40 + i * 5, 118 + i * 9, 98 + i * 4), M.SmoothPlastic, CYLINDRE)
+	end
+end
+
+-- UN ARBRE rond et touffu : la boule du haut est plus claire, comme éclairée
+function Styles.Arbre(poser, pos: Vector3, k: number, h: Random)
+	local t = h:NextNumber()
+	local fonce = if t < 0.1 then rgb(240, 130, 175) elseif t < 0.18 then rgb(240, 165, 60) else rgb(h:NextInteger(60, 92), h:NextInteger(150, 178), 72)
+	local clair = fonce:Lerp(rgb(255, 250, 170), 0.32)
+	local ht = h:NextNumber(5, 7) * k
+	poser(Vector3.new(ht * 1.3, 1.5 * k, 1.5 * k), CFrame.new(pos + Vector3.new(0, ht * 0.6, 0)) * DEBOUT, rgb(128, 86, 60), M.Wood, CYLINDRE)
+	local a = h:NextNumber(0, 6)
+	for i = 0, 2 do
+		local b = a + i * 2.1
+		poser(Vector3.one * h:NextNumber(5.4, 6.8) * k, CFrame.new(pos + Vector3.new(math.cos(b) * 2.2 * k, ht + 1.2 * k, math.sin(b) * 2.2 * k)), fonce, M.SmoothPlastic, BOULE)
+	end
+	poser(Vector3.one * 6 * k, CFrame.new(pos + Vector3.new(0, ht + 4.2 * k, 0)), clair, M.SmoothPlastic, BOULE)
+end
+
+-- UN IMMEUBLE : bandeaux de fenêtres coupés par des montants, corniche et terrasse
+Styles.Murs = { rgb(236, 138, 112), rgb(246, 214, 168), rgb(104, 166, 172), rgb(160, 138, 200), rgb(212, 108, 96), rgb(250, 236, 214) }
+function Styles.Immeuble(poser, pos: Vector3, ht: number, l: number, h: Random, detail: boolean)
+	local mur = Styles.Murs[h:NextInteger(1, #Styles.Murs)]
+	local clair, sombre = mur:Lerp(BLANC, 0.35), mur:Lerp(rgb(60, 40, 90), 0.35)
+	poser(Vector3.new(l, ht, l), CFrame.new(pos + Vector3.new(0, ht / 2, 0)), mur, M.SmoothPlastic)
+	poser(Vector3.new(l + 1.6, 1.4, l + 1.6), CFrame.new(pos + Vector3.new(0, ht + 0.4, 0)), clair, M.SmoothPlastic)
+	poser(Vector3.new(l * 0.5, 3.4, l * 0.42), CFrame.new(pos + Vector3.new(l * 0.12, ht + 2.6, 0)), sombre, M.SmoothPlastic)
+	local pas = math.max(6.5, ht / 7)
+	for y = pas * 0.75, ht - pas * 0.35, pas do
+		local allume = h:NextNumber() < 0.4
+		poser(Vector3.new(l + 0.4, pas * 0.45, l + 0.4), CFrame.new(pos + Vector3.new(0, y, 0)), if allume then rgb(255, 222, 150) else rgb(72, 84, 128), if allume then M.Neon else M.SmoothPlastic)
+	end
+	if detail then
+		for _, t in { { 0.16, 1 }, { 1, 0.16 } } do -- montants au milieu de chaque face
+			poser(Vector3.new(l * t[1] + 0.7, ht, l * t[2] + 0.7), CFrame.new(pos + Vector3.new(0, ht / 2, 0)), clair, M.SmoothPlastic)
+		end
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				poser(Vector3.new(l * 0.16, ht, l * 0.16), CFrame.new(pos + Vector3.new(x * l * 0.45, ht / 2, z * l * 0.45)), mur, M.SmoothPlastic)
+			end
+		end
+	end
+end
+
 local function piece(parent, nom, taille, cf, couleur, matiere, forme)
 	local p = Instance.new("Part")
 	p.Name = nom
@@ -127,7 +199,7 @@ function Styles.Arche(zone: string, x: number, z: number, demi: number, parent)
 			local t = h:NextNumber(9, 13)
 			piece(f, "Glace", Vector3.new(t, t, 12), CFrame.new(p) * CFrame.Angles(h:NextNumber(-0.3, 0.3), h:NextNumber(-0.5, 0.5), h:NextNumber(0, 3)), rgb(130 + h:NextInteger(0, 40), 205, 250), if i % 3 == 0 then M.Glacier else M.Ice).Transparency = 0.08
 			local r = h:NextNumber(12, 17)
-			piece(f, "Roche", Vector3.new(r, r, 11), CFrame.new(surArc(i / 18, 11) + Vector3.new(0, 0, -5)) * CFrame.Angles(h:NextNumber(0, 1), h:NextNumber(0, 3), h:NextNumber(0, 3)), rgb(95, 105, 130), M.Slate)
+			piece(f, "Roche", Vector3.new(r, r, 11), CFrame.new(surArc(i / 18, 11) + Vector3.new(0, 0, -5)) * CFrame.Angles(h:NextNumber(0, 1), h:NextNumber(0, 3), h:NextNumber(0, 3)), rgb(120, 136, 178), M.SmoothPlastic)
 			if i > 2 and i < 16 then
 				piece(f, "Neige", Vector3.one * h:NextNumber(10, 14), CFrame.new(surArc(i / 18, 17)), BLANC, M.Snow, BOULE)
 				local l = h:NextNumber(3, 9)
@@ -137,7 +209,7 @@ function Styles.Arche(zone: string, x: number, z: number, demi: number, parent)
 		fond = { rgb(110, 190, 245), M.Ice }
 	elseif zone == "Toits" then -- deux tours de brique, une passerelle et des néons
 		for _, c in { -1, 1 } do
-			piece(f, "Tour", Vector3.new(11, 46, 11), CFrame.new(x + c * (demi + 7), 24, z), rgb(165, 80, 65), M.Brick)
+			piece(f, "Tour", Vector3.new(11, 46, 11), CFrame.new(x + c * (demi + 7), 24, z), rgb(224, 116, 98))
 			piece(f, "Toit", Vector3.new(13, 2, 13), CFrame.new(x + c * (demi + 7), 48, z), rgb(55, 55, 70))
 			for y = 8, 40, 8 do
 				piece(f, "Fenetre", Vector3.new(6, 4, 0.4), CFrame.new(x + c * (demi + 7), y, z + 5.6), if h:NextNumber() < 0.7 then rgb(255, 225, 140) else rgb(90, 200, 255), M.Neon)
@@ -145,7 +217,7 @@ function Styles.Arche(zone: string, x: number, z: number, demi: number, parent)
 			piece(f, "Neon", Vector3.new(0.8, 44, 0.8), CFrame.new(x + c * (demi + 1.2), 23, z + 5.8), rgb(255, 60, 140), M.Neon)
 		end
 		piece(f, "Neon", Vector3.new(demi * 2 + 3, 0.8, 0.8), CFrame.new(x, 45, z + 5.8), rgb(90, 230, 255), M.Neon)
-		fond = { rgb(30, 25, 45), M.SmoothPlastic }
+		fond = { rgb(74, 40, 120), M.SmoothPlastic }
 	elseif zone == "Nuages" then -- arche de nuages, bordée d'un arc-en-ciel
 		for i = 0, 22 do
 			piece(f, "Nuage", Vector3.one * h:NextNumber(11, 17), CFrame.new(surArc(i / 22, h:NextNumber(0, 4)) + Vector3.new(0, 0, h:NextNumber(-3, 3))), if i % 5 == 0 then rgb(255, 225, 240) else BLANC, nil, BOULE).CastShadow = false
@@ -166,7 +238,7 @@ function Styles.Arche(zone: string, x: number, z: number, demi: number, parent)
 		return
 	end
 	-- le nom de la zone, dans son écriture
-	local plaque = piece(f, "Nom", Vector3.new(40, 11, 2), CFrame.new(x, haut - 1, z + 8), if fond then fond[1] else BLANC, if fond then fond[2] else nil)
+	local plaque = piece(f, "Nom", Vector3.new(30, 8, 1.4), CFrame.new(x, haut + 1, z + 8), if fond then fond[1] else BLANC, if fond then fond[2] else nil)
 	if not fond then
 		plaque.Transparency = 1
 	end

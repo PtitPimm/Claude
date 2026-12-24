@@ -1498,6 +1498,7 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 			local zone = zoneA(-pos.Z)
 			if zone ~= zoneActuelle then
 				zoneActuelle = zone
+				Paysage.Ambiance(zone, 0.7)
 				flash(Styles.Zones[zone].contour:Lerp(Color3.new(1, 1, 1), 0.5), 0.3, 0.4)
 			end
 			-- la chance grimpe avec la distance parcourue
@@ -1632,6 +1633,9 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 	d.enVol = false
 	if cestMoi then
 		lumiere.ClockTime = heure
+		if zoneActuelle ~= Config.Zones[1].nom then
+			Paysage.Ambiance(Config.Zones[1].nom, 0.3)
+		end
 		local debutRetour, champRetour = cam.CFrame, cam.FieldOfView
 		animer(0.3, function(t)
 			if racine and racine.Parent then
