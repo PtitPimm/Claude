@@ -1,6 +1,6 @@
 # Huss Basket (Roblox)
 
-Code du jeu, version 12 (extrait de `Huss_Basket_v7.rbxlx`, puis corrigé). Les 40 personnages 3D restent dans
+Code du jeu, version 14 (extrait de `Huss_Basket_v7.rbxlx`, puis corrigé). Les 40 personnages 3D restent dans
 le fichier Roblox : ils ne sont pas ici.
 
 Dans Studio, tous les scripts sont dans `Workspace > UsBasketDev`. Le nom du fichier avant
@@ -27,6 +27,11 @@ Roblox avec `python3 outils/construire.py ancien.rbxlx nouveau.rbxlx`.
 | `Clips` | Mouvements du joueur |
 | `Effets` | Effets visuels : particules, ondes, éclairs, traînées |
 | `Sons` | Effets, décor sonore par zone, musique et voix « HUSS » |
+
+## Interface
+
+Style « studs », police Montserrat. Les plots sur les boutons viennent d'une seule image, `ui/stud.png` : importe-la dans Roblox
+(Image) et colle son numéro dans `ID_PLOTS`, en haut de `src/Kit.luau`. À 0, les boutons sont lisses.
 
 ## Sons
 
