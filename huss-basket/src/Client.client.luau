@@ -49,10 +49,10 @@ local function creerTexte(position, taille, tailleTexte)
 	t.Position = position
 	t.Size = taille
 	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
+	t.FontFace = Kit.Police
 	t.TextSize = tailleTexte
 	t.TextColor3 = Color3.new(1, 1, 1)
-	t.TextStrokeTransparency = 0
+	Kit.Creer("UIStroke", { Color = Kit.Encre, Thickness = if tailleTexte < 30 then 2 else 4, LineJoinMode = Enum.LineJoinMode.Round }, t)
 	t.Text = ""
 	t.Parent = gui
 	return t
@@ -134,8 +134,8 @@ jauge.BorderSizePixel = 0
 jauge.Visible = false
 jauge.Parent = gui
 local contour = Instance.new("UIStroke")
-contour.Thickness = 4
-contour.Color = Color3.new(1, 1, 1)
+contour.Thickness = 5
+contour.Color = Kit.Encre
 contour.Parent = jauge
 local curseur = Instance.new("Frame")
 curseur.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -143,7 +143,8 @@ curseur.Size = UDim2.new(0, 10, 1, 22)
 Kit.arrondi(curseur, 5)
 curseur.BackgroundColor3 = Color3.new(1, 1, 1)
 local contourCurseur = Instance.new("UIStroke")
-contourCurseur.Thickness = 2
+contourCurseur.Thickness = 3
+contourCurseur.Color = Kit.Encre
 contourCurseur.Parent = curseur
 curseur.BorderSizePixel = 0
 curseur.ZIndex = 3
@@ -233,7 +234,7 @@ local function direHuss(joueur)
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
+	t.FontFace = Kit.Police
 	t.Text = if puissance >= 4 then "HUSS !!!" elseif puissance >= 2 then "HUSS !" else "huss"
 	t.Rotation = math.random(-22, 22)
 	t.TextSize = 8
@@ -1286,7 +1287,7 @@ local function bulle(modele, contenu, couleur, hauteur)
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
+	t.FontFace = Kit.Police
 	t.TextSize = 24
 	t.TextColor3 = couleur
 	t.TextStrokeTransparency = 0
@@ -1712,7 +1713,7 @@ local function crier(modele)
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
+	t.FontFace = Kit.Police
 	t.TextSize = 22
 	t.TextColor3 = Color3.fromRGB(255, 240, 120)
 	t.TextStrokeTransparency = 0

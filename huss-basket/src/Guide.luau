@@ -15,22 +15,22 @@ function Guide.Creer(UI, enScene, telephone)
 
 	-- ===== QUÊTES =====
 	local Kit = UI.Kit
-	local cadre = Kit.cadre(UI.gui, UDim2.new(1, -20, 0.46, 0), UDim2.fromOffset(256, 44 + #Quetes.Chaines * 52), Kit.Nuit, 20)
+	local cadre = Kit.cadre(UI.gui, UDim2.new(1, -20, 0.46, 0), UDim2.fromOffset(292, 46 + #Quetes.Chaines * 58), Kit.Nuit, 20)
 	cadre.AnchorPoint = Vector2.new(1, 0.5)
 	cadre.BackgroundTransparency = 0.12
 	cadre.ZIndex = 5
-	Kit.contour(cadre, rgb(92, 84, 150), 2)
+	Kit.contour(cadre, UI.Kit.Encre, 4)
 	UI.adapter(cadre, 1)
-	UI.texte(cadre, "Quêtes", UDim2.fromOffset(16, 8), UDim2.new(1, -32, 0, 28), 20, nil, Enum.TextXAlignment.Left)
+	UI.texte(cadre, "Quêtes", UDim2.fromOffset(16, 8), UDim2.new(1, -32, 0, 30), 24, nil, Enum.TextXAlignment.Left)
 	local lignes = {}
 	for i, c in Quetes.Chaines do
-		local y = 40 + (i - 1) * 52
-		Kit.icone(cadre, c.icone, UDim2.fromOffset(14, y + 4), 30)
+		local y = 42 + (i - 1) * 58
+		Kit.icone(cadre, c.icone, UDim2.fromOffset(12, y + 5), 36)
 		lignes[i] = {
-			t = UI.texte(cadre, "", UDim2.fromOffset(54, y), UDim2.new(1, -68, 0, 20), 15, nil, Enum.TextXAlignment.Left),
-			prix = UI.texte(cadre, "", UDim2.fromOffset(54, y + 18), UDim2.new(1, -68, 0, 18), 13, Kit.Teintes.jaune, Enum.TextXAlignment.Right),
-			etat = UI.texte(cadre, "", UDim2.fromOffset(54, y + 18), UDim2.new(1, -68, 0, 18), 13, Kit.Doux, Enum.TextXAlignment.Left),
-			barre = Kit.barre(cadre, UDim2.fromOffset(54, y + 37), UDim2.new(1, -68, 0, 7)),
+			t = UI.texte(cadre, "", UDim2.fromOffset(54, y), UDim2.new(1, -68, 0, 20), 17, nil, Enum.TextXAlignment.Left),
+			prix = UI.texte(cadre, "", UDim2.fromOffset(54, y + 20), UDim2.new(1, -68, 0, 18), 16, Kit.Gain, Enum.TextXAlignment.Right),
+			etat = UI.texte(cadre, "", UDim2.fromOffset(54, y + 20), UDim2.new(1, -68, 0, 18), 15, Kit.Doux, Enum.TextXAlignment.Left),
+			barre = Kit.barre(cadre, UDim2.fromOffset(54, y + 41), UDim2.new(1, -68, 0, 9)),
 		}
 	end
 	local function majQuetes()
@@ -110,7 +110,7 @@ function Guide.Creer(UI, enScene, telephone)
 	pointe.BackgroundTransparency = 1
 	pointe.Text = "⬇"
 	pointe.TextScaled = true
-	pointe.Font = Enum.Font.FredokaOne
+	pointe.FontFace = Kit.Police
 	pointe.TextColor3 = rgb(255, 205, 60)
 	pointe.TextStrokeTransparency = 0
 	pointe.Parent = fleche
