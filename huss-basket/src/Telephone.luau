@@ -18,11 +18,11 @@ function Telephone.Creer(UI, enScene)
 	coque.Visible = false
 	coque.Active = true
 	coque.ZIndex = 15
-	UI.contour(coque, rgb(92, 84, 150), 4)
+	UI.contour(coque, UI.Kit.Encre, 5)
 	local ecran = UI.cadre(coque, UDim2.fromOffset(10, 34), UDim2.new(1, -20, 1, -46), UI.Kit.Nuit, 20)
 	ecran.ClipsDescendants = true
 	local points = UI.texte(coque, "", UDim2.fromOffset(46, 6), UDim2.new(1, -96, 0, 26), 17, rgb(255, 225, 110), Enum.TextXAlignment.Left)
-	local fermer = UI.bouton(coque, "X", UDim2.new(1, -42, 0, 5), UDim2.fromOffset(28, 26), UI.ROUGE, 14)
+	local fermer = UI.bouton(coque, "X", UDim2.new(1, -44, 0, -8), UDim2.fromOffset(46, 46), UI.ROUGE, 24)
 
 	UI.Kit.icone(coque, "ticket", UDim2.fromOffset(18, 8), 22)
 	local partie = 0 -- change à chaque écran : arrête le jeu précédent
@@ -191,7 +191,7 @@ function Telephone.Creer(UI, enScene)
 			local c = UI.Kit.bloc(ecran, UDim2.new(0, 10, 0, 42 + (i - 1) * 92), UDim2.new(1, -20, 0, 84), nil, 14)
 			UI.Kit.icone(c, b.icone, UDim2.fromOffset(10, 10), 34)
 			UI.texte(c, b.nom, UDim2.fromOffset(54, 6), UDim2.new(1, -60, 0, 22), 17, nil, Enum.TextXAlignment.Left)
-			textes[b.id] = UI.texte(c, b.detail, UDim2.fromOffset(54, 28), UDim2.new(1, -58, 0, 18), 12, rgb(205, 212, 245), Enum.TextXAlignment.Left)
+			textes[b.id] = UI.texte(c, b.detail, UDim2.fromOffset(54, 28), UDim2.new(1, -58, 0, 18), 14, UI.Kit.Doux, Enum.TextXAlignment.Left)
 			UI.bouton(c, tostring(b.prix), UDim2.new(1, -92, 1, -38), UDim2.fromOffset(84, 32), UI.VERT, 16, "ticket").Activated:Connect(function()
 				if (moi:GetAttribute("Points") or 0) >= b.prix then
 					Sons.Jouer("piece")
@@ -208,7 +208,7 @@ function Telephone.Creer(UI, enScene)
 			for _, b in Config.Bonus do
 				local reste = (moi:GetAttribute("Bonus_" .. b.id) or 0) - workspace:GetServerTimeNow()
 				textes[b.id].Text = if reste > 0 then string.format("ACTIF  %d:%02d", reste // 60, reste % 60) else b.detail
-				textes[b.id].TextColor3 = if reste > 0 then rgb(120, 255, 140) else rgb(205, 212, 245)
+				textes[b.id].TextColor3 = if reste > 0 then rgb(120, 255, 140) else UI.Kit.Doux
 			end
 			task.wait(0.5)
 		end

@@ -1,5 +1,7 @@
--- LE KIT D'INTERFACE. Une seule identité : bleu nuit, texte blanc, orange basket.
+-- LE KIT D'INTERFACE, style « studs » : boutons épais en plastique, gros texte blanc cerclé de noir.
 -- La couleur a toujours un sens : vert = achat possible, rouge = danger, bordure = rareté.
+-- Texture des plots sur les boutons : importe ui/stud.png dans Roblox (type Image) et colle son numéro ici.
+local ID_PLOTS = 0 -- à 0, les boutons sont lisses
 local TweenService = game:GetService("TweenService")
 local rgb = Color3.fromRGB
 local BLANC = Color3.new(1, 1, 1)
@@ -7,22 +9,25 @@ local BLANC = Color3.new(1, 1, 1)
 local Kit = {}
 Kit.Clic = function() end -- à remplacer par le son de clic du jeu
 
-Kit.Nuit = rgb(27, 24, 54) -- fond des panneaux
-Kit.Carte = rgb(44, 40, 82) -- cartes posées dessus
-Kit.Creux = rgb(19, 17, 40) -- barres vides, vignettes
-Kit.Doux = rgb(176, 172, 214) -- textes secondaires
+Kit.Police = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
+Kit.Encre = rgb(9, 12, 18) -- le contour de tout
+Kit.Nuit = rgb(18, 25, 40) -- fond des panneaux
+Kit.Carte = rgb(32, 44, 66) -- cartes posées dessus
+Kit.Creux = rgb(11, 16, 27) -- barres vides, vignettes
+Kit.Doux = rgb(196, 206, 222) -- textes secondaires
+Kit.Gain = rgb(110, 242, 96) -- tout ce qu'on gagne
 Kit.Teintes = {
-	citron = rgb(66, 190, 104), -- boutons positifs
-	vert = rgb(66, 190, 104),
-	bleu = rgb(70, 146, 255),
-	violet = rgb(158, 104, 255),
-	rose = rgb(240, 96, 168),
-	orange = rgb(255, 132, 44),
-	jaune = rgb(255, 196, 60),
-	rouge = rgb(236, 78, 88),
-	gris = rgb(84, 80, 126),
-	blanc = rgb(196, 200, 224),
-	nuit = rgb(62, 57, 104),
+	citron = rgb(62, 214, 66), -- boutons positifs
+	vert = rgb(62, 214, 66),
+	bleu = rgb(66, 188, 242),
+	violet = rgb(168, 94, 246),
+	rose = rgb(244, 104, 176),
+	orange = rgb(255, 140, 40),
+	jaune = rgb(255, 200, 46),
+	rouge = rgb(238, 72, 80),
+	gris = rgb(96, 110, 126),
+	blanc = rgb(200, 208, 220),
+	nuit = rgb(58, 70, 90),
 }
 
 local function creer(classe, proprietes, parent): any
@@ -47,10 +52,12 @@ function Kit.contour(objet, couleur, epaisseur)
 	return creer("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = couleur or Kit.Creux, Thickness = epaisseur or 2, LineJoinMode = Enum.LineJoinMode.Round }, objet)
 end
 -- Le dégradé MULTIPLIE la couleur de l'objet : l'objet doit donc rester blanc
-function Kit.degrade(objet, haut, bas)
+function Kit.degrade(objet, haut, bas, milieu: Color3?)
 	objet.BackgroundColor3 = BLANC
 	local g = objet:FindFirstChildOfClass("UIGradient") or creer("UIGradient", { Rotation = 90 }, objet)
-	g.Color = ColorSequence.new(haut, bas)
+	g.Color = if milieu
+		then ColorSequence.new({ ColorSequenceKeypoint.new(0, haut), ColorSequenceKeypoint.new(0.5, milieu), ColorSequenceKeypoint.new(1, bas) })
+		else ColorSequence.new(haut, bas)
 	return g
 end
 
@@ -62,16 +69,14 @@ function Kit.cadre(parent, position, taille, couleur, rayon)
 	return f
 end
 
--- TEXTE. Sans contour dans les panneaux ; mets une couleur de contour pour un texte posé sur le décor
+-- TEXTE blanc cerclé de noir. contour = une autre couleur de cerclage
 function Kit.texte(parent, contenu, position, taille, pixels, couleur, alignement, contour)
 	local t = creer("TextLabel", {
-		BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, TextSize = pixels, Text = contenu,
+		BackgroundTransparency = 1, FontFace = Kit.Police, TextSize = pixels, Text = contenu,
 		TextXAlignment = alignement or Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd,
 		Position = position, Size = taille, TextColor3 = couleur or BLANC, ZIndex = 3,
 	}, parent)
-	if contour then
-		creer("UIStroke", { Color = contour, Thickness = math.clamp(pixels / 11, 1.5, 4), LineJoinMode = Enum.LineJoinMode.Round }, t)
-	end
+	creer("UIStroke", { Color = contour or Kit.Encre, Thickness = if pixels < 19 then 1.3 else math.clamp(pixels / 10, 1.8, 4), LineJoinMode = Enum.LineJoinMode.Round }, t)
 	return t
 end
 
@@ -239,8 +244,16 @@ end
 function Kit.icone(parent, nom: string, position: UDim2, cote: number)
 	local zone = creer("Frame", { Name = "Icone", Position = position, Size = UDim2.fromOffset(cote, cote), BackgroundTransparency = 1, ZIndex = 4 }, parent)
 	local rang = 0
+	local bord = if cote >= 24 then math.max(cote / 20, 1.5) else 0 -- cerclage noir, comme le texte
+	local ombre = bord > 0 -- premier passage : la même icône, noire et un peu plus grande
 	local function forme(x, y, w, h, couleur, rayon, rotation)
 		rang += 1
+		if ombre then
+			w += 2 * bord / cote
+			h += 2 * bord / cote
+			couleur = Kit.Encre
+			rayon = math.max(rayon or 0, 0.2)
+		end
 		local p = creer("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(w, h), BackgroundColor3 = couleur, BorderSizePixel = 0, Rotation = rotation or 0, ZIndex = rang }, zone)
 		if rayon and rayon > 0 then
 			creer("UICorner", { CornerRadius = UDim.new(math.min(rayon, 1) / 2 * (if rayon >= 1 then 2 else 1), 0) }, p)
@@ -248,13 +261,23 @@ function Kit.icone(parent, nom: string, position: UDim2, cote: number)
 		return p
 	end
 	local function texte(contenu, x, y, taille, couleur)
+		if ombre then
+			return
+		end
 		rang += 1
 		creer("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, Text = contenu, TextSize = math.floor(cote * taille), TextColor3 = couleur, ZIndex = rang }, zone)
 	end
 	local function anneau(x, y, w, h, couleur, epaisseur)
+		local noir = ombre
+		ombre = false
 		local p = forme(x, y, w, h, couleur, 1)
+		ombre = noir
 		p.BackgroundTransparency = 1
-		Kit.contour(p, couleur, math.max(epaisseur * cote, 1))
+		Kit.contour(p, if noir then Kit.Encre else couleur, math.max(epaisseur * cote, 1) + (if noir then bord else 0))
+	end
+	if ombre then
+		Icones[nom](forme, texte, anneau)
+		ombre = false
 	end
 	Icones[nom](forme, texte, anneau)
 	return zone
@@ -262,23 +285,45 @@ end
 
 -- BLOC : une carte bleu nuit bordée d'une couleur (rareté, type de message...)
 function Kit.bloc(parent, position, taille, teinte, rayon, epaisseur)
-	local f = Kit.cadre(parent, position, taille, Kit.Carte, rayon or 14)
-	Kit.contour(f, if teinte then couleurDe(teinte) else Kit.Teintes.nuit, epaisseur or 2)
+	local f = Kit.cadre(parent, position, taille, BLANC, rayon or 14)
+	Kit.degrade(f, Kit.Carte:Lerp(BLANC, 0.06), Kit.Carte:Lerp(Kit.Encre, 0.25))
+	Kit.contour(f, if teinte then couleurDe(teinte) else Kit.Teintes.nuit, epaisseur or 3)
+	return f
+end
+-- CARTE CLAIRE du shop ; grise si elle est bloquée, cerclée de jaune si elle est choisie
+function Kit.carteClaire(parent, choisie: boolean, bloquee: boolean)
+	local f = Kit.cadre(parent, UDim2.new(), UDim2.new(), BLANC, 14)
+	if bloquee then
+		Kit.degrade(f, rgb(98, 106, 116), rgb(66, 73, 82))
+	else
+		Kit.degrade(f, rgb(248, 251, 252), rgb(190, 202, 206))
+	end
+	Kit.contour(f, if choisie then rgb(255, 238, 80) else Kit.Encre, if choisie then 4 else 3)
 	return f
 end
 
 -- BOUTON : une face de couleur sur un socle plus foncé, qui s'enfonce quand on appuie
 local function peindre(b, teinte)
 	local c = couleurDe(teinte)
-	b.BackgroundColor3 = c:Lerp(Color3.new(), 0.38)
-	b.Face.BackgroundColor3 = c
+	b.BackgroundColor3 = c:Lerp(Color3.new(), 0.45)
+	b.Bord.Color = c:Lerp(Kit.Encre, 0.92)
+	b.Face.Bord.Color = c:Lerp(BLANC, 0.5)
+	Kit.degrade(b.Face, c:Lerp(BLANC, 0.3), c:Lerp(rgb(255, 255, 90), 0.06), c)
 end
 function Kit.bouton(parent, contenu, position, taille, teinte, pixels, icone)
 	pixels = pixels or 20
 	local b = creer("TextButton", { Position = position, Size = taille, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, parent)
-	Kit.arrondi(b, 12)
-	local face = Kit.cadre(b, UDim2.new(), UDim2.new(1, 0, 1, -5), BLANC, 12)
+	local rayon = math.clamp(math.floor(taille.Y.Offset * 0.26), 8, 18)
+	Kit.arrondi(b, rayon)
+	Kit.contour(b, Kit.Encre, 3).Name = "Bord"
+	local face = Kit.cadre(b, UDim2.fromOffset(2, 2), UDim2.new(1, -4, 1, -9), BLANC, rayon - 2)
 	face.Name = "Face"
+	local reflet = Kit.contour(face, BLANC, 1.5)
+	reflet.Name = "Bord"
+	if ID_PLOTS ~= 0 then
+		local plots = creer("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = "rbxassetid://" .. ID_PLOTS, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(64, 64), ImageTransparency = 0.35, ZIndex = 1 }, face)
+		Kit.arrondi(plots, rayon - 2)
+	end
 	peindre(b, teinte)
 	local marge = 4
 	if icone then
@@ -288,13 +333,13 @@ function Kit.bouton(parent, contenu, position, taille, teinte, pixels, icone)
 		marge = cote + 14
 	end
 	Kit.texte(face, contenu, UDim2.fromOffset(marge, 0), UDim2.new(1, -marge - 4, 1, 0), pixels).Name = "Texte"
-	local function aller(clair, y)
-		TweenService:Create(face, TweenInfo.new(0.08), { Position = UDim2.fromOffset(0, y), BackgroundTransparency = clair }):Play()
+	local function aller(y)
+		TweenService:Create(face, TweenInfo.new(0.08), { Position = UDim2.fromOffset(2, y) }):Play()
 	end
-	b.MouseEnter:Connect(function() aller(0.12, 0) end)
-	b.MouseLeave:Connect(function() aller(0, 0) end)
-	b.MouseButton1Down:Connect(function() aller(0, 4) end)
-	b.MouseButton1Up:Connect(function() aller(0, 0) end)
+	b.MouseEnter:Connect(function() aller(0) end)
+	b.MouseLeave:Connect(function() aller(2) end)
+	b.MouseButton1Down:Connect(function() aller(6) end)
+	b.MouseButton1Up:Connect(function() aller(2) end)
 	b.Activated:Connect(function() Kit.Clic() end)
 	return b
 end
@@ -313,15 +358,21 @@ end
 
 -- PASTILLE : icône + valeur dans une gélule sombre
 function Kit.pastille(parent, icone, position, taille, pixels)
-	local f = Kit.cadre(parent, position, taille, Kit.Creux, 40)
+	local f = Kit.cadre(parent, position, taille, Kit.Creux, 14)
+	Kit.contour(f, Kit.Encre, 3)
 	local h = taille.Y.Offset
 	Kit.icone(f, icone, UDim2.new(0, 6, 0.5, -(h - 12) / 2), h - 12)
 	return Kit.texte(f, "", UDim2.fromOffset(h + 2, 0), UDim2.new(1, -h - 12, 1, 0), pixels or 18, nil, Enum.TextXAlignment.Left), f
 end
 
 -- VIGNETTE : un creux sombre avec une icône, ou vide (on y pose alors un modèle 3D)
-function Kit.vignette(parent, icone, position, cote)
+function Kit.vignette(parent, icone, position, cote, teinte)
 	local f = Kit.cadre(parent, position, UDim2.fromOffset(cote, cote), Kit.Creux, math.floor(cote * 0.2))
+	Kit.contour(f, Kit.Encre, 2.5)
+	if teinte then
+		local c = couleurDe(teinte)
+		Kit.degrade(f, c:Lerp(BLANC, 0.4), c:Lerp(Color3.new(), 0.15))
+	end
 	if icone then
 		Kit.icone(f, icone, UDim2.fromScale(0.17, 0.17), math.floor(cote * 0.66))
 	end
@@ -331,7 +382,10 @@ end
 -- BARRE de progression. Renvoie une fonction (part de 0 à 1, texte facultatif)
 function Kit.barre(parent, position, taille, pixels, teinte)
 	local fond = Kit.cadre(parent, position, taille, Kit.Creux, 12)
-	local plein = Kit.cadre(fond, UDim2.new(), UDim2.fromScale(0, 1), couleurDe(teinte or "orange"), 12)
+	Kit.contour(fond, Kit.Encre, 3)
+	local plein = Kit.cadre(fond, UDim2.new(), UDim2.fromScale(0, 1), BLANC, 12)
+	local c = couleurDe(teinte or "jaune")
+	Kit.degrade(plein, c:Lerp(BLANC, 0.35), c:Lerp(rgb(255, 120, 0), 0.25))
 	local t = Kit.texte(fond, "", UDim2.new(), UDim2.fromScale(1, 1), pixels or 14)
 	return function(part, contenu)
 		part = math.clamp(part, 0, 1)
@@ -342,23 +396,32 @@ function Kit.barre(parent, position, taille, pixels, teinte)
 end
 
 -- PANNEAU. Renvoie { racine, contenu, titre, entete, montrer(ouvert), estOuvert() }
-function Kit.panneau(gui, titre, icone, largeur, hauteur)
+function Kit.panneau(gui, titre, icone, largeur, hauteur, teinte)
 	local ENTETE = 74
 	local voile = creer("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(12, 9, 28), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, Active = true, ZIndex = 20 }, gui)
 	local racine = Kit.cadre(voile, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(largeur, hauteur), Kit.Nuit, 26)
 	racine.AnchorPoint = Vector2.new(0.5, 0.5)
-	Kit.contour(racine, rgb(92, 84, 150), 3)
+	Kit.contour(racine, Kit.Encre, 5)
 	local echelle = creer("UIScale", {}, racine)
 	local function taille(): number -- tient sur tous les écrans, du téléphone au grand moniteur
 		local e = gui.AbsoluteSize
 		return math.clamp(math.min(e.X * 0.94 / largeur, e.Y * 0.9 / hauteur), 0.3, 1.25)
 	end
-	local entete = Kit.cadre(racine, UDim2.new(), UDim2.new(1, 0, 0, ENTETE), BLANC)
-	entete.BackgroundTransparency = 1
+	-- le bandeau : une grande plaque de la couleur du menu
+	local c = couleurDe(teinte or "bleu")
+	local entete = Kit.cadre(racine, UDim2.new(), UDim2.new(1, 0, 0, ENTETE - 10), c:Lerp(Color3.new(), 0.45), 24)
 	entete.ZIndex = 3
-	Kit.icone(entete, icone, UDim2.fromOffset(22, 16), 44)
-	local t = Kit.texte(entete, titre, UDim2.fromOffset(80, 14), UDim2.new(1, -340, 0, 48), 34, BLANC, Enum.TextXAlignment.Left)
-	local croix = Kit.bouton(entete, "X", UDim2.new(1, -66, 0, 14), UDim2.fromOffset(48, 48), "rouge", 24)
+	Kit.contour(entete, c:Lerp(Kit.Encre, 0.92), 5)
+	local face = Kit.cadre(entete, UDim2.fromOffset(2, 2), UDim2.new(1, -4, 1, -10), BLANC, 22)
+	Kit.degrade(face, c:Lerp(BLANC, 0.3), c:Lerp(rgb(255, 255, 90), 0.06), c)
+	Kit.contour(face, c:Lerp(BLANC, 0.5), 1.5)
+	if ID_PLOTS ~= 0 then
+		Kit.arrondi(creer("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = "rbxassetid://" .. ID_PLOTS, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(80, 80), ImageTransparency = 0.35 }, face), 22)
+	end
+	Kit.icone(entete, icone, UDim2.fromOffset(22, 3), 50)
+	local t = Kit.texte(entete, titre, UDim2.fromOffset(84, 4), UDim2.new(1, -330, 0, 48), 36, BLANC, Enum.TextXAlignment.Left)
+	local croix = Kit.bouton(entete, "X", UDim2.new(1, -46, 0, -14), UDim2.fromOffset(60, 60), "rouge", 32)
+	croix.ZIndex = 6
 	local contenu = Kit.cadre(racine, UDim2.fromOffset(16, ENTETE), UDim2.new(1, -32, 1, -ENTETE - 16), BLANC)
 	contenu.BackgroundTransparency = 1
 	contenu.ZIndex = 2
@@ -394,20 +457,15 @@ function Kit.panneau(gui, titre, icone, largeur, hauteur)
 	return p
 end
 
--- TUILE du menu de gauche : icône et nom, à poser dans une grille
+-- TUILE du menu de gauche : une plaque de couleur, l'icône dépasse en haut
+local COULEURS_MENU = { banc = "bleu", boutique = "jaune", index = "violet", jeux = "vert" }
 function Kit.tuile(parent, icone, nom)
-	local b = creer("TextButton", { Size = UDim2.fromOffset(84, 84), BackgroundColor3 = Kit.Nuit, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, parent)
-	Kit.arrondi(b, 20)
-	local bord = Kit.contour(b, rgb(92, 84, 150), 2)
-	Kit.icone(b, icone, UDim2.new(0.5, -22, 0, 9), 44)
-	Kit.texte(b, nom, UDim2.new(0, 0, 1, -28), UDim2.new(1, 0, 0, 22), 17)
-	local function survol(couleur)
-		TweenService:Create(bord, TweenInfo.new(0.12), { Color = couleur }):Play()
-	end
-	b.MouseEnter:Connect(function() survol(ORANGE) end)
-	b.MouseLeave:Connect(function() survol(rgb(92, 84, 150)) end)
-	b.Activated:Connect(function() Kit.Clic() end)
+	local b = Kit.bouton(parent, "", UDim2.new(), UDim2.fromOffset(84, 84), COULEURS_MENU[icone] or "bleu", 20)
+	Kit.icone(b.Face, icone, UDim2.new(0.5, -28, 0, -6), 56)
+	local t = Kit.texte(b.Face, nom, UDim2.new(0, -8, 1, -29), UDim2.new(1, 16, 0, 28), 21)
+	t.ZIndex = 8
 	return b
 end
+Kit.CouleursMenu = COULEURS_MENU
 
 return Kit

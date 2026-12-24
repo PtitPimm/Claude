@@ -27,8 +27,9 @@ UI.arrondi, UI.contour, UI.cadre, UI.texte = Kit.arrondi, Kit.contour, Kit.cadre
 UI.bouton, UI.maj = Kit.bouton, Kit.majBouton
 local panneaux = {}
 function UI.panneau(titre, icone, largeur, hauteur)
-	local p = Kit.panneau(UI.gui, titre, icone, largeur or 820, hauteur or 570)
-	p.solde = Kit.pastille(p.entete, "argent", UDim2.new(1, -234, 0, 18), UDim2.fromOffset(152, 40), 20)
+	local p = Kit.panneau(UI.gui, titre, icone, largeur or 820, hauteur or 570, Kit.CouleursMenu[icone])
+	p.solde = Kit.pastille(p.entete, "argent", UDim2.new(1, -222, 0, 9), UDim2.fromOffset(160, 38), 21)
+	p.solde.TextColor3 = Kit.Gain
 	local function maj()
 		p.solde.Text = formater(moi:GetAttribute("Argent") or 0)
 	end
@@ -63,7 +64,7 @@ function UI.liste(parent, position, taille)
 	l.CanvasSize = UDim2.new()
 	l.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	l.ZIndex = 2
-	l.ScrollBarImageColor3 = rgb(92, 84, 150)
+	l.ScrollBarImageColor3 = Kit.Teintes.gris
 	l.Parent = parent
 	local marge = Instance.new("UIPadding")
 	marge.PaddingTop = UDim.new(0, 4)
@@ -196,23 +197,25 @@ function UI.Creer(gui, enScene, enVisee)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(majEchelles)
 	task.defer(majEchelles)
-	local infos = Kit.cadre(gui, UDim2.new(0, 20, 1, -20), UDim2.fromOffset(268, 142), Kit.Nuit, 20)
+	-- posées directement sur le décor, sans cadre : le texte cerclé reste lisible partout
+	local infos = Kit.cadre(gui, UDim2.new(0, 20, 1, -18), UDim2.fromOffset(300, 142))
 	infos.AnchorPoint = Vector2.new(0, 1)
-	infos.BackgroundTransparency = 0.12
+	infos.BackgroundTransparency = 1
 	infos.ZIndex = 5
-	Kit.contour(infos, rgb(92, 84, 150), 2)
 	adapter(infos, 1)
 	local GAUCHE, DROITE = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
-	Kit.icone(infos, "force", UDim2.fromOffset(14, 12), 32)
-	local force = UI.texte(infos, "", UDim2.fromOffset(56, 10), UDim2.fromOffset(110, 36), 28, nil, GAUCHE)
-	local gainForce = UI.texte(infos, "", UDim2.new(1, -124, 0, 10), UDim2.fromOffset(110, 36), 16, Kit.Doux, DROITE)
-	Kit.icone(infos, "argent", UDim2.fromOffset(14, 52), 32)
-	local argent = UI.texte(infos, "", UDim2.fromOffset(56, 50), UDim2.fromOffset(110, 36), 28, nil, GAUCHE)
-	local gainArgent = UI.texte(infos, "", UDim2.new(1, -124, 0, 50), UDim2.fromOffset(110, 36), 16, Kit.Doux, DROITE)
-	local niveau = UI.texte(infos, "", UDim2.fromOffset(14, 92), UDim2.new(1, -28, 0, 22), 16, nil, GAUCHE)
-	local record = UI.texte(infos, "", UDim2.fromOffset(14, 92), UDim2.new(1, -28, 0, 22), 14, Kit.Doux, DROITE)
+	Kit.icone(infos, "argent", UDim2.fromOffset(0, 2), 46)
+	local argent = UI.texte(infos, "", UDim2.fromOffset(56, 0), UDim2.fromOffset(150, 50), 38, Kit.Gain, GAUCHE)
+	local gainArgent = UI.texte(infos, "", UDim2.fromOffset(192, 10), UDim2.fromOffset(150, 36), 19, nil, GAUCHE)
+	Kit.icone(infos, "force", UDim2.fromOffset(2, 54), 42)
+	local force = UI.texte(infos, "", UDim2.fromOffset(56, 52), UDim2.fromOffset(150, 46), 32, rgb(98, 212, 255), GAUCHE)
+	local gainForce = UI.texte(infos, "", UDim2.fromOffset(192, 60), UDim2.fromOffset(150, 34), 19, nil, GAUCHE)
+	local barreNiveau = Kit.barre(infos, UDim2.fromOffset(2, 108), UDim2.fromOffset(296, 32))
+	local niveau = UI.texte(infos, "", UDim2.fromOffset(12, 108), UDim2.fromOffset(276, 32), 19, nil, GAUCHE)
+	local record = UI.texte(infos, "", UDim2.fromOffset(12, 108), UDim2.fromOffset(276, 32), 18, nil, DROITE)
+	niveau.ZIndex, record.ZIndex = 4, 4
 	-- le bouton du son, à droite de la fiche : musique, effets seuls, silence
-	local boutonSon = Kit.bouton(infos, "", UDim2.new(1, 12, 1, -48), UDim2.fromOffset(48, 48), "nuit", 20)
+	local boutonSon = Kit.bouton(infos, "", UDim2.new(1, 12, 1, -46), UDim2.fromOffset(48, 48), "gris", 20)
 	local iconeSon
 	local function majSon()
 		if iconeSon then
@@ -225,7 +228,6 @@ function UI.Creer(gui, enScene, enVisee)
 		majSon()
 	end)
 	majSon()
-	local barreNiveau = Kit.barre(infos, UDim2.fromOffset(14, 118), UDim2.new(1, -28, 0, 10))
 	local function actif(id): boolean
 		return (moi:GetAttribute("Bonus_" .. id) or 0) > workspace:GetServerTimeNow()
 	end
@@ -237,7 +239,7 @@ function UI.Creer(gui, enScene, enVisee)
 		gainForce.Text = `+{formater(gain)}/huss`
 		argent.Text = formater(moi:GetAttribute("Argent") or 0)
 		gainArgent.Text = `+{formater(moi:GetAttribute("Revenu") or 0)} $/s`
-		niveau.Text = `Niveau {n} • {Config.Zone(n).nom}`
+		niveau.Text = `Niveau {n}`
 		-- la barre montre le chemin jusqu'à la distance du niveau suivant
 		local r = moi:GetAttribute("Record") or 0
 		if n >= Config.NiveauMax then
@@ -291,10 +293,10 @@ function UI.Creer(gui, enScene, enVisee)
 			local s = tous[i]
 			local l = Kit.bloc(listeBanc, UDim2.new(), UDim2.new(), UI.TEINTES_RARETE[s.info.rarete], 16)
 			l.LayoutOrder = i
-			local fond = Kit.vignette(l, nil, UDim2.fromOffset(10, 10), 68)
+			local fond = Kit.vignette(l, nil, UDim2.fromOffset(10, 10), 68, UI.TEINTES_RARETE[s.info.rarete])
 			UI.portrait(fond, s.info, UDim2.new(), UDim2.fromScale(1, 1))
-			UI.texte(l, s.info.affiche, UDim2.fromOffset(88, 10), UDim2.new(1, -196, 0, 24), 19, nil, Enum.TextXAlignment.Left)
-			UI.texte(l, `+{formater(s.revenu)} $/s`, UDim2.fromOffset(88, 34), UDim2.new(1, -196, 0, 20), 17, rgb(126, 232, 154), Enum.TextXAlignment.Left)
+			UI.texte(l, s.info.affiche, UDim2.fromOffset(88, 10), UDim2.new(1, -196, 0, 24), 18, nil, Enum.TextXAlignment.Left)
+			UI.texte(l, `+{formater(s.revenu)} $/s`, UDim2.fromOffset(88, 34), UDim2.new(1, -196, 0, 20), 17, Kit.Gain, Enum.TextXAlignment.Left)
 			UI.texte(l, `{s.assis} assis sur {s.nombre}`, UDim2.fromOffset(88, 56), UDim2.new(1, -196, 0, 20), 15, UI.Kit.Doux, Enum.TextXAlignment.Left)
 			if s.assis > 0 then
 				Kit.icone(l, "ok", UDim2.fromOffset(60, 4), 24)
@@ -367,7 +369,7 @@ function UI.Creer(gui, enScene, enVisee)
 		table.clear(boutonsPrix)
 		for nom, page in pages do
 			page.Visible = nom == pageShop
-			UI.maj(onglets[nom], nil, if nom == pageShop then UI.VIOLET else GRIS)
+			UI.maj(onglets[nom], nil, if nom == pageShop then UI.ORANGE else GRIS)
 			UI.vider(page)
 		end
 		if pageShop == "ameliorer" then
@@ -396,11 +398,12 @@ function UI.Creer(gui, enScene, enVisee)
 				local possede = (if balles then etat.balles else etat.trainees)[b.nom] == true
 				local equipe = moi:GetAttribute(if balles then "Balle" else "Trainee") == b.nom
 				local bloquee = balles and not possede and i > 1 and etat.balles[Balles.Liste[i - 1].nom] ~= true
-				local c = Kit.bloc(pages[pageShop], UDim2.new(), UDim2.new(), if equipe then "orange" else nil, 16, if equipe then 3 else 2)
+				local c = Kit.carteClaire(pages[pageShop], equipe, bloquee)
 				c.LayoutOrder = i
-				local v = Kit.vignette(c, nil, UDim2.new(0.5, -39, 0, 32), 78)
+				local v = Kit.cadre(c, UDim2.new(0.5, -42, 0, 30), UDim2.fromOffset(84, 84))
+				v.BackgroundTransparency = 1
 				if bloquee then
-					Kit.icone(v, "cadenas", UDim2.fromOffset(21, 19), 36)
+					Kit.icone(v, "cadenas", UDim2.fromOffset(16, 14), 52)
 				elseif balles then
 					local p = Instance.new("Part")
 					p.Shape = Enum.PartType.Ball
@@ -412,16 +415,17 @@ function UI.Creer(gui, enScene, enVisee)
 				else
 					local bande = UI.cadre(v, UDim2.new(0, 8, 0.5, -12), UDim2.new(1, -16, 0, 24), BLANC, 12)
 					bande.ZIndex = 4
+					Kit.contour(bande, Kit.Encre, 2.5)
 					Kit.Creer("UIGradient", { Color = b.couleur, Transparency = NumberSequence.new(0, 0.85) }, bande)
 				end
-				UI.texte(c, if bloquee then "???" else b.nom, UDim2.fromOffset(4, 6), UDim2.new(1, -8, 0, 22), 17, if bloquee then Kit.Doux else nil)
-				UI.texte(c, if balles then `Chance x{b.chance}` else "Décoratif", UDim2.fromOffset(4, 114), UDim2.new(1, -8, 0, 20), 15, if balles then rgb(126, 232, 154) else Kit.Doux)
+				UI.texte(c, if bloquee then "???" else b.nom, UDim2.fromOffset(4, 6), UDim2.new(1, -8, 0, 22), 18, if bloquee then Kit.Doux else nil)
+				UI.texte(c, if balles then `Chance x{b.chance}` else "Décoratif", UDim2.fromOffset(4, 116), UDim2.new(1, -8, 0, 20), 16, if balles and not bloquee then Kit.Gain else Kit.Doux)
 				local pos, taille = UDim2.fromOffset(10, 140), UDim2.new(1, -20, 0, 40)
 				local function choisir()
 					actionServeur:FireServer(if balles then "balle" else "trainee", b.nom)
 				end
 				if equipe then
-					UI.texte(c, "Équipée", pos, taille, 17, Kit.Teintes.orange)
+					UI.bouton(c, "Équipée", pos, taille, "jaune", 17)
 				elseif possede then
 					UI.bouton(c, "Équiper", pos, taille, BLEU, 16).Activated:Connect(choisir)
 				elseif bloquee then
@@ -482,14 +486,14 @@ function UI.Creer(gui, enScene, enVisee)
 				local rarete = Bonshommes.Raretes[b.rarete]
 				local c = Kit.bloc(grilleIndex, UDim2.new(), UDim2.new(), if connu then UI.TEINTES_RARETE[b.rarete] else nil, 16)
 				c.LayoutOrder = ordre
-				local v = Kit.vignette(c, nil, UDim2.new(0.5, -40, 0, 32), 80)
+				local v = Kit.vignette(c, nil, UDim2.new(0.5, -40, 0, 32), 80, if connu then UI.TEINTES_RARETE[b.rarete] else "gris")
 				UI.portrait(v, b, UDim2.new(), UDim2.fromScale(1, 1), not connu)
 				UI.texte(c, if connu then b.nom else "???", UDim2.fromOffset(4, 6), UDim2.new(1, -8, 0, 22), 15, if connu then nil else Kit.Doux)
 				UI.texte(c, rarete.titre, UDim2.fromOffset(4, 115), UDim2.new(1, -8, 0, 18), 14, rarete.couleur)
 				UI.texte(c, Bonshommes.TexteProba(Bonshommes.Probabilite(b)), UDim2.fromOffset(4, 133), UDim2.new(1, -8, 0, 20), 16)
 				for t, taille in Bonshommes.Tailles do -- tailles obtenues ; la XXL reste secrète
 					local lettre = if t == 4 and not tailles[t] then "?" else taille.lettre
-					UI.texte(c, lettre, UDim2.new((t - 1) / 4, 3, 0, 158), UDim2.new(0.25, -4, 0, 20), 14, if tailles[t] then rgb(126, 232, 154) else rgb(108, 102, 156))
+					UI.texte(c, lettre, UDim2.new((t - 1) / 4, 3, 0, 158), UDim2.new(0.25, -4, 0, 20), 14, if tailles[t] then Kit.Gain else Kit.Teintes.gris)
 				end
 				for w = 2, #Bonshommes.Versions do -- versions cachées obtenues
 					UI.cadre(c, UDim2.new((w - 2) / 6, 8 - (w - 2), 0, 185), UDim2.new(1 / 6, -8, 0, 10), if versions[w] then Bonshommes.Versions[w].couleur else Kit.Creux, 5)
@@ -498,7 +502,7 @@ function UI.Creer(gui, enScene, enVisee)
 		end
 		menuIndex.titre.Text = `Index  {trouves}/{#Bonshommes.Liste}`
 		for nom, o in ongletsZone do
-			UI.maj(o, nil, if nom == zoneIndex then UI.VIOLET else GRIS)
+			UI.maj(o, nil, if nom == zoneIndex then UI.ORANGE else GRIS)
 		end
 	end
 	for i, zone in Config.Zones do
