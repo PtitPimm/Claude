@@ -1,6 +1,6 @@
 # Huss Basket (Roblox)
 
-Code du jeu, version 8 (extrait de `Huss_Basket_v7.rbxlx`, puis corrigé). Les 40 personnages 3D restent dans
+Code du jeu, version 10 (extrait de `Huss_Basket_v7.rbxlx`, puis corrigé). Les 40 personnages 3D restent dans
 le fichier Roblox : ils ne sont pas ici.
 
 Dans Studio, tous les scripts sont dans `Workspace > UsBasketDev`. Le nom du fichier avant

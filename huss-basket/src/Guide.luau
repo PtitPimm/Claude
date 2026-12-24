@@ -15,18 +15,23 @@ function Guide.Creer(UI, enScene, telephone)
 
 	-- ===== QUÊTES =====
 	local Kit = UI.Kit
-	local cadre = UI.cadre(UI.gui, UDim2.new(1, -18, 0.46, 0), UDim2.fromOffset(290, 384))
+	local cadre = Kit.cadre(UI.gui, UDim2.new(1, -20, 0.46, 0), UDim2.fromOffset(256, 44 + #Quetes.Chaines * 52), Kit.Nuit, 20)
 	cadre.AnchorPoint = Vector2.new(1, 0.5)
-	cadre.BackgroundTransparency = 1
+	cadre.BackgroundTransparency = 0.12
 	cadre.ZIndex = 5
-	UI.adapter(cadre, 0.95)
-	UI.texte(cadre, "Quêtes", UDim2.fromOffset(4, 0), UDim2.new(1, -8, 0, 40), 32, nil, Enum.TextXAlignment.Left)
+	Kit.contour(cadre, rgb(92, 84, 150), 2)
+	UI.adapter(cadre, 1)
+	UI.texte(cadre, "Quêtes", UDim2.fromOffset(16, 8), UDim2.new(1, -32, 0, 28), 20, nil, Enum.TextXAlignment.Left)
 	local lignes = {}
 	for i, c in Quetes.Chaines do
-		local l = Kit.bloc(cadre, UDim2.fromOffset(0, 46 + (i - 1) * 84), UDim2.new(1, 0, 0, 74), ({ "orange", "bleu", "violet", "vert" })[i], 16, 3)
-		Kit.vignette(l, c.icone, UDim2.fromOffset(7, 7), 60)
-		local t = UI.texte(l, "", UDim2.fromOffset(76, 6), UDim2.new(1, -84, 0, 26), 17, nil, Enum.TextXAlignment.Left)
-		lignes[i] = { t = t, barre = Kit.barre(l, UDim2.fromOffset(76, 38), UDim2.new(1, -88, 0, 26), 15) }
+		local y = 40 + (i - 1) * 52
+		Kit.icone(cadre, c.icone, UDim2.fromOffset(14, y + 4), 30)
+		lignes[i] = {
+			t = UI.texte(cadre, "", UDim2.fromOffset(54, y), UDim2.new(1, -68, 0, 20), 15, nil, Enum.TextXAlignment.Left),
+			prix = UI.texte(cadre, "", UDim2.fromOffset(54, y + 18), UDim2.new(1, -68, 0, 18), 13, Kit.Teintes.jaune, Enum.TextXAlignment.Right),
+			etat = UI.texte(cadre, "", UDim2.fromOffset(54, y + 18), UDim2.new(1, -68, 0, 18), 13, Kit.Doux, Enum.TextXAlignment.Left),
+			barre = Kit.barre(cadre, UDim2.fromOffset(54, y + 37), UDim2.new(1, -68, 0, 7)),
+		}
 	end
 	local function majQuetes()
 		local paliers = UI.lireEtat(moi).quetes
@@ -35,11 +40,14 @@ function Guide.Creer(UI, enScene, telephone)
 			local l = lignes[i]
 			if c.fin and palier > c.fin then
 				l.t.Text = "Terminé, bravo !"
-				l.barre(1, "✓")
+				l.barre(1)
+				l.etat.Text, l.prix.Text = "", ""
 			else
 				local but, valeur = c.but(palier), c.valeur(moi)
 				l.t.Text = c.texte(but)
-				l.barre(valeur / but, `{math.min(valeur, but)}/{but}  •  +{Config.Formater(c.prix(palier))} $`)
+				l.barre(valeur / but)
+				l.etat.Text = `{math.min(valeur, but)}/{but}`
+				l.prix.Text = `+{Config.Formater(c.prix(palier))} $`
 			end
 		end
 	end
@@ -72,11 +80,11 @@ function Guide.Creer(UI, enScene, telephone)
 		{ texte = "Marche sur la dalle bleue pour améliorer ta salle !", cible = (CFrame.lookAt(base.salle + Vector3.new(-13.5 * base.cote, 0, -3), base.salle + Vector3.new(-14.5 * base.cote, 0, -2.75)) * CFrame.new(0, 0, -5)).Position, fini = function() return (moi:GetAttribute("Salle") or 0) >= 1 end },
 		{ texte = "Tes personnages t'encouragent ici et rapportent de l'argent !", cible = (base.banc * CFrame.new(6, 0, 0)).Position, fini = function() return pres(base.banc.Position, 13) end },
 	}
-	local bulle = Kit.bloc(UI.gui, UDim2.new(0.5, 0, 0, 62), UDim2.fromOffset(690, 56), "jaune", 20, 4)
+	local bulle = Kit.bloc(UI.gui, UDim2.new(0.5, 0, 0, 14), UDim2.fromOffset(660, 50), "jaune", 18, 3)
 	bulle.AnchorPoint = Vector2.new(0.5, 0)
 	bulle.ZIndex = 6
 	UI.adapter(bulle, 1)
-	local texte = UI.texte(bulle, "", UDim2.fromOffset(14, 0), UDim2.new(1, -28, 1, 0), 22)
+	local texte = UI.texte(bulle, "", UDim2.fromOffset(14, 0), UDim2.new(1, -28, 1, 0), 20)
 	-- la traînée : des grains dorés qui filent vers le but
 	local grains = {}
 	for i = 1, 22 do

@@ -202,9 +202,9 @@ Config.BonusSpecial = 50 -- chance multipliée pour ce tir
 
 -- ===== TÉLÉPHONE : points des mini-jeux et bonus =====
 Config.Bonus = {
-	{ id = "chance", nom = "Chance x2", detail = "5 minutes", prix = 60, duree = 300, icone = "🍀" },
-	{ id = "force", nom = "HUSS x2", detail = "Force doublée, 5 minutes", prix = 50, duree = 300, icone = "💪" },
-	{ id = "tireur", nom = "Tireur automatique", detail = "Il tire à ta place, 3 minutes", prix = 80, duree = 180, icone = "🤖" },
+	{ id = "chance", nom = "Chance x2", detail = "5 minutes", prix = 60, duree = 300, icone = "trefle" },
+	{ id = "force", nom = "HUSS x2", detail = "Force doublée, 5 minutes", prix = 50, duree = 300, icone = "force" },
+	{ id = "tireur", nom = "Tireur automatique", detail = "Il tire à ta place, 3 minutes", prix = 80, duree = 180, icone = "robot" },
 }
 Config.TempsTireur = 10 -- secondes entre deux tirs du tireur automatique
 Config.PointsMax = 25 -- au plus par partie de mini-jeu

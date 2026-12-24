@@ -18,6 +18,7 @@ local Menus = require(script.Parent:FindFirstChild("Menus") or ReplicatedStorage
 local Telephone = require(script.Parent:FindFirstChild("Telephone") or ReplicatedStorage:WaitForChild("Telephone"))
 local Guide = require(script.Parent:FindFirstChild("Guide") or ReplicatedStorage:WaitForChild("Guide"))
 local Galerie = require(script.Parent:FindFirstChild("Galerie") or ReplicatedStorage:WaitForChild("Galerie"))
+local Kit = require(script.Parent:FindFirstChild("Kit") or ReplicatedStorage:WaitForChild("Kit"))
 local moi = Players.LocalPlayer
 local ORANGE = Color3.fromRGB(255, 125, 30)
 
@@ -119,18 +120,14 @@ local jauge = Instance.new("Frame")
 jauge.AnchorPoint = Vector2.new(0.5, 0.5)
 jauge.Position = UDim2.fromScale(0.73, 0.5)
 jauge.Size = UDim2.new(0.38, 0, 0, 38)
-jauge.BackgroundColor3 = Color3.new(1, 1, 1)
--- dégradé rouge > orange > jaune, puis vert net à partir de 18
+jauge.BackgroundColor3 = Kit.Nuit
+jauge.Name = "BarreTir"
+Kit.arrondi(jauge, 19)
+-- une zone verte à atteindre (18 à 20), avec le 20 parfait en doré
 local limiteVerte = Config.ScoreReussite / Config.ScoreMax
-local degrade = Instance.new("UIGradient")
-degrade.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(215, 35, 35)),
-	ColorSequenceKeypoint.new(limiteVerte * 0.5, Color3.fromRGB(255, 125, 30)),
-	ColorSequenceKeypoint.new(limiteVerte * 0.99, Color3.fromRGB(255, 225, 50)),
-	ColorSequenceKeypoint.new(limiteVerte, Color3.fromRGB(50, 220, 90)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 190, 70)),
-})
-degrade.Parent = jauge
+Kit.cadre(jauge, UDim2.fromScale(limiteVerte - 0.1, 0), UDim2.fromScale(0.1, 1), Color3.fromRGB(255, 170, 60)).BackgroundTransparency = 0.65
+Kit.cadre(jauge, UDim2.fromScale(limiteVerte, 0), UDim2.fromScale(1 - limiteVerte, 1), Kit.Teintes.vert, 19)
+Kit.cadre(jauge, UDim2.fromScale(limiteVerte, 0), UDim2.fromScale((1 - limiteVerte) / 2, 1), Kit.Teintes.vert)
 jauge.BorderSizePixel = 0
 jauge.Visible = false
 jauge.Parent = gui
@@ -140,7 +137,8 @@ contour.Color = Color3.new(1, 1, 1)
 contour.Parent = jauge
 local curseur = Instance.new("Frame")
 curseur.AnchorPoint = Vector2.new(0.5, 0.5)
-curseur.Size = UDim2.new(0, 8, 1, 22)
+curseur.Size = UDim2.new(0, 10, 1, 22)
+Kit.arrondi(curseur, 5)
 curseur.BackgroundColor3 = Color3.new(1, 1, 1)
 local contourCurseur = Instance.new("UIStroke")
 contourCurseur.Thickness = 2
@@ -150,7 +148,7 @@ curseur.ZIndex = 3
 curseur.Parent = jauge
 local chiffre = creerTexte(UDim2.new(0.5, 0, 0, -120), UDim2.fromOffset(200, 90), 80)
 chiffre.Parent = jauge
-for _, n in { 0, 5, 10, 15, 18, 20 } do
+for _, n in { 0, 10, 18, 20 } do
 	local repere = creerTexte(UDim2.new(n / Config.ScoreMax, 0, 1, 12), UDim2.fromOffset(40, 24), 20)
 	repere.Text = tostring(n)
 	repere.TextColor3 = if n >= Config.ScoreReussite then Color3.fromRGB(90, 255, 120) else Color3.new(1, 1, 1)
@@ -185,32 +183,12 @@ local function modeCinema(actif)
 	}):Play()
 end
 
-local bouton = Instance.new("TextButton")
+-- « (E) » n'a pas de sens sur un écran tactile
+local function avecTouche(texte, touche)
+	return if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then texte else `{texte} ({touche})`
+end
+local bouton = Kit.bouton(gui, avecTouche("TIRER", "E"), UDim2.new(0.5, 0, 1, -25), UDim2.fromOffset(220, 64), "orange", 28)
 bouton.AnchorPoint = Vector2.new(0.5, 1)
-bouton.Position = UDim2.new(0.5, 0, 1, -25)
-bouton.Size = UDim2.fromOffset(200, 60)
-bouton.BackgroundColor3 = ORANGE
-bouton.Font = Enum.Font.FredokaOne
-bouton.TextSize = 28
-bouton.TextColor3 = Color3.new(1, 1, 1)
-bouton.Text = "TIRER (E)"
-bouton.Parent = gui
-local coin = Instance.new("UICorner")
-coin.CornerRadius = UDim.new(0, 18)
-coin.Parent = bouton
-local contourBouton = Instance.new("UIStroke")
-contourBouton.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-contourBouton.Color = Color3.fromRGB(26, 20, 52)
-contourBouton.Thickness = 4
-local contourTexte = Instance.new("UIStroke")
-contourTexte.Color = Color3.fromRGB(26, 20, 52)
-contourTexte.Thickness = 3
-contourTexte.Parent = bouton
-local bombe = Instance.new("UIGradient")
-bombe.Rotation = 90
-bombe.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(185, 175, 190))
-bombe.Parent = bouton
-contourBouton.Parent = bouton
 
 local function infoBalle(joueur)
 	local nom = joueur:GetAttribute("Balle")
@@ -696,13 +674,8 @@ end)
 -- ===== TIR =====
 local boucleTir = false -- vrai : on se remet à viser après chaque tir
 local GuiService = game:GetService("GuiService")
-local boutonQuitter = bouton:Clone()
-boutonQuitter.Position = UDim2.new(1, -16, 1, -25)
+local boutonQuitter = Kit.bouton(gui, avecTouche("QUITTER", "X"), UDim2.new(1, -20, 1, -25), UDim2.fromOffset(160, 50), "rouge", 19)
 boutonQuitter.AnchorPoint = Vector2.new(1, 1)
-boutonQuitter.Size = UDim2.fromOffset(150, 46)
-boutonQuitter.TextSize = 19
-boutonQuitter.Text = "QUITTER (X)"
-boutonQuitter.BackgroundColor3 = Color3.fromRGB(215, 65, 65)
 boutonQuitter.Visible = false
 boutonQuitter.Parent = gui
 
@@ -829,7 +802,7 @@ UserInputService.InputBegan:Connect(function(input, dejaTraite)
 	end
 end)
 
-local etaitDedans = true
+local etaitDedans, vise = true, false
 RunService.Heartbeat:Connect(function()
 	local dedans = dansMaZone()
 	if dedans and not etaitDedans then
@@ -838,7 +811,10 @@ RunService.Heartbeat:Connect(function()
 	etaitDedans = dedans
 
 	bouton.Visible = dedans and (not monTir or visee ~= nil)
-	bouton.Text = if visee then "STOP ! (E)" else "TIRER (E)"
+	if vise ~= (visee ~= nil) then -- seulement quand ça change
+		vise = visee ~= nil
+		Kit.majBouton(bouton, avecTouche(if vise then "STOP !" else "TIRER", "E"), if vise then "vert" else "orange")
+	end
 	boutonQuitter.Visible = boucleTir
 	-- on cache les panneaux de près : ils passaient devant le texte de la force
 	local commun, terrain = workspace:FindFirstChild("MondeCommun"), workspace:FindFirstChild("Base_" .. moi.Name)
@@ -979,11 +955,9 @@ local texteNom = creerTexte(UDim2.fromScale(0.5, 0.62), UDim2.fromOffset(900, 60
 local texteRarete = creerTexte(UDim2.fromScale(0.5, 0.715), UDim2.fromOffset(900, 40), 28)
 local texteNouveau = creerTexte(UDim2.fromScale(0.5, 0.54), UDim2.fromOffset(700, 50), 36)
 local texteBonus = creerTexte(UDim2.fromScale(0.5, 0.775), UDim2.fromOffset(900, 34), 24)
-local boutonContinuer = bouton:Clone()
+local boutonContinuer = Kit.bouton(gui, "CONTINUER", UDim2.new(0.5, 0, 1, -25), UDim2.fromOffset(240, 62), "vert", 26)
 boutonContinuer.Name = "Continuer"
-boutonContinuer.Text = "CONTINUER"
-boutonContinuer.BackgroundColor3 = Color3.fromRGB(70, 200, 95)
-boutonContinuer.Size = UDim2.fromOffset(230, 58)
+boutonContinuer.AnchorPoint = Vector2.new(0.5, 1)
 boutonContinuer.Visible = false
 boutonContinuer.ZIndex = 20
 boutonContinuer.Parent = gui

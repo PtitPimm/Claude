@@ -26,11 +26,11 @@ UI.Kit = Kit
 UI.arrondi, UI.contour, UI.cadre, UI.texte = Kit.arrondi, Kit.contour, Kit.cadre, Kit.texte
 UI.bouton, UI.maj = Kit.bouton, Kit.majBouton
 local panneaux = {}
-function UI.panneau(titre, theme, largeur, hauteur)
-	local p = Kit.panneau(UI.gui, titre, theme, largeur or 720, hauteur or 570)
-	p.solde = Kit.pastille(p.entete, "", UDim2.new(1, -262, 0, 24), UDim2.fromOffset(150, 40), "jaune", 20)
+function UI.panneau(titre, icone, largeur, hauteur)
+	local p = Kit.panneau(UI.gui, titre, icone, largeur or 820, hauteur or 570)
+	p.solde = Kit.pastille(p.entete, "argent", UDim2.new(1, -234, 0, 18), UDim2.fromOffset(152, 40), 20)
 	local function maj()
-		p.solde.Text = `💰 {formater(moi:GetAttribute("Argent") or 0)}`
+		p.solde.Text = formater(moi:GetAttribute("Argent") or 0)
 	end
 	moi:GetAttributeChangedSignal("Argent"):Connect(maj)
 	maj()
@@ -60,7 +60,7 @@ function UI.liste(parent, position, taille)
 	l.CanvasSize = UDim2.new()
 	l.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	l.ZIndex = 2
-	l.ScrollBarImageColor3 = rgb(200, 255, 90)
+	l.ScrollBarImageColor3 = rgb(92, 84, 150)
 	l.Parent = parent
 	local marge = Instance.new("UIPadding")
 	marge.PaddingTop = UDim.new(0, 4)
@@ -81,7 +81,7 @@ function UI.grille(liste, largeur, hauteur)
 	g.CellSize = UDim2.fromOffset(largeur, hauteur)
 	g.CellPadding = UDim2.fromOffset(9, 9)
 	g.SortOrder = Enum.SortOrder.LayoutOrder
-	g.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	g.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	g.Parent = liste
 end
 function UI.vider(liste)
@@ -156,11 +156,13 @@ function UI.toast(contenu, couleur)
 	end
 	numeroToast += 1
 	local rang = numeroToast % 3
-	local f = Kit.bloc(UI.gui, UDim2.new(0.5, 0, 0, -70), UDim2.fromOffset(470, 48), couleur, 18, 4)
+	local f = Kit.bloc(UI.gui, UDim2.new(0.5, 0, 0, -70), UDim2.fromOffset(470, 46), couleur, 16, 3)
 	f.AnchorPoint = Vector2.new(0.5, 0)
 	f.ZIndex = 40
+	local k = UI.echelle()
+	Kit.Creer("UIScale", { Scale = k }, f)
 	UI.texte(f, contenu, UDim2.fromOffset(12, 0), UDim2.new(1, -24, 1, 0), 20)
-	TweenService:Create(f, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 60 + rang * 52) }):Play()
+	TweenService:Create(f, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, (74 + rang * 54) * k) }):Play()
 	task.delay(3.2, function()
 		TweenService:Create(f, TweenInfo.new(0.3), { Position = UDim2.new(0.5, 0, 0, -70) }):Play()
 		task.wait(0.35)
@@ -180,22 +182,33 @@ function UI.Creer(gui, enScene, enVisee)
 		table.insert(echelles, { Kit.Creer("UIScale", {}, objet), base })
 	end
 	UI.adapter = adapter
-	local function majEchelles()
+	function UI.echelle(): number
 		local e = gui.AbsoluteSize
+		return math.clamp(math.min(e.X / 1240, e.Y / 765), 0.72, 1.3)
+	end
+	local function majEchelles()
 		for _, x in echelles do
-			x[1].Scale = math.clamp(math.min(e.X / 1240, e.Y / 765), 0.5, 1.3) * x[2]
+			x[1].Scale = UI.echelle() * x[2]
 		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(majEchelles)
 	task.defer(majEchelles)
-	local infos = UI.cadre(gui, UDim2.new(0, 22, 1, -14), UDim2.fromOffset(330, 116))
+	local infos = Kit.cadre(gui, UDim2.new(0, 20, 1, -20), UDim2.fromOffset(268, 142), Kit.Nuit, 20)
 	infos.AnchorPoint = Vector2.new(0, 1)
-	infos.BackgroundTransparency = 1
+	infos.BackgroundTransparency = 0.12
 	infos.ZIndex = 5
+	Kit.contour(infos, rgb(92, 84, 150), 2)
 	adapter(infos, 1)
-	local force = Kit.chiffre(infos, "💪", UDim2.fromOffset(0, 0), 280, rgb(255, 165, 60))
-	local argent = Kit.chiffre(infos, "💰", UDim2.fromOffset(0, 42), 280, rgb(140, 255, 95))
-	local niveau = UI.texte(infos, "", UDim2.fromOffset(4, 88), UDim2.fromOffset(300, 26), 19, nil, Enum.TextXAlignment.Left)
+	local GAUCHE, DROITE = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+	Kit.icone(infos, "force", UDim2.fromOffset(14, 12), 32)
+	local force = UI.texte(infos, "", UDim2.fromOffset(56, 10), UDim2.fromOffset(110, 36), 28, nil, GAUCHE)
+	local gainForce = UI.texte(infos, "", UDim2.new(1, -124, 0, 10), UDim2.fromOffset(110, 36), 16, Kit.Doux, DROITE)
+	Kit.icone(infos, "argent", UDim2.fromOffset(14, 52), 32)
+	local argent = UI.texte(infos, "", UDim2.fromOffset(56, 50), UDim2.fromOffset(110, 36), 28, nil, GAUCHE)
+	local gainArgent = UI.texte(infos, "", UDim2.new(1, -124, 0, 50), UDim2.fromOffset(110, 36), 16, Kit.Doux, DROITE)
+	local niveau = UI.texte(infos, "", UDim2.fromOffset(14, 92), UDim2.new(1, -28, 0, 22), 16, nil, GAUCHE)
+	local record = UI.texte(infos, "", UDim2.fromOffset(14, 92), UDim2.new(1, -28, 0, 22), 14, Kit.Doux, DROITE)
+	local barreNiveau = Kit.barre(infos, UDim2.fromOffset(14, 118), UDim2.new(1, -28, 0, 10))
 	local function actif(id): boolean
 		return (moi:GetAttribute("Bonus_" .. id) or 0) > workspace:GetServerTimeNow()
 	end
@@ -203,21 +216,33 @@ function UI.Creer(gui, enScene, enVisee)
 	local function majInfos()
 		local n = moi:GetAttribute("Niveau") or 1
 		local gain = math.ceil(Config.GainParUs(n) * Config.GainSalle(moi:GetAttribute("Salle") or 0)) * (if actif("force") then 2 else 1)
-		force.Text = `{formater(moi:GetAttribute("Force") or 0)} <font size="17">+{formater(gain)}/huss</font>`
-		argent.Text = `{formater(moi:GetAttribute("Argent") or 0)} <font size="17">+{formater(moi:GetAttribute("Revenu") or 0)}/s</font>`
-		niveau.Text = `⭐ Niveau {n}   •   {Config.Zone(n).nom}`
+		force.Text = formater(moi:GetAttribute("Force") or 0)
+		gainForce.Text = `+{formater(gain)}/huss`
+		argent.Text = formater(moi:GetAttribute("Argent") or 0)
+		gainArgent.Text = `+{formater(moi:GetAttribute("Revenu") or 0)} $/s`
+		niveau.Text = `Niveau {n} • {Config.Zone(n).nom}`
+		-- la barre montre le chemin jusqu'à la distance du niveau suivant
+		local r = moi:GetAttribute("Record") or 0
+		if n >= Config.NiveauMax then
+			record.Text = "Niveau max"
+			barreNiveau(1)
+		else
+			local de, a = if n == 1 then 0 else Config.Distance(n), Config.Distance(n + 1)
+			record.Text = `{math.floor(r)}/{math.ceil(a)} m`
+			barreNiveau((r - de) / (a - de))
+		end
 	end
-	for _, nom in { "Force", "Niveau", "Salle", "Argent", "Revenu", "Bonus_force" } do
+	for _, nom in { "Force", "Niveau", "Salle", "Argent", "Revenu", "Record", "Bonus_force" } do
 		moi:GetAttributeChangedSignal(nom):Connect(majInfos)
 	end
 	majInfos()
 
 	-- ===== LE BANC =====
-	local menuBanc = UI.panneau("Mon banc", "vert")
-	local listeBanc = UI.liste(menuBanc.contenu, UDim2.fromOffset(12, 66), UDim2.new(1, -20, 1, -76))
-	UI.colonne(listeBanc, 12)
-	local boutonMeilleurs = UI.bouton(menuBanc.contenu, "⚡ Les plus efficaces", UDim2.fromOffset(16, 12), UDim2.new(0.5, -24, 0, 46), VERT, 20)
-	local boutonVendre = UI.bouton(menuBanc.contenu, "", UDim2.new(0.5, 8, 0, 12), UDim2.new(0.5, -24, 0, 46), ROUGE, 20)
+	local menuBanc = UI.panneau("Mon banc", "banc")
+	local listeBanc = UI.liste(menuBanc.contenu, UDim2.fromOffset(0, 60), UDim2.new(1, 0, 1, -60))
+	UI.grille(listeBanc, 382, 88)
+	local boutonMeilleurs = UI.bouton(menuBanc.contenu, "Placer les meilleurs", UDim2.fromOffset(4, 0), UDim2.new(0.5, -10, 0, 48), VERT, 20)
+	local boutonVendre = UI.bouton(menuBanc.contenu, "", UDim2.new(0.5, 6, 0, 0), UDim2.new(0.5, -10, 0, 48), ROUGE, 20)
 	local venteAConfirmer, gainVente = false, 0
 
 	local function majBanc()
@@ -229,7 +254,7 @@ function UI.Creer(gui, enScene, enVisee)
 		end
 		UI.vider(listeBanc)
 		gainVente, venteAConfirmer = 0, false
-		menuBanc.titre.Text = `Mon banc {#etat.banc}/{places}`
+		menuBanc.titre.Text = `Mon banc  {#etat.banc}/{places}`
 		local tous = {}
 		for id, nombre in etat.collection do
 			local info = Bonshommes.Trouver(id)
@@ -247,28 +272,28 @@ function UI.Creer(gui, enScene, enVisee)
 		end)
 		for i = 1, math.min(#tous, 60) do
 			local s = tous[i]
-			local l = Kit.bloc(listeBanc, UDim2.new(), UDim2.new(1, 0, 0, 84), UI.TEINTES_RARETE[s.info.rarete], 16, 3)
+			local l = Kit.bloc(listeBanc, UDim2.new(), UDim2.new(), UI.TEINTES_RARETE[s.info.rarete], 16)
 			l.LayoutOrder = i
-			local fond = Kit.vignette(l, nil, UDim2.fromOffset(8, 8), 68)
+			local fond = Kit.vignette(l, nil, UDim2.fromOffset(10, 10), 68)
 			UI.portrait(fond, s.info, UDim2.new(), UDim2.fromScale(1, 1))
-			UI.texte(l, `{s.info.affiche}  x{s.nombre}`, UDim2.fromOffset(90, 12), UDim2.new(1, -230, 0, 30), 25, nil, Enum.TextXAlignment.Left)
-			UI.texte(l, `+{formater(s.revenu)} $/s  •  sur le banc : {s.assis}`, UDim2.fromOffset(90, 46), UDim2.new(1, -230, 0, 24), 18, nil, Enum.TextXAlignment.Left)
+			UI.texte(l, s.info.affiche, UDim2.fromOffset(88, 10), UDim2.new(1, -196, 0, 24), 19, nil, Enum.TextXAlignment.Left)
+			UI.texte(l, `+{formater(s.revenu)} $/s`, UDim2.fromOffset(88, 34), UDim2.new(1, -196, 0, 20), 17, rgb(126, 232, 154), Enum.TextXAlignment.Left)
+			UI.texte(l, `{s.assis} assis sur {s.nombre}`, UDim2.fromOffset(88, 56), UDim2.new(1, -196, 0, 20), 15, UI.Kit.Doux, Enum.TextXAlignment.Left)
 			if s.assis > 0 then
-				local ok = Kit.bloc(l, UDim2.fromOffset(60, -8), UDim2.fromOffset(28, 28), "vert", 14, 3)
-				ok.ZIndex = 6
-				UI.texte(ok, "✓", UDim2.new(), UDim2.fromScale(1, 1), 18)
+				Kit.icone(l, "ok", UDim2.fromOffset(60, 4), 24)
 			end
 			local peut = s.nombre > s.assis and #etat.banc < places
-			UI.bouton(l, "+", UDim2.new(1, -64, 0, 16), UDim2.fromOffset(52, 52), if peut then VERT else GRIS, 32).Activated:Connect(function()
+			UI.bouton(l, "+", UDim2.new(1, -54, 0, 22), UDim2.fromOffset(44, 46), if peut then VERT else GRIS, 26).Activated:Connect(function()
 				actionServeur:FireServer("asseoir", s.id)
 			end)
-			UI.bouton(l, "–", UDim2.new(1, -126, 0, 16), UDim2.fromOffset(52, 52), if s.assis > 0 then ROUGE else GRIS, 32).Activated:Connect(function()
+			UI.bouton(l, "–", UDim2.new(1, -104, 0, 22), UDim2.fromOffset(44, 46), if s.assis > 0 then ROUGE else GRIS, 26).Activated:Connect(function()
 				actionServeur:FireServer("lever", s.id)
 			end)
 		end
 		if #tous == 0 then
-			local l = Kit.bloc(listeBanc, UDim2.new(), UDim2.new(1, 0, 0, 84), "bleu", 16, 3)
-			UI.texte(l, "Marque un panier pour gagner ton premier supporter !", UDim2.fromOffset(10, 0), UDim2.new(1, -20, 1, 0), 21)
+			local l = Kit.bloc(listeBanc, UDim2.new(), UDim2.new(), "orange", 16)
+			Kit.icone(l, "balle", UDim2.fromOffset(16, 20), 48)
+			UI.texte(l, "Marque un panier pour gagner ton premier supporter !", UDim2.fromOffset(78, 0), UDim2.new(1, -92, 1, 0), 18, nil, Enum.TextXAlignment.Left).TextWrapped = true
 		end
 		UI.maj(boutonVendre, `Vendre les autres +{formater(gainVente)} $`, if gainVente > 0 then ROUGE else GRIS)
 	end
@@ -294,16 +319,16 @@ function UI.Creer(gui, enScene, enVisee)
 	end)
 
 	-- ===== LE SHOP : trois onglets =====
-	local menuShop = UI.panneau("Shop", "orange")
+	local menuShop = UI.panneau("Shop", "boutique")
 	local onglets, pages, pageShop = {}, {}, "ameliorer"
 	local boutonsPrix = {} -- [bouton] = prix, pour les recolorer quand l'argent change
-	for i, o in { { "ameliorer", "⬆ Améliorer" }, { "balles", "🏀 Balles" }, { "trainees", "✨ Traînées" } } do
-		onglets[o[1]] = UI.bouton(menuShop.contenu, o[2], UDim2.new((i - 1) / 3, 12, 0, 12), UDim2.new(1 / 3, -24, 0, 46), GRIS, 20)
-		local page = UI.liste(menuShop.contenu, UDim2.fromOffset(12, 68), UDim2.new(1, -20, 1, -78))
+	for i, o in { { "ameliorer", "Améliorer", "niveau" }, { "balles", "Balles", "balle" }, { "trainees", "Traînées", "trainee" } } do
+		onglets[o[1]] = UI.bouton(menuShop.contenu, o[2], UDim2.new((i - 1) / 3, 4, 0, 0), UDim2.new(1 / 3, -8, 0, 48), GRIS, 20, o[3])
+		local page = UI.liste(menuShop.contenu, UDim2.fromOffset(0, 60), UDim2.new(1, 0, 1, -60))
 		if o[1] == "ameliorer" then
 			UI.colonne(page, 14)
 		else
-			UI.grille(page, 146, 196)
+			UI.grille(page, 147, 190)
 		end
 		pages[o[1]] = page
 	end
@@ -325,25 +350,25 @@ function UI.Creer(gui, enScene, enVisee)
 		table.clear(boutonsPrix)
 		for nom, page in pages do
 			page.Visible = nom == pageShop
-			UI.maj(onglets[nom], nil, if nom == pageShop then VERT else BLEU)
+			UI.maj(onglets[nom], nil, if nom == pageShop then UI.VIOLET else GRIS)
 			UI.vider(page)
 		end
 		if pageShop == "ameliorer" then
 			local salle, stade, trefle = moi:GetAttribute("Salle") or 0, moi:GetAttribute("Stade") or 0, moi:GetAttribute("Trefle") or 0
 			for i, a in {
-				{ "salle", "💪", `Salle d'entraînement  {salle}/{Config.SalleMax}`, `Force {Config.TexteGain(salle)}   ›   {Config.TexteGain(salle + 1)}`, Config.PrixSalle(salle), "bleu", salle >= Config.SalleMax },
-				{ "stade", "🏟", `Stade  {stade}/{Config.StadeMax}`, `{Config.Places(stade)}   ›   {Config.Places(stade + 1)} places sur le banc`, Config.PrixStade(stade), "violet", stade >= Config.StadeMax },
-				{ "trefle", "🍀", `Trèfle porte-bonheur  {trefle}`, string.format("Chance x%.1f   ›   x%.1f", Config.ChanceTrefle(trefle), Config.ChanceTrefle(trefle + 1)), Config.PrixTrefle(trefle), "vert", false },
+				{ "salle", "force", `Salle d'entraînement  {salle}/{Config.SalleMax}`, `Force {Config.TexteGain(salle)}   ›   {Config.TexteGain(salle + 1)}`, Config.PrixSalle(salle), salle >= Config.SalleMax },
+				{ "stade", "stade", `Stade  {stade}/{Config.StadeMax}`, `{Config.Places(stade)}   ›   {Config.Places(stade + 1)} places sur le banc`, Config.PrixStade(stade), stade >= Config.StadeMax },
+				{ "trefle", "trefle", `Trèfle porte-bonheur  {trefle}`, string.format("Chance x%.1f   ›   x%.1f", Config.ChanceTrefle(trefle), Config.ChanceTrefle(trefle + 1)), Config.PrixTrefle(trefle), false },
 			} do
-				local l = Kit.bloc(pages.ameliorer, UDim2.new(), UDim2.new(1, 0, 0, 108), a[6], 18, 3)
+				local l = Kit.bloc(pages.ameliorer, UDim2.new(), UDim2.new(1, 0, 0, 108), nil, 18)
 				l.LayoutOrder = i
 				Kit.vignette(l, a[2], UDim2.fromOffset(12, 12), 84)
-				UI.texte(l, a[3], UDim2.fromOffset(110, 18), UDim2.new(1, -262, 0, 34), 26, nil, Enum.TextXAlignment.Left)
-				UI.texte(l, if a[7] then "Niveau maximum" else a[4], UDim2.fromOffset(110, 58), UDim2.new(1, -262, 0, 28), 19, nil, Enum.TextXAlignment.Left)
-				if a[7] then
-					UI.bouton(l, "MAX", UDim2.new(1, -144, 0, 26), UDim2.fromOffset(128, 56), GRIS, 18)
+				UI.texte(l, a[3], UDim2.fromOffset(112, 20), UDim2.new(1, -282, 0, 34), 25, nil, Enum.TextXAlignment.Left)
+				UI.texte(l, if a[6] then "Niveau maximum" else a[4], UDim2.fromOffset(112, 56), UDim2.new(1, -282, 0, 28), 19, Kit.Doux, Enum.TextXAlignment.Left)
+				if a[6] then
+					UI.bouton(l, "MAX", UDim2.new(1, -164, 0, 26), UDim2.fromOffset(148, 56), GRIS, 20)
 				else
-					boutonAchat(l, UDim2.new(1, -144, 0, 26), UDim2.fromOffset(128, 56), a[5], function()
+					boutonAchat(l, UDim2.new(1, -164, 0, 26), UDim2.fromOffset(148, 56), a[5], function()
 						actionServeur:FireServer(a[1])
 					end)
 				end
@@ -354,35 +379,36 @@ function UI.Creer(gui, enScene, enVisee)
 				local possede = (if balles then etat.balles else etat.trainees)[b.nom] == true
 				local equipe = moi:GetAttribute(if balles then "Balle" else "Trainee") == b.nom
 				local bloquee = balles and not possede and i > 1 and etat.balles[Balles.Liste[i - 1].nom] ~= true
-				local teintes = { "bleu", "violet", "rose", "orange", "jaune", "vert", "cyan" }
-				local c = Kit.bloc(pages[pageShop], UDim2.new(), UDim2.new(), if bloquee then "gris" else teintes[(i - 1) % #teintes + 1], 18, 3)
+				local c = Kit.bloc(pages[pageShop], UDim2.new(), UDim2.new(), if equipe then "orange" else nil, 16, if equipe then 3 else 2)
 				c.LayoutOrder = i
-				local v = Kit.vignette(c, nil, UDim2.fromOffset(28, 36), 90)
-				if balles then
+				local v = Kit.vignette(c, nil, UDim2.new(0.5, -39, 0, 32), 78)
+				if bloquee then
+					Kit.icone(v, "cadenas", UDim2.fromOffset(21, 19), 36)
+				elseif balles then
 					local p = Instance.new("Part")
 					p.Shape = Enum.PartType.Ball
 					p.Size = Vector3.one * 2
-					p.Color = if bloquee then rgb(25, 27, 45) else b.couleur
-					p.Material = if bloquee then Enum.Material.SmoothPlastic else b.matiere
+					p.Color = b.couleur
+					p.Material = b.matiere
 					p.Anchored = true
 					UI.vue(v, p, UDim2.new(), UDim2.fromScale(1, 1), CFrame.lookAt(Vector3.new(1.4, 1.2, -3.2), Vector3.zero))
 				else
-					local bande = UI.cadre(v, UDim2.new(0, 8, 0.5, -15), UDim2.new(1, -16, 0, 30), BLANC, 15)
+					local bande = UI.cadre(v, UDim2.new(0, 8, 0.5, -12), UDim2.new(1, -16, 0, 24), BLANC, 12)
 					bande.ZIndex = 4
 					Kit.Creer("UIGradient", { Color = b.couleur, Transparency = NumberSequence.new(0, 0.85) }, bande)
 				end
-				UI.texte(c, if bloquee then "???" else b.nom, UDim2.fromOffset(4, 6), UDim2.new(1, -8, 0, 26), 21)
-				UI.texte(c, if balles then `Chance x{b.chance}` else "Décoratif", UDim2.fromOffset(4, 128), UDim2.new(1, -8, 0, 20), 16)
-				local pos, taille = UDim2.fromOffset(12, 151), UDim2.new(1, -24, 0, 36)
+				UI.texte(c, if bloquee then "???" else b.nom, UDim2.fromOffset(4, 6), UDim2.new(1, -8, 0, 22), 17, if bloquee then Kit.Doux else nil)
+				UI.texte(c, if balles then `Chance x{b.chance}` else "Décoratif", UDim2.fromOffset(4, 114), UDim2.new(1, -8, 0, 20), 15, if balles then rgb(126, 232, 154) else Kit.Doux)
+				local pos, taille = UDim2.fromOffset(10, 140), UDim2.new(1, -20, 0, 40)
 				local function choisir()
 					actionServeur:FireServer(if balles then "balle" else "trainee", b.nom)
 				end
 				if equipe then
-					UI.bouton(c, "Équipée", pos, taille, GRIS, 16)
+					UI.texte(c, "Équipée", pos, taille, 17, Kit.Teintes.orange)
 				elseif possede then
 					UI.bouton(c, "Équiper", pos, taille, BLEU, 16).Activated:Connect(choisir)
 				elseif bloquee then
-					UI.bouton(c, "🔒", pos, taille, GRIS, 16).Activated:Connect(function()
+					UI.bouton(c, "Bloquée", pos, taille, GRIS, 16).Activated:Connect(function()
 						UI.toast(`Achète d'abord « {Balles.Liste[i - 1].nom} »`, UI.ROUGE)
 					end)
 				else
@@ -413,11 +439,11 @@ function UI.Creer(gui, enScene, enVisee)
 	end)
 
 	-- ===== L'INDEX, rangé par zone =====
-	local menuIndex = UI.panneau("Index", "violet")
+	local menuIndex = UI.panneau("Index", "index")
 	local zoneIndex = Config.Zones[1].nom
 	local ongletsZone = {}
-	local grilleIndex = UI.liste(menuIndex.contenu, UDim2.fromOffset(10, 68), UDim2.new(1, -16, 1, -78))
-	UI.grille(grilleIndex, 146, 222)
+	local grilleIndex = UI.liste(menuIndex.contenu, UDim2.fromOffset(0, 60), UDim2.new(1, 0, 1, -60))
+	UI.grille(grilleIndex, 147, 208)
 
 	local function majIndex()
 		local index = UI.lireEtat(moi).index
@@ -437,30 +463,29 @@ function UI.Creer(gui, enScene, enVisee)
 			end
 			if b.zone == zoneIndex then
 				local rarete = Bonshommes.Raretes[b.rarete]
-				local c = Kit.bloc(grilleIndex, UDim2.new(), UDim2.new(), if connu then UI.TEINTES_RARETE[b.rarete] else "nuit", 18, 3)
+				local c = Kit.bloc(grilleIndex, UDim2.new(), UDim2.new(), if connu then UI.TEINTES_RARETE[b.rarete] else nil, 16)
 				c.LayoutOrder = ordre
-				local v = Kit.vignette(c, nil, UDim2.fromOffset(28, 34), 90)
+				local v = Kit.vignette(c, nil, UDim2.new(0.5, -40, 0, 32), 80)
 				UI.portrait(v, b, UDim2.new(), UDim2.fromScale(1, 1), not connu)
-				UI.texte(c, if connu then b.nom else "???", UDim2.fromOffset(2, 6), UDim2.new(1, -4, 0, 24), 17)
-				UI.texte(c, rarete.titre, UDim2.fromOffset(4, 128), UDim2.new(1, -8, 0, 20), 16, if connu then nil else rarete.couleur)
-				UI.texte(c, Bonshommes.TexteProba(Bonshommes.Probabilite(b)), UDim2.fromOffset(4, 149), UDim2.new(1, -8, 0, 22), 19, rgb(255, 238, 130))
+				UI.texte(c, if connu then b.nom else "???", UDim2.fromOffset(4, 6), UDim2.new(1, -8, 0, 22), 15, if connu then nil else Kit.Doux)
+				UI.texte(c, rarete.titre, UDim2.fromOffset(4, 115), UDim2.new(1, -8, 0, 18), 14, rarete.couleur)
+				UI.texte(c, Bonshommes.TexteProba(Bonshommes.Probabilite(b)), UDim2.fromOffset(4, 133), UDim2.new(1, -8, 0, 20), 16)
 				for t, taille in Bonshommes.Tailles do -- tailles obtenues ; la XXL reste secrète
 					local lettre = if t == 4 and not tailles[t] then "?" else taille.lettre
-					UI.texte(c, lettre, UDim2.new((t - 1) / 4, 3, 0, 173), UDim2.new(0.25, -4, 0, 20), 15, if tailles[t] then rgb(150, 255, 120) else rgb(150, 150, 185))
+					UI.texte(c, lettre, UDim2.new((t - 1) / 4, 3, 0, 158), UDim2.new(0.25, -4, 0, 20), 14, if tailles[t] then rgb(126, 232, 154) else rgb(108, 102, 156))
 				end
 				for w = 2, #Bonshommes.Versions do -- versions cachées obtenues
-					local p = UI.cadre(c, UDim2.new((w - 2) / 6, 8, 0, 199), UDim2.new(1 / 6, -10, 0, 13), if versions[w] then Bonshommes.Versions[w].couleur else rgb(25, 27, 45), 6)
-					Kit.contour(p, nil, 1.5)
+					UI.cadre(c, UDim2.new((w - 2) / 6, 8 - (w - 2), 0, 185), UDim2.new(1 / 6, -8, 0, 10), if versions[w] then Bonshommes.Versions[w].couleur else Kit.Creux, 5)
 				end
 			end
 		end
-		menuIndex.titre.Text = `Index {trouves}/{#Bonshommes.Liste}`
+		menuIndex.titre.Text = `Index  {trouves}/{#Bonshommes.Liste}`
 		for nom, o in ongletsZone do
-			UI.maj(o, nil, if nom == zoneIndex then VERT else UI.VIOLET)
+			UI.maj(o, nil, if nom == zoneIndex then UI.VIOLET else GRIS)
 		end
 	end
 	for i, zone in Config.Zones do
-		local o = UI.bouton(menuIndex.contenu, zone.nom, UDim2.new((i - 1) / 5, 8, 0, 12), UDim2.new(0.2, -16, 0, 46), GRIS, 19)
+		local o = UI.bouton(menuIndex.contenu, zone.nom, UDim2.new((i - 1) / 5, 4, 0, 0), UDim2.new(0.2, -8, 0, 48), GRIS, 18)
 		ongletsZone[zone.nom] = o
 		o.Activated:Connect(function()
 			zoneIndex = zone.nom
@@ -470,33 +495,33 @@ function UI.Creer(gui, enScene, enVisee)
 
 	-- ===== BOUTONS À GAUCHE =====
 	local menus = {
-		{ "👥", "Banc", "vert", menuBanc, majBanc },
-		{ "🏀", "Shop", "orange", menuShop, majShop },
-		{ "📖", "Index", "violet", menuIndex, majIndex },
+		{ "banc", "Banc", menuBanc, majBanc },
+		{ "boutique", "Shop", menuShop, majShop },
+		{ "index", "Index", menuIndex, majIndex },
 	}
 	local colonne = UI.cadre(gui, UDim2.new(0, 20, 0.46, 0), UDim2.fromOffset(190, 300))
 	colonne.AnchorPoint = Vector2.new(0, 0.5)
 	colonne.BackgroundTransparency = 1
 	adapter(colonne, 1)
-	Kit.Creer("UIGridLayout", { CellSize = UDim2.fromOffset(86, 86), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }, colonne)
-	function UI.boutonMenu(icone, nom, teinte, ordre)
-		local b, alerte = Kit.tuile(colonne, icone, nom, teinte)
+	Kit.Creer("UIGridLayout", { CellSize = UDim2.fromOffset(84, 84), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }, colonne)
+	function UI.boutonMenu(icone, nom, ordre)
+		local b = Kit.tuile(colonne, icone, nom)
 		b.LayoutOrder = ordre
-		return b, alerte
+		return b
 	end
 	for i, m in menus do
-		UI.boutonMenu(m[1], m[2], m[3], i).Activated:Connect(function()
-			local ouvrir = not m[4].estOuvert()
-			UI.ouvrir(m[4], ouvrir)
+		UI.boutonMenu(m[1], m[2], i).Activated:Connect(function()
+			local ouvrir = not m[3].estOuvert()
+			UI.ouvrir(m[3], ouvrir)
 			if ouvrir then
-				m[5]()
+				m[4]()
 			end
 		end)
 	end
 	local function toutMaj()
 		for _, m in menus do
-			if m[4].estOuvert() then
-				m[5]()
+			if m[3].estOuvert() then
+				m[4]()
 			end
 		end
 	end
@@ -514,17 +539,18 @@ function UI.Creer(gui, enScene, enVisee)
 	end)
 
 	-- ===== ALERTE DE SAUVEGARDE : reste affichée tant que le problème dure =====
-	local alerte = Kit.bloc(gui, UDim2.new(0.5, 0, 1, -100), UDim2.fromOffset(640, 44), "rouge", 16, 4)
+	local alerte = Kit.bloc(gui, UDim2.new(0.5, 0, 1, -100), UDim2.fromOffset(640, 44), "rouge", 16, 3)
 	alerte.AnchorPoint = Vector2.new(0.5, 1)
 	alerte.ZIndex = 45
 	adapter(alerte, 1)
-	local texteAlerte = UI.texte(alerte, "", UDim2.fromOffset(10, 0), UDim2.new(1, -20, 1, 0), 18)
+	local texteAlerte = UI.texte(alerte, "", UDim2.fromOffset(44, 0), UDim2.new(1, -54, 1, 0), 18)
+	Kit.icone(alerte, "alerte", UDim2.fromOffset(9, 8), 28)
 	local function majAlerte()
 		local sans = moi:GetAttribute("SansSauvegarde") == true
 		alerte.Visible = sans or moi:GetAttribute("Sauvegarde") == "erreur"
 		texteAlerte.Text = if sans
-			then "⚠ Sauvegarde indisponible : rien ne sera gardé. Reviens plus tard !"
-			else "⚠ La sauvegarde a échoué. Nouvel essai dans une minute..."
+			then "Sauvegarde indisponible : rien ne sera gardé. Reviens plus tard !"
+			else "La sauvegarde a échoué. Nouvel essai dans une minute..."
 	end
 	moi:GetAttributeChangedSignal("SansSauvegarde"):Connect(majAlerte)
 	moi:GetAttributeChangedSignal("Sauvegarde"):Connect(majAlerte)
@@ -534,11 +560,11 @@ function UI.Creer(gui, enScene, enVisee)
 	annonce.OnClientEvent:Connect(function(type_, a, b)
 		if type_ == "quete" then
 			Sons.Jouer("piece")
-			UI.toast(`✅ {a}  •  +{formater(b)} $`, UI.VERT)
+			UI.toast(`Quête réussie : {a}  •  +{formater(b)} $`, UI.VERT)
 		elseif type_ == "tireur" then
 			local info = Bonshommes.Trouver(a)
 			if info then
-				UI.toast(`🤖 {info.affiche}{if b then "  •  NOUVEAU !" else ""}`, UI.TEINTES_RARETE[info.rarete])
+				UI.toast(`Tireur auto : {info.affiche}{if b then "  •  NOUVEAU !" else ""}`, UI.TEINTES_RARETE[info.rarete])
 			end
 		end
 	end)
