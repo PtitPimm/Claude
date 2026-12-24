@@ -1,110 +1,56 @@
 #!/usr/bin/env python3
-"""Fabrique les sons du jeu par calcul (aucun enregistrement, donc aucun droit d'auteur).
+"""Fabrique tous les sons du jeu : bruitages (calcul + percussions échantillonnées), jingles et musique.
 
-Usage : python3 outils/sons.py    (demande numpy et ffmpeg)
-Écrit sons/huss_effets.ogg, sons/huss_musique.ogg, et la table des positions dans src/Sons.luau.
+Avant la première fois : sudo apt install ffmpeg fluidsynth musescore-general-soundfont python3-numpy
+Usage : python3 outils/sons.py            tout refaire, puis mesurer
+        python3 outils/sons.py mesurer    seulement mesurer les fichiers déjà faits
+Écrit sons/huss_effets.ogg, sons/huss_musique.ogg, sons/huss_zones.ogg et la table des positions dans src/Sons.luau.
+La musique est écrite dans sons_musique.py, les outils communs sont dans sons_outils.py.
 """
-import pathlib, re, subprocess
+import multiprocessing, pathlib, re, subprocess, sys
 import numpy as np
+sys.dont_write_bytecode = True
+import sons_musique as M
+from sons_outils import *
 
-SR = 44100
 ICI = pathlib.Path(__file__).resolve().parent.parent
-R = np.random.default_rng(7)
+DOSSIER = ICI / "sons"
+MARGE = 0.5  # secondes de musique répétées avant et après chaque boucle des zones : pas de trou si Roblox boucle un peu tard
+
+# le niveau de chaque son DANS LE JEU (LUFS du moment le plus fort). Le volume est calculé à partir de là.
+# Mesuré sur les anciens sons, qui étaient bien dosés ; les ambiances ont baissé car la musique des zones s'y ajoute.
+CIBLE = dict(rebond=-28.5, crissement=-28.5, lancer=-22.5, fusee=-18.5, arceau=-21.5, planche=-22, filet=-20.5, panier=-18, quete=-16.5, piece=-20, achat=-18, clic=-32.5, ouvrir=-27.5,
+             tic=-37, stop=-22, rate=-18, explosion=-12.5, charge=-18.5, legendaire=-14, montee=-19, gain_Commun=-18, gain_Rare=-17, gain_Epique=-16, gain_Secret=-13.5,
+             foule_joie=-18.5, foule_rate=-20, zone_Jardin=-27, zone_Toits=-28, zone_Montagne=-28, zone_Nuages=-27, zone_Lune=-26)
+JINGLES = ("panier", "quete", "legendaire", "rate", "gain_Commun", "gain_Rare", "gain_Epique", "gain_Secret")
+MEMES = {"gain_Legendaire": "legendaire"}  # deux noms pour le même extrait
+# la charge de chaque rareté dure Config.TempsApparition x 0,68 : une montée faite pour chacune, le jeu prend la plus proche
+MONTEES = [round(.68 * t, 3) for t in (3, 4, 5, 6.5, 8)]
 
 
-# ---------- briques ----------
-def temps(d):
-    return np.arange(int(d * SR)) / SR
-
-def bruit(d):
-    return R.standard_normal(int(d * SR))
-
-def filtre(x, bas=0, haut=22050, pente=4):
-    """garde les fréquences entre bas et haut"""
-    f = np.fft.rfftfreq(len(x), 1 / SR) + 1e-9
-    g = 1 / np.sqrt(1 + (f / haut) ** (2 * pente))
-    if bas:
-        g *= 1 / np.sqrt(1 + (bas / f) ** (2 * pente))
-    return np.fft.irfft(np.fft.rfft(x) * g, len(x))
-
-def bosses(x, liste):
-    """renforce des zones de fréquence : (centre, largeur, gain)"""
-    f = np.fft.rfftfreq(len(x), 1 / SR)
-    g = sum(a * np.exp(-0.5 * ((f - c) / l) ** 2) for c, l, a in liste)
-    return np.fft.irfft(np.fft.rfft(x) * g, len(x))
-
-def env(d, attaque, chute):
+# ---------- les bruitages. Une liste = plusieurs variantes, tirées au sort dans le jeu ----------
+def rebond(k=0):
+    d = .34
     t = temps(d)
-    return np.minimum(t / attaque, 1) * np.exp(-np.maximum(t - attaque, 0) / chute)
+    h = (1, .94, 1.05, .98, 1.09, .91)[k]
+    q = R.uniform(.85, 1.15, 6)
+    corps = np.sin(glisse(78 * h + 95 * np.exp(-t / (.018 * q[0])))) * env(d, .002, .06 * q[1])
+    # l'air enfermé dans le ballon « sonne » un peu après le choc
+    air = sum(a * np.sin(2 * np.pi * f * h * t + 1) * env(d, .0015, c) for f, a, c in ((410, .33 * q[2], .024), (655, .12, .02), (905, .2 * q[3], .013), (1430, .07, .01)))
+    claque = filtre(bruit(d), 500, 3800) * env(d, .0008, .009 * q[4]) * .5 * q[5]
+    parquet = filtre(bruit(d), 110, 420, 3) * env(d, .001, .03) * .35
+    return echo(corps + air + claque + parquet, .4, .17)
 
-def glisse(f):
-    """onde dont la fréquence suit le tableau f : renvoie la phase"""
-    return 2 * np.pi * np.cumsum(f) / SR
-
-def fondu(x, a=0.004, b=0.02):
-    x = x.copy()
-    n, m = int(a * SR), int(b * SR)
-    x[:n] *= np.linspace(0, 1, n)
-    x[-m:] *= np.linspace(1, 0, m) ** 2
-    return x
-
-def norme(x, pic=0.9):
-    return x / (np.abs(x).max() + 1e-9) * pic
-
-def melange(d, *couches):
-    """couches = (instant, son, volume)"""
-    y = np.zeros(int(d * SR))
-    for t, s, v in couches:
-        i = int(t * SR)
-        n = min(len(s), len(y) - i)
-        if n > 0:
-            y[i:i + n] += s[:n] * v
-    return y
-
-def echo(x, d=0.5, force=0.25, clair=5000):
-    """petite salle : le son se mélange à un souffle qui s'éteint"""
-    r = filtre(bruit(d) * np.exp(-temps(d) / (d / 4)), 200, clair)
-    r /= np.sqrt((r ** 2).sum())
-    n = len(x) + len(r)
-    return np.concatenate([x, np.zeros(len(r))]) + force * np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(r, n), n)
-
-def note(n):
-    return 440 * 2 ** ((n - 69) / 12)
-
-def cloche(f, d, chute=0.35, eclat=3.0):
+def crissement(k=0):
+    d = (.2, .15, .26, .17)[k]
     t = temps(d)
-    return (np.sin(2 * np.pi * f * t + eclat * np.exp(-t / 0.08) * np.sin(2 * np.pi * f * 2 * t)) + 0.3 * np.sin(2 * np.pi * f * 3 * t) * np.exp(-t / 0.1)) * env(d, 0.003, chute)
+    base, saut = ((1500, 700), (1750, 480), (1380, 850), (1900, -420))[k]
+    grain = 95 + 12 * k
+    f = base + saut * np.sin(np.pi * t / d) + 60 * np.sin(2 * np.pi * grain * t)
+    x = np.tanh(2.2 * np.sin(glisse(f))) * (.6 + .4 * np.sin(2 * np.pi * grain * t))
+    return echo((filtre(x, 900, 6500) + .22 * filtre(bruit(d), 2000, 7500)) * np.sin(np.pi * t / d) ** .7, .3, .1)
 
-def cuivre(f, d):
-    t = temps(d)
-    vib = f * (1 + 0.005 * np.sin(2 * np.pi * 5.5 * t) * np.minimum(t / 0.3, 1))
-    p = glisse(vib)
-    ouvre = np.minimum(t / 0.06, 1)
-    x = sum(np.sin(p * k) / k * ouvre ** (k * 0.5) * np.exp(-k * 0.13) for k in range(1, 14))
-    return x * np.minimum(t / 0.02, 1) * np.minimum((d - t) / 0.08, 1).clip(0)
-
-
-# ---------- les effets ----------
-E = {}
-
-def rebond(sol=1.0):
-    d = 0.32
-    t = temps(d)
-    corps = np.sin(glisse(78 + 95 * np.exp(-t / 0.018))) * env(d, 0.002, 0.06)
-    peau = np.sin(2 * np.pi * 410 * t) * env(d, 0.001, 0.022) * 0.35 + np.sin(2 * np.pi * 905 * t) * env(d, 0.001, 0.012) * 0.2
-    claque = filtre(bruit(d), 500, 3800) * env(d, 0.0008, 0.009) * 0.5
-    return echo(corps + peau + claque * sol, 0.35, 0.16)
-E["rebond"] = rebond()
-
-def crissement():
-    d = 0.2
-    t = temps(d)
-    f = 1500 + 700 * np.sin(np.pi * t / d) + 60 * np.sin(2 * np.pi * 95 * t)
-    x = np.tanh(2.2 * np.sin(glisse(f))) * (0.6 + 0.4 * np.sin(2 * np.pi * 95 * t))
-    return (filtre(x, 900, 6000) + 0.15 * filtre(bruit(d), 2000, 7000)) * np.sin(np.pi * t / d) ** 0.7
-E["crissement"] = crissement()
-
-def souffle(d, f0, f1, pointe=0.35, largeur=0.5):
+def souffle(d, f0, f1, pointe=.35, largeur=.5):
     """whoosh : du bruit dont la hauteur glisse"""
     t = temps(d)
     x = np.zeros(len(t))
@@ -112,239 +58,325 @@ def souffle(d, f0, f1, pointe=0.35, largeur=0.5):
     for i in range(n):  # tranches qui se recouvrent
         c = i / (n - 1)
         f = f0 * (f1 / f0) ** c
-        x += filtre(bruit(d), f * (1 - largeur), f * (1 + largeur), 2) * np.exp(-0.5 * ((t / d - c) / (0.6 / n)) ** 2)
+        x += filtre(bruit(d), f * (1 - largeur), f * (1 + largeur), 2) * np.exp(-.5 * ((t / d - c) / (.6 / n)) ** 2)
     a = np.where(t / d < pointe, t / d / pointe, 1 - (t / d - pointe) / (1 - pointe)).clip(0)
     return x * a ** 1.4
-E["lancer"] = melange(0.5, (0, norme(souffle(0.38, 500, 2400)), 1), (0, filtre(bruit(0.05), 300, 2500) * env(0.05, 0.001, 0.012), 0.5))
-E["fusee"] = norme(souffle(1.7, 260, 1500, 0.15, 0.6)) + 0.6 * np.sin(glisse(60 + 90 * np.exp(-temps(1.7) / 0.25))) * env(1.7, 0.01, 0.35)
 
-def arceau():
-    d = 1.3
+def lancer(k=0):
+    d, a, b = ((.38, 500, 2400), (.34, 560, 2750), (.42, 450, 2150))[k]
+    mains = filtre(bruit(.06), 300, 2500) * env(.06, .001, .012)
+    return melange(.55, (0, norme(souffle(d, a, b)), 1), (0, mains, .5), (.03, norme(souffle(d * .8, a * 2, b * 2.2, .3)), .22))
+
+def fusee():
+    d = 1.8
     t = temps(d)
+    grave = np.sin(glisse(60 + 90 * np.exp(-t / .25))) * env(d, .01, .35)
+    flamme = filtre(bruit(d), 90, 900, 2) * env(d, .008, .4)
+    ailes = [norme(souffle(d, 260 * q, 1500 * q, .15, .6)) for q in (1, 1.04)]  # large : différent à gauche et à droite
+    return np.stack(ailes) + .6 * grave + .4 * norme(flamme)
+
+def arceau(k=0):
+    d = 1.4
+    t = temps(d)
+    h = (1, 1.035, .97)[k]
     x = np.zeros(len(t))
-    for f, a, c in ((287, .7, .3), (521, 1, .34), (873, .8, .26), (1290, .65, .2), (1734, .5, .15), (2411, .4, .1), (3380, .28, .06)):
-        x += a * np.sin(2 * np.pi * f * t * (1 + 0.0008 * np.sin(2 * np.pi * 7 * t))) * np.exp(-t / c)
-    x += 1.2 * np.sin(glisse(120 + 90 * np.exp(-t / 0.02))) * np.exp(-t / 0.05)
-    grelot = sum(np.where(t > q, np.sin(2 * np.pi * 1290 * (t - q)) * np.exp(-(t - q) / 0.03), 0) * v for q, v in ((.07, .35), (.13, .25), (.18, .16)))
-    return x * np.minimum(t / 0.001, 1) + grelot + filtre(bruit(d), 1500, 7000) * env(d, .0005, .008)
-E["arceau"] = arceau()
+    for f, a, c in ((287, .7, .3), (521, 1, .34), (873, .8, .26), (1290, .65, .2), (1734, .5, .15), (2411, .4, .1), (3380, .28, .06), (4620, .14, .035)):
+        # chaque mode est double, presque accordé : le cercle d'acier vibre
+        a *= R.uniform(.7, 1.25)
+        x += a * (.65 * np.sin(2 * np.pi * f * h * t) + .35 * np.sin(2 * np.pi * f * h * 1.006 * t + 1)) * np.exp(-t / c)
+    x += 1.2 * np.sin(glisse(120 + 90 * np.exp(-t / .02))) * np.exp(-t / .05)
+    x = x * np.minimum(t / .001, 1) + filtre(bruit(d), 1500, 7000) * env(d, .0005, .008)
+    for q, v in zip((.07, .13, .18, .22), (.35, .25, .16, .08)):  # l'anneau qui grelotte
+        q *= R.uniform(.85, 1.2)
+        s = temps(.12)
+        x = melange(d, (0, x, 1), (q, (np.sin(2 * np.pi * 1290 * h * s) + .4 * np.sin(2 * np.pi * 2411 * h * s)) * env(.12, .001, .03), v))
+    return echo(x, .5, .12)
 
-def planche():
-    d = 0.6
+def planche(k=0):
+    d = .6
     t = temps(d)
-    x = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t / c) for f, a, c in ((112, 1.2, .09), (196, .9, .07), (334, .6, .05), (612, .35, .03), (1480, .16, .05)))
-    return echo(x * np.minimum(t / 0.001, 1) + filtre(bruit(d), 300, 3000) * env(d, .0008, .014) * 0.7, 0.4, 0.2)
-E["planche"] = planche()
+    h = (1, .95, 1.06)[k]
+    x = sum(a * R.uniform(.85, 1.15) * np.sin(2 * np.pi * f * h * t) * np.exp(-t / c) for f, a, c in ((112, 1.2, .09), (196, .9, .07), (334, .6, .05), (612, .35, .03), (1480, .16, .05)))
+    x = x * np.minimum(t / .001, 1) + filtre(bruit(d), 300, 3000) * env(d, .0008, .014) * .7
+    for q, v in ((.045, .16), (.08, .1), (.12, .05)):  # le panneau tremble dans son cadre
+        x = melange(d, (0, x, 1), (q * R.uniform(.9, 1.15), filtre(bruit(.05), 500, 2600) * env(.05, .001, .008), v))
+    return echo(x, .5, .2)
 
-def filet():
-    d = 0.55
+def filet(k=0):
+    d = .6
     t = temps(d)
-    x = filtre(bruit(d), 1800, 9000) * (np.exp(-0.5 * ((t - 0.07) / 0.035) ** 2) + 0.55 * np.exp(-0.5 * ((t - 0.2) / 0.07) ** 2))
-    x *= 1 + 0.45 * np.sin(2 * np.pi * (46 - 30 * t) * t)  # les mailles qui claquent
-    return x + 0.3 * filtre(bruit(d), 300, 1200) * np.exp(-0.5 * ((t - 0.1) / 0.05) ** 2)
-E["filet"] = filet()
+    a, b, m = ((.07, .2, 46), (.06, .18, 52), (.08, .23, 41))[k]
+    x = filtre(bruit(d), 1800, 9000) * (np.exp(-.5 * ((t - a) / .035) ** 2) + .55 * np.exp(-.5 * ((t - b) / .07) ** 2))
+    x *= 1 + .5 * np.sin(2 * np.pi * (m - 30 * t) * t)  # les mailles qui claquent
+    fouet = filtre(bruit(d), 700, 2600) * np.exp(-.5 * ((t - a) / .012) ** 2)
+    return echo(x + .4 * fouet + .3 * filtre(bruit(d), 300, 1200) * np.exp(-.5 * ((t - a - .03) / .05) ** 2), .35, .1)
 
-E["panier"] = echo(melange(1.1, *[(i * 0.075, cloche(note(n), 0.7, 0.22), 0.7) for i, n in enumerate((72, 76, 79, 84))], (0.3, cloche(note(88), 0.7, 0.3), 0.35)), 0.5, 0.2)
-E["quete"] = echo(melange(1.3, *[(i * 0.1, cloche(note(n), 0.8, 0.28), 0.7) for i, n in enumerate((67, 72, 76, 79, 84))], (0.4, cloche(note(91), 0.8, 0.4), 0.4)), 0.5, 0.25)
-E["piece"] = melange(0.5, (0, cloche(note(83), 0.12, 0.06, 1.5), 0.8), (0.07, cloche(note(88), 0.42, 0.16, 1.5), 1))
-E["achat"] = melange(0.7, (0, filtre(bruit(0.05), 2500, 9000) * env(0.05, .001, .012), 0.5), (0.05, filtre(bruit(0.05), 1500, 7000) * env(0.05, .001, .012), 0.5),
-                     (0.1, cloche(note(84), 0.5, 0.2), 0.8), (0.1, cloche(note(91), 0.5, 0.2), 0.6), (0.17, cloche(note(96), 0.5, 0.22), 0.6))
-E["clic"] = melange(0.09, (0, np.sin(glisse(700 + 700 * np.exp(-temps(0.08) / 0.008))) * env(0.08, .001, .014), 1), (0, filtre(bruit(0.03), 2000, 8000) * env(0.03, .0005, .003), 0.25))
-E["ouvrir"] = melange(0.3, (0, norme(souffle(0.24, 500, 1900)), 0.5), (0.05, cloche(note(76), 0.2, 0.06, 1), 0.35), (0.1, cloche(note(81), 0.2, 0.07, 1), 0.35))
-E["tic"] = np.sin(2 * np.pi * 1250 * temps(0.05)) * env(0.05, .0005, .008) + 0.4 * filtre(bruit(0.05), 2500, 9000) * env(0.05, .0005, .003)
-E["stop"] = melange(0.4, (0, norme(planche()[:int(0.35 * SR)]), 0.55), (0, cloche(note(79), 0.35, 0.1, 2), 0.6), (0, filtre(bruit(0.05), 1500, 8000) * env(0.05, .0005, .008), 0.35))
-
-def rate():
-    y = melange(1.0)
-    for i, (n, d) in enumerate(((62, .2), (61, .2), (60, .5))):
-        t = temps(d)
-        f = note(n) * (1 - (0.09 * (t / d) ** 2 if i == 2 else 0)) * (1 + 0.012 * np.sin(2 * np.pi * 6 * t))
-        x = filtre(np.tanh(1.5 * np.sin(glisse(f))) , 120, 1100, 2) * np.minimum(t / .02, 1) * np.minimum((d - t) / .06, 1)
-        y += melange(1.0, (i * 0.22, x, 0.8))
-    return y
-E["rate"] = rate()
-
-def explosion():
-    d = 1.6
+def cloche(f, d, chute=.35, eclat=3.0):
     t = temps(d)
-    x = 1.4 * np.sin(glisse(38 + 120 * np.exp(-t / 0.06))) * np.exp(-t / 0.35)
-    x += filtre(bruit(d), 40, 900, 2) * np.exp(-t / 0.28) * 0.9 + filtre(bruit(d), 900, 6000) * np.exp(-t / 0.06) * 0.6
-    return np.tanh(1.6 * x) * np.minimum(t / .001, 1)
-E["explosion"] = explosion()
+    return (np.sin(2 * np.pi * f * t + eclat * np.exp(-t / .08) * np.sin(2 * np.pi * f * 2 * t)) + .3 * np.sin(2 * np.pi * f * 3 * t) * np.exp(-t / .1)) * env(d, .003, chute)
 
-def charge():
+def piece(k=0):
+    a, b = ((83, 88), (84, 91))[k]
+    return echo(melange(.5, (0, cloche(note(a), .12, .06, 1.5), .8), (.07, cloche(note(b), .42, .16, 1.5), 1), (.07, cloche(note(b + 12), .3, .08, 1), .18)), .3, .08)
+
+def achat():
+    c = [(t, filtre(bruit(.05), f, 8500) * env(.05, .001, .012), .5) for t, f in ((0, 2500), (.05, 1500))]  # le tiroir-caisse
+    c += [(.1, cloche(note(84), .6, .22), .8), (.1, cloche(note(91), .6, .22), .6), (.17, cloche(note(96), .55, .24), .6)]
+    c += [(.2 + .035 * i, filtre(bruit(.03), 5000, 12000) * env(.03, .0005, .006), .12) for i in range(5)]  # les pièces qui tombent
+    return echo(melange(.75, *c), .35, .12)
+
+def clic(k=0):
+    h = (1, 1.06, .95)[k]
+    s = temps(.08)
+    return melange(.09, (0, np.sin(glisse(h * (700 + 700 * np.exp(-s / .008)))) * env(.08, .001, .014), 1), (0, filtre(bruit(.03), 2000, 8000) * env(.03, .0005, .003), .25))
+
+def ouvrir():
+    return echo(melange(.32, (0, norme(souffle(.24, 500, 1900)), .5), (.05, cloche(note(76), .2, .06, 1), .35), (.1, cloche(note(84), .2, .07, 1), .35)), .25, .1)
+
+def tic():
+    return np.sin(2 * np.pi * 1250 * temps(.05)) * env(.05, .0005, .008) + .4 * filtre(bruit(.05), 2500, 9000) * env(.05, .0005, .003)
+
+def stop():
+    return echo(melange(.42, (0, norme(planche()[:int(.35 * SR)]), .55), (0, cloche(note(79), .35, .1, 2), .6), (0, filtre(bruit(.05), 1500, 8000) * env(.05, .0005, .008), .35)), .3, .1)
+
+def explosion(vrais, k=0):
+    d = 1.9
+    t = temps(d)
+    x = 1.4 * np.sin(glisse(38 + (120, 105)[k] * np.exp(-t / .06))) * np.exp(-t / .35)
+    x = x + filtre(bruit(d), 40, 900, 2) * np.exp(-t / .28) * .9
+    cote = np.stack([filtre(bruit(d), 900, 6000) * np.exp(-t / .06) * .6 for _ in range(2)])
+    eclats = [(R.uniform(.06, .8) ** 1.2, stereo(filtre(bruit(.05), 1200, 7000) * env(.05, .0005, .007), R.uniform(-.8, .8)), R.uniform(.05, .22)) for _ in range(26)]
+    y = np.tanh(1.6 * (x + cote))
+    return melange(d, (0, y, 1), (0, norme(vrais["taiko"]), .45), (0, norme(vrais["cymbale"]), .22), *eclats) * np.minimum(t / .001, 1)
+
+def charge(vrais):
     d = 2.4
     t = temps(d) / d
     f = 70 * 2 ** (2.6 * t ** 1.6)
-    x = np.tanh(2 * np.sin(glisse(f))) + 0.6 * np.sin(glisse(f * 1.503)) + 0.5 * np.sin(glisse(f * 2.01))
-    x = filtre(x, 50, 3500, 2) * (0.6 + 0.4 * np.sin(glisse(5 + 26 * t ** 2)))
-    return (x * 0.6 + norme(souffle(d, 300, 5000, 0.95)) * 0.9) * t ** 1.3
-E["charge"] = charge()
+    x = np.tanh(2 * np.sin(glisse(f))) + .6 * np.sin(glisse(f * 1.503)) + .5 * np.sin(glisse(f * 2.01))
+    x = filtre(x, 50, 3500, 2) * (.6 + .4 * np.sin(glisse(5 + 26 * t ** 2)))
+    vent = np.stack([norme(souffle(d, 300, 5000, .95)) for _ in range(2)])
+    y = (x * .6 + vent * .9) * t ** 1.3
+    r = vrais["envers"][:, :int(1.45 * SR)]  # une vraie cymbale à l'envers aspire la fin
+    return melange(d, (0, y, 1), (d - r.shape[1] / SR, norme(r), .35))
 
-def legendaire():
-    c = []
-    for t, d, ns in ((0, .16, (60, 64, 67)), (.18, .16, (60, 64, 67)), (.36, .3, (65, 69, 72)), (.7, 1.5, (67, 72, 76, 84))):
-        c += [(t, cuivre(note(n), d), 0.34) for n in ns] + [(t, cuivre(note(ns[0] - 12), d), 0.4)]
-    c += [(.7 + i * .07, cloche(note(n), 1.2, .4), .22) for i, n in enumerate((84, 88, 91, 96, 100, 103))]
-    c += [(.7, norme(explosion()), .35), (.68, filtre(bruit(1.6), 4000, 14000) * env(1.6, .002, .4), .16)]
-    return echo(melange(2.6, *c), 0.9, 0.3)
-E["legendaire"] = legendaire()
+def montee(vrais, d):
+    """la charge avant l'arrivée d'un personnage : orchestre, air qui monte, grondement ; finit d'un coup"""
+    u = temps(d) / d
+    vent = np.stack([norme(souffle(d, 250, 4200, .97)) for _ in range(2)])
+    sourd = np.sin(glisse(49 * 2 ** (u ** 2))) * (.6 + .4 * np.sin(glisse(4 + 14 * u ** 2))) * u
+    r = vrais["envers"][:, :int(1.45 * SR)]
+    return melange(d, (0, norme(M.montee(d)), 1), (0, vent, .4), (0, sourd, .16), (d - r.shape[1] / SR, norme(r), .4))
 
-def foule(d, joie):
-    """une trentaine de voix : chacune a sa hauteur et son départ, la bouche forme « ouais » ou « oooh »"""
+def foule(vrais, d, joie, k):
+    """une cinquantaine de voix réparties de gauche à droite : chacune a sa hauteur et son départ, la bouche forme « ouais » ou « oooh »"""
     t = temps(d)
-    x = np.zeros(len(t))
-    for _ in range(34):
-        f0 = R.uniform(130, 340)
-        t0 = R.uniform(0, 0.28)
+    groupes = np.zeros((2, len(t)))
+    for _ in range(52):
+        f0 = R.uniform(210, 370) if R.random() < .45 else R.uniform(115, 215)
+        t0 = R.uniform(0, .3)
         u = ((t - t0) / (d - t0)).clip(0, 1)
-        courbe = (1 + 0.35 * np.sin(np.pi * u ** 0.6)) if joie else (1.12 - 0.4 * u)
-        f = f0 * courbe * (1 + 0.015 * np.sin(2 * np.pi * R.uniform(4, 7) * t + R.uniform(0, 6)))
+        courbe = (1 + R.uniform(.22, .45) * np.sin(np.pi * u ** .6)) if joie else (1.12 - R.uniform(.3, .48) * u)
+        # une vraie voix tremble : lentement, et au hasard
+        f = f0 * courbe * (1 + .015 * np.sin(2 * np.pi * R.uniform(4, 7) * t + R.uniform(0, 6)) + .012 * np.interp(t, np.linspace(0, d, 14), R.standard_normal(14)))
         p = glisse(f)
-        voix = sum(np.sin(p * k) / k ** 0.8 for k in range(1, 11))
-        x += voix * np.minimum(u / 0.06, 1) * (1 - u) ** (0.9 if joie else 1.3) * R.uniform(0.5, 1)
-    souffl = bruit(d) * 5 * np.sin(np.pi * (t / d) ** 0.4) ** 1.2
+        voix = sum(np.sin(p * h + R.uniform(0, 6)) / h ** .8 for h in range(1, 12))
+        voix *= np.minimum(u / .06, 1) * (1 - u) ** (R.uniform(.7, 1.3) if joie else 1.3) * R.uniform(.4, 1)
+        c = R.uniform(0, 1)
+        groupes += voix * np.array([[np.sqrt(1 - c)], [np.sqrt(c)]])
+    y = np.zeros_like(groupes)
+    for i in range(2):
+        s = bruit(d) * 6 * np.sin(np.pi * (t / d) ** .4) ** 1.2
+        if joie:
+            y[i] = bosses(groupes[i] + s, ((750, 170, 1), (1300, 220, .8), (2600, 400, .5), (3600, 600, .25)))
+        else:
+            y[i] = bosses(groupes[i] + s * .5, ((430, 110, 1), (850, 130, .7), (2400, 300, .15)))
+    y = norme(y)
     if joie:
-        y = bosses(x + souffl, ((750, 170, 1), (1300, 220, .8), (2600, 400, .5), (3600, 600, .25)))
-        clap = np.zeros(len(t))
-        for _ in range(150):  # applaudissements
-            q = int(R.uniform(0.15, d - 0.1) * SR)
-            n = int(0.03 * SR)
-            clap[q:q + n] += bruit(0.03)[:n] * np.exp(-np.arange(n) / SR / 0.005) * R.uniform(0.3, 1)
-        y = norme(y) + 0.5 * norme(filtre(clap, 800, 5000)) * (1 - t / d) ** 0.6
-        for q, f in ((0.35, 2100), (0.8, 2450)):  # deux sifflets
-            s = temps(0.45)
-            y += melange(d, (q, np.sin(glisse(f + 500 * np.sin(np.pi * s / .45))) * np.sin(np.pi * s / .45), .1))
-    else:
-        y = bosses(x + souffl * 0.5, ((430, 110, 1), (850, 130, .7), (2400, 300, .15)))
-    return y
-E["foule_joie"] = echo(foule(2.6, True), 0.8, 0.3)
-E["foule_rate"] = echo(foule(1.5, False), 0.7, 0.3)
+        y = melange(d, (0, y, 1), (.08, filtre(norme(vrais["mains"][k]), 500, 9000), .55))  # de vrais applaudissements
+        for q, f in (((.35, 2100), (.8, 2450)), ((.25, 2350), (1.05, 2050)))[k]:  # deux sifflets
+            s = temps(.45)
+            y = melange(d, (0, y, 1), (q, stereo(np.sin(glisse(f + 500 * np.sin(np.pi * s / .45))) * np.sin(np.pi * s / .45), .5 - q), .09))
+    return echo(fondu(y, .001, .7), 1, .3)  # tout le monde se calme avant la fin
 
-# ambiances : une nappe pour chaque zone traversée, avec entrée et sortie en fondu
-def nappe(d, x, entree=1.0, sortie=2.5):
-    t = temps(d)
-    return x * np.minimum(t / entree, 1) * np.minimum((d - t) / sortie, 1).clip(0)
-
-def oiseaux(d):
-    c = []
-    for _ in range(22):
-        s = temps(R.uniform(.06, .14))
-        b = R.uniform(2600, 4600)
-        q = R.uniform(0, d - .8)
-        for k in range(R.integers(2, 6)):
-            c.append((q + k * .12, np.sin(glisse(b + R.uniform(300, 900) * np.sin(np.pi * s / s[-1] * R.choice((1, 2))))) * np.sin(np.pi * s / s[-1]), R.uniform(.15, .5)))
-    return melange(d, *c)
+# --- le décor sonore de chaque zone, avec entrée et sortie en fondu ---
 D = 7.0
 T = temps(D)
-E["zone_Jardin"] = nappe(D, oiseaux(D) * 0.6 + 0.1 * filtre(bruit(D), 300, 1500, 1))
-E["zone_Toits"] = nappe(D, norme(filtre(bruit(D), 60, 500, 2)) * 0.5 + melange(D, *[(q, (np.sign(np.sin(2 * np.pi * f * temps(.3))) + np.sign(np.sin(2 * np.pi * f * 1.26 * temps(.3)))) * np.sin(np.pi * temps(.3) / .3) ** .3, .05) for q, f in ((1.2, 370), (1.6, 370), (4.1, 311))]))
-E["zone_Montagne"] = nappe(D, sum(norme(bosses(bruit(D), ((f, f * .12, 1),))) * (0.55 + 0.45 * np.sin(2 * np.pi * T / p + f)) for f, p in ((420, 3.1), (640, 2.3), (980, 4.2))) + norme(filtre(bruit(D), 80, 600, 1)) * .5)
-def accord(notes, clair=2500, bat=0.4):
-    x = np.zeros(len(T))
-    for n in notes:
-        for dec in (-.004, 0, .005):
-            x += sum(np.sin(2 * np.pi * note(n) * (1 + dec) * k * T + R.uniform(0, 6)) / k ** 1.6 for k in range(1, 6))
-    return filtre(x, 60, clair, 2) * (1 + bat * np.sin(2 * np.pi * T / 3.5)) / len(notes)
-E["zone_Nuages"] = nappe(D, norme(accord((60, 67, 71, 74, 79))) * .7 + melange(D, *[(R.uniform(.3, 5.5), cloche(note(n), 1.4, .5, 1), .12) for n in (84, 86, 91, 95, 98, 86, 91, 95)]))
-E["zone_Lune"] = nappe(D, norme(accord((33, 40, 45, 52, 59, 63), 1500, .5)) * .85 + melange(D, *[(q, np.sin(glisse(note(n) * (1 + .02 * np.sin(2 * np.pi * 5 * temps(1.3))))) * np.sin(np.pi * temps(1.3) / 1.3), .1) for q, n in ((.8, 83), (2.6, 78), (4.3, 80))]))
+def nappe(x, entree=1.0, sortie=2.5):
+    return x * np.minimum(T / entree, 1) * np.minimum((D - T) / sortie, 1).clip(0)
 
-# volume de chaque son dans le jeu
-VOLUME = dict(rebond=.32, crissement=.14, lancer=.45, fusee=.45, arceau=.55, planche=.6, filet=.65, panier=.45, quete=.5, piece=.35, achat=.45, clic=.3, ouvrir=.3,
-              tic=.25, stop=.5, rate=.22, explosion=.65, charge=.5, legendaire=.7, foule_joie=.5, foule_rate=.42,
-              zone_Jardin=.25, zone_Toits=.3, zone_Montagne=.35, zone_Nuages=.32, zone_Lune=.4)
+def large(bas, haut, pente=2):
+    return np.stack([norme(filtre(bruit(D), bas, haut, pente)) for _ in range(2)])
 
+def zone_jardin(vrais):
+    c = []
+    for _ in range(20):
+        s = temps(R.uniform(.06, .14))
+        b, q, v, ou = R.uniform(2600, 4600), R.uniform(0, D - .8), R.uniform(.12, .45), R.uniform(-.8, .8)
+        for k in range(R.integers(2, 6)):
+            chant = np.sin(glisse(b + R.uniform(300, 900) * np.sin(np.pi * s / s[-1] * R.choice((1, 2))))) * np.sin(np.pi * s / s[-1])
+            c.append((q + k * .12, stereo(chant, ou), v))
+    c += [(q, stereo(norme(vrais["oiseau"]), ou), .3) for q, ou in ((.9, -.5), (3.4, .6))]
+    vent = large(300, 1500, 1) * (.7 + .3 * np.sin(2 * np.pi * T / 3.3))
+    return nappe(melange(D, *c) * .6 + .1 * vent)
 
-# ---------- la musique : 24 mesures à 100 à la minute, qui bouclent sans coupure ----------
-def musique():
-    TEMPS = 60 / 100
-    PAS = TEMPS / 4
-    MES = TEMPS * 4
-    n = int(round(24 * MES * SR))
-    y = np.zeros((2, n))
-    def poser(t, x, v, cote=0.0):
-        i = np.arange(len(x)) + int(round(t * SR))
-        for c, g in ((0, 1 - max(cote, 0)), (1, 1 + min(cote, 0))):
-            np.add.at(y[c], i % n, x * v * g)  # ce qui dépasse la fin revient au début
-    def quand(m, p):  # léger swing sur les doubles croches
-        return m * MES + p * PAS + (0.12 * PAS if p % 2 else 0)
-    t = temps(.4)
-    grosse = np.tanh(1.5 * np.sin(glisse(46 + 110 * np.exp(-t / .025)))) * env(.4, .002, .13)
-    t = temps(.25)
-    caisse = filtre(bruit(.25), 900, 7500) * env(.25, .001, .055) + .6 * np.sin(glisse(170 + 70 * np.exp(-t / .02))) * env(.25, .001, .05)
-    chap = filtre(bruit(.06), 7000, 15000) * env(.06, .0008, .014)
-    chap2 = filtre(bruit(.25), 6500, 14000) * env(.25, .001, .07)
-    balle, semelle = norme(rebond()), norme(crissement())
-    def basse(f, d):
-        s = temps(d)
-        return (np.sin(2 * np.pi * f * s) + .45 * np.sin(4 * np.pi * f * s) + .16 * np.sin(6 * np.pi * f * s)) * np.minimum(s / .006, 1) * np.exp(-s / .5) * np.minimum((d - s) / .03, 1)
-    def piano(f, d):
-        s = temps(d)
-        return (np.sin(2 * np.pi * f * s + 1.3 * np.exp(-s / .25) * np.sin(2 * np.pi * f * s)) + .12 * np.sin(2 * np.pi * f * 7 * s) * np.exp(-s / .05)) * np.minimum(s / .004, 1) * np.exp(-s / .7) * np.minimum((d - s) / .06, 1)
-    def corde(f, d):
-        s = temps(d)
-        return sum(np.sin(2 * np.pi * f * k * s) / k * np.exp(-s * (2.2 + 2.4 * k)) for k in (1, 2, 3, 4, 5, 7)) * np.minimum(s / .002, 1) * np.minimum((d - s) / .03, 1)
-    # accords : basse, puis notes du piano
-    A = [(41, (57, 60, 64, 67)), (43, (59, 62, 65, 69)), (40, (55, 59, 62, 67)), (45, (55, 60, 64, 71))]
-    B = [(38, (57, 60, 65, 69)), (43, (59, 62, 65, 69)), (36, (55, 59, 64, 67)), (45, (57, 61, 64, 67))]
-    chant_a = {0: [(0, 76), (3, 79), (6, 81), (10, 79), (12, 76)], 1: [(0, 74), (3, 76), (6, 79), (11, 74)], 2: [(0, 71), (3, 74), (6, 79), (10, 76), (12, 74)], 3: [(0, 72), (4, 71), (6, 69), (10, 72), (14, 74)]}
-    chant_b = {0: [(2, 81), (4, 81), (7, 84), (10, 81)], 1: [(2, 79), (4, 79), (7, 83), (10, 79), (13, 77)], 2: [(2, 76), (4, 79), (7, 83), (10, 79)], 3: [(2, 76), (4, 79), (7, 81), (10, 85), (14, 84)]}
-    for m in range(24):
-        partie = m // 8
-        racine, notes = (B if partie == 1 else A)[m % 4]
-        for p in ((0, 7, 10) if m % 2 == 0 else (0, 6, 10, 15)):
-            poser(quand(m, p), grosse, .62)
-        for p in (4, 12):
-            poser(quand(m, p), caisse, .3)
-        if m % 4 == 3:
-            poser(quand(m, 14), caisse, .16); poser(quand(m, 15), caisse, .2)
-        for p in range(16):
-            if p % 2 == 0 or (partie > 0 and p % 4 == 3):
-                poser(quand(m, p), chap, .11 if p % 4 == 2 else .065, .3)
-        poser(quand(m, 14), chap2, .05, .3)
-        if partie != 1:  # un dribble en percussion : la signature du jeu
-            for p in (2, 3, 9):
-                poser(quand(m, p), balle, .13, -.35)
-        if m % 8 == 7:
-            poser(quand(m, 11), semelle, .035, .4)
-        for p, q, d in ((0, 0, 2.6), (3, 0, 1.6), (6, 12, 1.4), (8, 0, 1.8), (11, 7, 1.4), (14, 10 if racine in (38, 43, 45) else 12, 1.6)):
-            poser(quand(m, p), basse(note(racine + q), d * PAS), .34)
-        for p, d in ((0, 5), (6, 3), (11, 4)):
-            for k, x in enumerate(notes):
-                poser(quand(m, p) + k * .008, piano(note(x), d * PAS + .1), .075, (k - 1.5) * .22)
-        if m >= 4:
-            for p, x in (chant_b if partie == 1 else chant_a)[m % 4]:
-                for r, v in ((0, .16), (3, .05), (6, .025)):  # avec un écho
-                    poser(quand(m, p) + r * PAS, corde(note(x), .8), v, .25 if r % 2 else -.15)
-    return np.tanh(y * 1.15) / np.tanh(1.15)
+def zone_toits():
+    voitures = sum(stereo(norme(filtre(bruit(D), 150, 900, 2)) * np.exp(-.5 * ((T - q) / .7) ** 2), ou) for q, ou in ((1.9, -.6), (4.6, .6)))
+    s = temps(.3)
+    klaxon = lambda f: filtre((np.sign(np.sin(2 * np.pi * f * s)) + np.sign(np.sin(2 * np.pi * f * 1.26 * s))) * np.sin(np.pi * s / .3) ** .3, 200, 2600, 2)
+    return nappe(large(60, 500) * .45 + .25 * voitures + echo(melange(D - .8, *[(q, stereo(klaxon(f), ou), .05) for q, f, ou in ((1.2, 370, -.5), (1.6, 370, -.5), (4.1, 311, .6))]), .8, .4)[:, :len(T)])
+
+def zone_montagne():
+    vent = np.stack([sum(norme(bosses(bruit(D), ((f, f * .12, 1),))) * (.55 + .45 * np.sin(2 * np.pi * T / p + f + 1.2 * i)) for f, p in ((420, 3.1), (640, 2.3), (980, 4.2))) for i in range(2)])
+    return nappe(vent + large(80, 600, 1) * .5)
+
+def accord(notes, clair=2500, bat=.4):
+    y = []
+    for i in range(2):
+        x = np.zeros(len(T))
+        for n in notes:
+            for dec in (-.004, 0, .005):
+                x += sum(np.sin(2 * np.pi * note(n) * (1 + dec) * k * T + R.uniform(0, 6)) / k ** 1.6 for k in range(1, 6))
+        y.append(filtre(x, 60, clair, 2) * (1 + bat * np.sin(2 * np.pi * T / 3.5 + .6 * i)))
+    return norme(np.stack(y))
+
+def zone_nuages():
+    grelots = [(R.uniform(.3, 5.4), stereo(cloche(note(n), 1.4, .5, 1), R.uniform(-.8, .8)), .11) for n in (84, 88, 91, 95, 98, 88, 91, 96)]
+    return nappe(accord((60, 67, 72, 76, 79)) * .5 + .3 * large(500, 2500, 1) * (.6 + .4 * np.sin(2 * np.pi * T / 4)) + melange(D, *grelots))
+
+def zone_lune():
+    s = temps(1.3)
+    signal = lambda n: np.sin(glisse(note(n) * (1 + .02 * np.sin(2 * np.pi * 5 * s)))) * np.sin(np.pi * s / 1.3)
+    c = []
+    for q, n, ou in ((.8, 84, -.5), (2.6, 79, .4), (4.3, 83, -.2)):
+        c += [(q, stereo(signal(n), ou), .09), (q + .35, stereo(signal(n), -ou), .035)]
+    return nappe(accord((36, 43, 48, 55, 60, 64), 1500, .5) * .85 + melange(D, *c))
+
+def percussions():
+    """les quelques vrais enregistrements mêlés aux bruitages"""
+    n = lambda h, d=2.5, v=115: [(0, h, d, v)]
+    s = instruments([(0, 116, n(43), 2.5), (128, 0, n(49), 2.5), (0, 119, n(60), 2.5), (0, 126, n(60, 3.2), 3.2), (0, 126, n(63, 3.2), 3.2), (0, 123, n(60, 1), 2.5)], 2)
+    s = [x[:, np.argmax(np.abs(x).max(0) > np.abs(x).max() * .02):] for x in s]
+    return {"taiko": s[0], "cymbale": s[1], "envers": s[2], "mains": s[3:5], "oiseau": s[5]}
+
+def effets():
+    v = percussions()
+    boum = [explosion(v, k) for k in (0, 1)]
+    return dict(
+        rebond=[rebond(k) for k in range(6)], crissement=[crissement(k) for k in range(4)], lancer=[lancer(k) for k in range(3)], fusee=[fusee()],
+        arceau=[arceau(k) for k in range(3)], planche=[planche(k) for k in range(3)], filet=[filet(k) for k in range(3)],
+        panier=[M.jingle_panier()], quete=[M.jingle_quete()], piece=[piece(k) for k in (0, 1)], achat=[achat()], clic=[clic(k) for k in range(3)], ouvrir=[ouvrir()], tic=[tic()], stop=[stop()],
+        rate=[M.jingle_rate()], explosion=boum, charge=[charge(v)], legendaire=[M.jingle_legendaire(norme(boum[0]))],
+        montee=[montee(v, d) for d in MONTEES], gain_Commun=[M.gain_commun()], gain_Rare=[M.gain_rare()], gain_Epique=[M.gain_epique()], gain_Secret=[M.gain_secret(norme(boum[1]))],
+        foule_joie=[foule(v, 2.6, True, k) for k in (0, 1)], foule_rate=[foule(v, 1.5, False, k) for k in (0, 1)],
+        zone_Jardin=[zone_jardin(v)], zone_Toits=[zone_toits()], zone_Montagne=[zone_montagne()], zone_Nuages=[zone_nuages()], zone_Lune=[zone_lune()])
 
 
-def ecrire(chemin, x, qualite):
-    x = np.atleast_2d(x)
-    brut = (x.T.clip(-1, 1) * 32767).astype("<i2").tobytes()
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", str(len(x)), "-i", "-", "-c:a", "libvorbis", "-q:a", str(qualite), "-map_metadata", "-1", str(chemin)], input=brut, check=True)
+# ---------- assemblage ----------
+def faire_effets():
+    E = effets()
+    assert set(E) == set(CIBLE), set(E) ^ set(CIBLE)
+    morceaux, lignes, pos = [np.zeros((2, int(.25 * SR)))], [], .25
+    for nom, variantes in E.items():
+        jingle = nom in JINGLES
+        # la montée s'arrête net, exprès ; un jingle s'éteint en douceur
+        sortie = .25 if jingle else .012 if nom == "montee" else .03
+        variantes = [stereo(fondu(filtre(x, 25), .01 if nom.startswith("zone") else .001, sortie)) for x in variantes]
+        if jingle:
+            variantes = [fondu(master(x, -14), .001, .02) for x in variantes]
+        else:  # toutes les variantes d'un son au même niveau, crêtes sous -1,8 dB
+            forces = [force(x) for x in variantes]
+            variantes = [x * 10 ** ((forces[0] - f) / 20) for x, f in zip(variantes, forces)]
+            g = 10 ** (-1.8 / 20) / max(crete(x) for x in variantes)
+            variantes = [x * g for x in variantes]
+        volume = 10 ** ((CIBLE[nom] - force(variantes[0])) / 20)
+        places = []
+        for x in variantes:
+            duree = x.shape[1] / SR
+            places.append(f"{{ {pos:.3f}, {duree:.3f} }}")
+            plein = int(np.ceil((duree + .3) * 20)) * SR // 20  # un silence sépare les sons
+            morceaux.append(np.pad(x, ((0, 0), (0, plein - x.shape[1]))))
+            pos += plein / SR
+        for n in (nom, *[a for a, b in MEMES.items() if b == nom]):
+            lignes.append(f"	{n} = {{ volume = {volume:.3f}, {', '.join(places)} }},")
+    ecrire(DOSSIER / "huss_effets.ogg", np.concatenate(morceaux, 1), 6)
+    return "Sons.Planche = {\n" + "\n".join(lignes) + "\n}"
 
+def faire_boucle(nom):
+    R.bit_generator.state = np.random.default_rng(len(nom)).bit_generator.state
+    balle = [norme(rebond(k)) for k in range(3)]
+    if nom == "theme":
+        y = M.theme(balle, norme(crissement()))
+    elif nom == "suspense":
+        y = M.suspense(balle)
+    else:
+        y = M.ZONES[nom](balle)
+    return master(y, -18)
 
 def principal():
-    morceaux, lignes, pos = [np.zeros(int(.25 * SR))], [], .25
-    assert set(E) == set(VOLUME), set(E) ^ set(VOLUME)
-    for nom, x in E.items():
-        x = fondu(norme(x), 0.0015 if not nom.startswith("zone") else .01)
-        lignes.append(f'	{nom} = {{ {pos:.3f}, {len(x) / SR:.3f}, {VOLUME[nom]:g} }},')
-        plein = int(np.ceil((len(x) / SR + .3) * 20) / 20 * SR)  # un silence sépare les sons
-        morceaux += [x, np.zeros(plein - len(x))]
-        pos += plein / SR
-    (ICI / "sons").mkdir(exist_ok=True)
-    ecrire(ICI / "sons/huss_effets.ogg", np.concatenate(morceaux), 6)
-    m = musique()
-    ecrire(ICI / "sons/huss_musique.ogg", m / np.abs(m).max() * .85, 6)
+    DOSSIER.mkdir(exist_ok=True)
+    noms = ["theme", *M.ZONES, "suspense"]
+    with multiprocessing.Pool(4) as pool:
+        table = pool.apply_async(faire_effets)
+        boucles = dict(zip(noms, pool.map(faire_boucle, noms, 1)))
+        table = table.get()
+    # le thème est seul dans son fichier : il boucle tout entier
+    ecrire(DOSSIER / "huss_musique.ogg", boucles["theme"], 6)
+    marge = int(MARGE * SR)
+    suite, lignes, pos = [], [], 0
+    for nom in noms[1:]:
+        y = boucles[nom]
+        suite += [y[:, -marge:], y, y[:, :marge], np.zeros((2, marge))]
+        lignes.append(f"	{nom} = {{ {pos + MARGE:.3f}, {y.shape[1] / SR:.3f} }},")
+        pos += y.shape[1] / SR + 3 * MARGE
+    ecrire(DOSSIER / "huss_zones.ogg", np.concatenate(suite, 1), 6)
+    table += "\n-- les boucles du fichier des zones. { début, durée (secondes) }\nSons.Boucles = {\n" + "\n".join(lignes) + "\n}"
     f = ICI / "src/Sons.luau"
-    s = f.read_text(encoding="utf-8")
-    s, n = re.subn(r"(-- <planche>.*?\n).*?(\n-- </planche>)", lambda q: q[1] + "Sons.Planche = {\n" + "\n".join(lignes) + "\n}" + q[2], s, flags=re.S)
+    s, n = re.subn(r"(-- <planche>.*?\n).*?(\n-- </planche>)", lambda q: q[1] + table + q[2], f.read_text(encoding="utf-8"), flags=re.S)
     assert n == 1, "repère <planche> introuvable dans Sons.luau"
     f.write_text(s, encoding="utf-8")
-    print(f"{len(E)} effets sur {pos:.1f} s, musique {m.shape[1] / SR:.1f} s")
+
+
+# ---------- vérifications sur les fichiers finis ----------
+def couture(x):
+    """la cassure du signal entre la fin et le début, comparée aux attaques ordinaires du morceau (moins de 1 = elle ne ressort pas : pas de clic)"""
+    saut = np.abs(np.diff(np.concatenate([x[:, -4:], x], 1), 2, axis=1)).max(0)
+    return saut[:5].max() / np.percentile(saut, 99.9)
+
+def tempo(x):
+    """le tempo, retrouvé dans les attaques"""
+    m = np.abs(np.diff(filtre(x.mean(0), 60), prepend=0))
+    e = m[:len(m) // 441 * 441].reshape(-1, 441).mean(1)
+    a = np.maximum(np.diff(np.log(e + 1e-4)), 0)
+    f = np.abs(np.fft.rfft(a - a.mean(), 1 << 17))
+    bpm = np.fft.rfftfreq(1 << 17, .01) * 60
+    return max((sum(np.interp(b * k, bpm, f) for k in (1, 2, 4)), b) for b in np.arange(80, 170, .1))[1]
+
+def mesurer():
+    texte = (ICI / "src/Sons.luau").read_text(encoding="utf-8")
+    bon = True
+    for nom in ("effets", "musique", "zones"):
+        f = DOSSIER / f"huss_{nom}.ogg"
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(f), "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
+        i, pic = re.findall(r"I:\s+(-?[\d.]+) LUFS", r)[-1], float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r)[-1])
+        x = lire(f)
+        bon &= pic <= -1
+        print(f"huss_{nom}.ogg : {x.shape[1] / SR:.3f} s, {f.stat().st_size / 1e6:.2f} Mo, {i} LUFS, crête vraie {pic} dBTP{'' if pic <= -1 else ' <<< TROP HAUT'}")
+        extrait = lambda a, d: x[:, round(float(a) * SR):round((float(a) + float(d)) * SR)]
+        if nom == "effets":
+            for n, corps in re.findall(r"^	(\w+) = (\{ volume.*\}),", texte, re.M):
+                v = [extrait(a, d) for a, d in re.findall(r"\{ ([\d.]+), ([\d.]+) \}", corps)]
+                print(f"   {n:15s} x{len(v)}  {v[0].shape[1] / SR:5.2f} s  {' '.join(f'{lufs(y):.1f}' for y in v)} LUFS  crête {20 * np.log10(max(crete(y) for y in v)):.1f}")
+            continue
+        boucles = {"theme": x} if nom == "musique" else {n: extrait(a, d) for n, a, d in re.findall(r"^	(\w+) = \{ ([\d.]+), ([\d.]+) \},", texte, re.M)}
+        for n, y in boucles.items():
+            c, b = couture(y), tempo(y)
+            bon &= c < 1
+            print(f"   {n:10s} {y.shape[1] / SR:6.3f} s = {y.shape[1] / SR / 2:g} mesures  {lufs(y):.1f} LUFS  crête {20 * np.log10(crete(y)):.1f}  tempo mesuré {b:.1f}  couture {c:.2f}")
+    print("Tout est bon." if bon else "ATTENTION : une mesure est mauvaise.")
 
 
 if __name__ == "__main__":
-    principal()
+    if sys.argv[1:] != ["mesurer"]:
+        principal()
+    mesurer()

@@ -17,9 +17,11 @@ local Sons = require(script.Parent:FindFirstChild("Sons") or ReplicatedStorage:W
 local Menus = require(script.Parent:FindFirstChild("Menus") or ReplicatedStorage:WaitForChild("Menus"))
 local Telephone = require(script.Parent:FindFirstChild("Telephone") or ReplicatedStorage:WaitForChild("Telephone"))
 local Guide = require(script.Parent:FindFirstChild("Guide") or ReplicatedStorage:WaitForChild("Guide"))
+local Effets = require(script.Parent:FindFirstChild("Effets") or ReplicatedStorage:WaitForChild("Effets"))
 local Galerie = require(script.Parent:FindFirstChild("Galerie") or ReplicatedStorage:WaitForChild("Galerie"))
 local Kit = require(script.Parent:FindFirstChild("Kit") or ReplicatedStorage:WaitForChild("Kit"))
 local moi = Players.LocalPlayer
+Effets.Preparer()
 local ORANGE = Color3.fromRGB(255, 125, 30)
 
 local formater = Config.Formater
@@ -364,43 +366,87 @@ local function etatDribble(d)
 end
 
 local function poseVoulue(joueur, d)
-	if d.special and not d.debutGeste then -- charge du tir spécial : balle ramenée très bas, tout le corps se ramasse
-		local k = adoucir((os.clock() - d.special) / 1.2)
-		return { epaule = 34 - 26 * k, coude = 58 + 12 * k, ecart = 30 - 22 * k, taille = -34 * k, poignet = 10 * k, tete = 26 * k }
+	local maintenant = os.clock()
+	if d.special and not d.debutGeste then
+		-- charge du tir spécial : il gonfle la poitrine, puis ramène la balle très bas et se ramasse en tremblant.
+		-- juste avant de partir, il descend encore d'un cran et ne bouge plus
+		local s = maintenant - d.special
+		local inspire = adoucir(s / 0.4) - adoucir((s - 0.4) / 0.55)
+		local k = adoucir((s - 0.35) / 1.05)
+		local fige = adoucir((s - Config.TempsSpecial * 0.82) / 0.3)
+		local tremble = k * (1 - fige) * math.sin(s * 44)
+		return {
+			epaule = 34 + 16 * inspire - 26 * k + 1.2 * tremble, coude = 58 + 8 * inspire + 12 * k + 4 * fige,
+			ecart = 30 - 22 * k, taille = 9 * inspire - 34 * k - 4 * fige, torsion = -10 * k,
+			poignet = 10 * k + 1.5 * tremble, tete = 5 * inspire + 26 * k + 4 * fige, regard = 10 * k,
+		}
 	end
 	if d.debutGeste then
-		local t = (os.clock() - d.debutGeste) / Config.TempsGeste
-		if t < 0.45 then -- on arme : flexion, balle contre la poitrine
-			local k = adoucir(t / 0.45)
-			return { epaule = 34 + 30 * k, coude = 58 + 47 * k, ecart = 30, taille = -24 * k, poignet = 25 * k, tete = 14 * k }
-		end -- on déplie les bras vers le panier et on les laisse en l'air
-		local k = adoucir((t - 0.45) / 0.55)
-		-- le poignet casse vers l'avant après le lâcher, et le bras accompagne
-		local casse = adoucir((t - 0.95) / 0.3)
-		return { epaule = 64 + 100 * k, coude = 105 - 92 * k, ecart = 30 - 14 * k, taille = -24 + 34 * k, poignet = 25 - 85 * casse, tete = 14 }
+		local sec = maintenant - d.debutGeste
+		local t = sec / Config.TempsGeste -- 1 = la balle part
+		local apres = sec - Config.TempsGeste -- secondes depuis le lâcher
+		if apres > 1.35 then
+			return nil -- les bras sont redescendus : il reprend sa pose normale et regarde la balle filer
+		end
+		-- on arme : flexion, balle remontée devant le visage, poignet cassé en arrière
+		local arme = adoucir(t / 0.45)
+		-- puis tout se déplie dans l'ordre : l'épaule, le coude, et le poignet qui fouette au lâcher
+		local leve = adoucir((t - 0.42) / 0.5)
+		local tend = adoucir((t - 0.48) / 0.5)
+		local fouet = adoucir((t - 0.95) / 0.2)
+		-- la main gauche ne fait que guider : elle s'écarte de la balle, le bras droit reste tendu, puis tout redescend
+		local detache = adoucir(apres / 0.22)
+		local baisse = adoucir((apres - 0.6) / 0.7)
+		local baisseG = adoucir((apres - 0.35) / 0.7)
+		local elan = math.sin(math.clamp(apres / 0.3, 0, 1) * math.pi) -- le bras dépasse un peu, puis revient
+		local epaule, coude = 34 + 30 * arme + 100 * leve + 5 * elan, 58 + 47 * arme - 92 * tend - 5 * elan
+		local epauleG, coudeG = epaule - 26 * detache, coude + 24 * detache
+		local poignet, poignetG = 25 * arme - 88 * fouet, 25 * arme - 38 * fouet
+		return {
+			epaule = epaule + (12 - epaule) * baisse, coude = coude + (20 - coude) * baisse,
+			epauleG = epauleG + (12 - epauleG) * baisseG, coudeG = coudeG + (20 - coudeG) * baisseG,
+			poignet = poignet * (1 - baisse), poignetG = poignetG * (1 - baisseG),
+			ecart = 30 - 14 * leve - 10 * baisse, taille = (-24 * arme + 34 * leve) * (1 - baisse),
+			torsion = 9 * fouet * (1 - baisse), -- l'épaule qui tire passe devant
+			tete = 14 * arme + 6 * detache - 8 * baisse,
+		}
 	elseif joueur:GetAttribute("Entraine") or d.tapes then
-		-- la main qui pousse descend, puis l'autre remonte avec la balle
-		local phase, h = etatDribble(d)
-		local pousse = if phase < 0.5 then h else 0
-		local recoit = if phase >= 0.5 then h else 0
-		local droite = if d.partDeDroite then pousse else recoit
-		local gauche = if d.partDeDroite then recoit else pousse
+		-- une main pousse, casse le poignet et se relâche ; l'autre attend en bas, puis remonte avec la balle
+		local phase = etatDribble(d)
+		local main = 0.5 + 0.5 * math.cos(phase * math.pi * 2) -- 1 = en haut, 0 = en bas, sans à-coup
+		local garde = 0.16 -- la main libre reste un peu levée, prête
+		local pousse = if phase < 0.5 then main else garde * adoucir(phase * 2 - 1)
+		local recoit = if phase < 0.5 then garde * (1 - adoucir(phase * 2)) else main
+		local fouet = 14 - 52 * adoucir(phase / 0.34) + 43 * adoucir((phase - 0.42) / 0.5)
+		local accueil = 5 + 9 * adoucir((phase - 0.3) / 0.6)
+		local d1 = d.partDeDroite
+		local droite, gauche = if d1 then pousse else recoit, if d1 then recoit else pousse
+		local cote = math.cos(phase * math.pi) * (if d1 then 1 else -1) -- 1 = balle à droite, -1 = à gauche
 		return {
 			epaule = 14 + 22 * droite,
 			coude = 30 + 50 * droite,
 			epauleG = 14 + 22 * gauche,
 			coudeG = 30 + 50 * gauche,
 			ecart = -6,
-			taille = -18 + 6 * h,
-			penche = (droite - gauche) * -8,
-			torsion = (droite - gauche) * -11,
-			poignet = if droite > 0 then 14 * droite - 38 * (1 - droite) else 5,
-			poignetG = if gauche > 0 then 14 * gauche - 38 * (1 - gauche) else 5,
-			tete = -14 + 5 * h, -- il suit la balle des yeux
-			regard = (droite - gauche) * -16,
+			taille = -18 + 6 * main,
+			penche = cote * -8,
+			torsion = cote * -11,
+			poignet = if d1 then fouet else accueil,
+			poignetG = if d1 then accueil else fouet,
+			tete = -14 + 5 * main, -- il suit la balle des yeux
+			regard = cote * -16,
 		}
 	elseif not d.enVol then
-		return { epaule = 34, coude = 58, ecart = 30, taille = 0 }
+		local souffle = math.sin(maintenant * 2.2)
+		if joueur == moi and monTir then -- il vise : balle remontée contre lui, yeux sur le panier, il respire fort
+			souffle = math.sin(maintenant * 4)
+			local balance = math.sin(maintenant * 1.3)
+			return {
+				epaule = 40 + 2.5 * souffle, coude = 72 + 2 * souffle, ecart = 28, poignet = 8,
+				taille = -9 + 2 * souffle, torsion = 3 * balance, tete = 9 - 1.5 * souffle, regard = -3 * balance,
+			}
+		end
+		return { epaule = 34 + 1.2 * souffle, coude = 58 + 1.5 * souffle, ecart = 30, taille = 0.8 * souffle }
 	end
 	return nil
 end
@@ -426,32 +472,87 @@ local function positionBasket(perso, flexion, appui)
 	}
 end
 
+-- Les jambes générées ne touchent pas toujours le sol : on descend et on recule le bassin
+-- juste ce qu'il faut pour que les pieds restent plantés sous lui. force : 1 = au sol, 0 = en l'air
+local function planterPieds(perso, pose, force)
+	local humanoide = perso:FindFirstChildOfClass("Humanoid")
+	local jambe = if humanoide then humanoide.HipHeight else 2
+	local segment, bassin = Vector3.new(0, -jambe / 2, 0), pose.Root.Rotation
+	local function pied(hanche, genou)
+		local cuisse = bassin * hanche.Rotation
+		return cuisse * segment + cuisse * genou.Rotation * segment
+	end
+	local d, g = pied(pose.RightHip, pose.RightKnee), pied(pose.LeftHip, pose.LeftKnee)
+	local milieu = (d + g) / 2
+	local plante = Vector3.new(-milieu.X, -jambe - math.min(d.Y, g.Y), -milieu.Z)
+	pose.Root = bassin + pose.Root.Position:Lerp(plante, force)
+end
+
+-- Où en est le saut du tir. Renvoie le moment à lire dans l'animation générée, et si les pieds sont au sol (0 à 1).
+-- La poussée des jambes tombe pile sur le départ du saut, et la réception attend que le perso retouche vraiment le sol
+local function momentTir(d, perso)
+	local maintenant = os.clock()
+	local t, appel = maintenant - d.debutGeste, Config.TempsGeste * 0.45
+	if d.gesteSuivi ~= d.debutGeste then
+		d.gesteSuivi, d.decolle, d.tombe, d.reception = d.debutGeste, false, false, nil
+	end
+	if t < appel then
+		return 0.2 + 0.4 * math.sin(t / appel * math.pi / 2), 1 -- il descend en freinant
+	end
+	local s = t - appel
+	if not d.reception then
+		local racine = perso:FindFirstChild("HumanoidRootPart")
+		local vy = if racine then racine.AssemblyLinearVelocity.Y else 0
+		d.decolle = d.decolle or vy > 8
+		d.tombe = d.tombe or (d.decolle and vy < -8)
+		if (d.tombe and vy > -3) or s > 1.5 or (not d.decolle and s > 0.3) then
+			d.reception = maintenant
+		end
+	end
+	if d.reception then
+		local r = maintenant - d.reception
+		return 0.89 + r, adoucir(r / 0.06)
+	end
+	return 0.6 + 0.24 * adoucir(s / 0.13) + 0.05 * adoucir((s - 0.13) / 0.4), 1 - adoucir(s / 0.12)
+end
+
 -- Pose des jambes et du buste, et avec quelle force l'appliquer
 local function corpsVoulu(joueur, d, perso)
 	if d.special and not d.debutGeste then
-		local k = adoucir((os.clock() - d.special) / 1.2)
-		return positionBasket(perso, 18 + 27 * k + math.random() * 1.2 * k), 1
+		local s = os.clock() - d.special
+		local inspire = adoucir(s / 0.4) - adoucir((s - 0.4) / 0.55)
+		local k = adoucir((s - 0.35) / 1.05)
+		local fige = adoucir((s - Config.TempsSpecial * 0.82) / 0.3)
+		return positionBasket(perso, 18 - 9 * inspire + 27 * k + 4 * fige + math.sin(s * 44 + 0.8) * 0.8 * k * (1 - fige)), 1
 	end
 	if d.debutGeste then
-		local t = os.clock() - d.debutGeste
-		-- tir : animation générée. Flexion à 0,40 s, la balle part à 0,80 s
-		local moment = if t < Config.TempsGeste then 0.4 + 0.4 * t / Config.TempsGeste else 0.8 + (t - Config.TempsGeste)
+		local moment, sol = momentTir(d, perso)
 		local pose = {}
 		for _, nom in { "Root", "Waist", "Neck", "RightHip", "RightKnee", "RightAnkle", "LeftHip", "LeftKnee", "LeftAnkle" } do
 			pose[nom] = Clips.Pose(Clips.TirSaute, nom, moment, false)
 		end
-		return pose, math.clamp((1.35 - moment) * 5, 0, 1)
+		planterPieds(perso, pose, sol)
+		return pose, 1 - adoucir((moment - 1.1) / 0.28)
 	elseif joueur:GetAttribute("Entraine") or d.tapes then
 		-- il s'abaisse quand la balle descend et se redresse un peu quand elle remonte
 		-- et son poids passe d'une jambe à l'autre, juste avant la balle (les hanches mènent)
-		local phase, h = etatDribble(d)
+		local phase = etatDribble(d)
+		local haut = 0.5 + 0.5 * math.cos(phase * math.pi * 2)
 		local cote = math.cos(math.clamp(phase * 1.15, 0, 1) * math.pi) * (if d.partDeDroite then 1 else -1)
-		return positionBasket(perso, 32 - 11 * h, 0.28 * cote), 1
+		return positionBasket(perso, 32 - 11 * haut, 0.28 * cote), 1
 	elseif joueur == moi and monTir and not d.enVol then
-		return positionBasket(perso, 22 + 2.5 * math.sin(os.clock() * 4)), 1 -- il attend en respirant
+		-- il attend en respirant, et passe doucement d'un pied sur l'autre
+		return positionBasket(perso, 22 + 2.5 * math.sin(os.clock() * 4), 0.09 * math.sin(os.clock() * 1.3)), 1
 	end
 	return nil, 0
 end
+
+-- chaque partie suit la précédente avec un peu de retard : buste, bras, tête, poignets
+local RETARDS = {
+	taille = 0.75, penche = 0.6, torsion = 0.55,
+	epaule = 1, epauleG = 1, ecart = 1, coude = 0.85, coudeG = 0.85,
+	tete = 0.4, regard = 0.35, poignet = 0.7, poignetG = 0.7,
+}
 
 -- Stepped passe juste après les animations normales de Roblox : on ajoute notre pose par-dessus
 RunService.Stepped:Connect(function(_, dt)
@@ -467,16 +568,23 @@ RunService.Stepped:Connect(function(_, dt)
 		-- jambes et buste, coupés quand le perso marche pour garder sa marche normale
 		local racine = perso:FindFirstChild("HumanoidRootPart")
 		local corps, force = corpsVoulu(joueur, d, perso)
+		-- au changement de geste, on part doucement : la nouvelle pose prend le relais sans claquer
+		local etat = if d.debutGeste then "tir" elseif d.special then "charge" elseif d.tapes or joueur:GetAttribute("Entraine") then "dribble" else "tenue"
+		if etat ~= d.etat then
+			d.etat, d.depuisEtat = etat, 0
+		end
+		d.depuisEtat += dt
+		local relais = 0.25 + 0.75 * adoucir(d.depuisEtat / 0.18)
 		if racine and not d.debutGeste then
 			local v = racine.AssemblyLinearVelocity
 			force *= 1 - math.clamp((Vector2.new(v.X, v.Z).Magnitude - 1) / 5, 0, 1)
 		end
-		d.forceCorps = (d.forceCorps or 0) + (force - (d.forceCorps or 0)) * (1 - math.exp(-14 * dt))
+		d.forceCorps = (d.forceCorps or 0) + (force - (d.forceCorps or 0)) * (1 - math.exp(-14 * relais * dt))
 		d.poseCorps = d.poseCorps or {}
 		if corps then
 			for nom, cf in corps do
 				local avant = d.poseCorps[nom] or cf
-				d.poseCorps[nom] = avant:Lerp(cf, 1 - math.exp(-30 * dt))
+				d.poseCorps[nom] = avant:Lerp(cf, 1 - math.exp(-30 * relais * dt))
 			end
 			for nom in d.poseCorps do
 				if not corps[nom] then
@@ -505,23 +613,18 @@ RunService.Stepped:Connect(function(_, dt)
 			voulue.tete = voulue.tete or 0
 			voulue.regard = voulue.regard or 0
 			local p = d.pose or table.clone(voulue)
-			local vitesse = 1 - math.exp(-(if d.debutGeste then 40 else 28) * dt)
-			-- chaque partie suit la précédente avec un peu de retard : buste, bras, tête, poignets
-			local retards = {
-				taille = 0.75, penche = 0.6, torsion = 0.55,
-				epaule = 1, epauleG = 1, ecart = 1, coude = 0.85, coudeG = 0.85,
-				tete = 0.4, regard = 0.35, poignet = 0.7, poignetG = 0.7,
-			}
-			for cle, part in retards do
+			local vitesse = 1 - math.exp(-(if d.debutGeste then 40 else 28) * relais * dt)
+			for cle, part in RETARDS do
 				p[cle] += (voulue[cle] - p[cle]) * (1 - (1 - vitesse) ^ part)
 			end
 			d.pose = p
 		end
 		local p = d.pose
 		if p and d.poids > 0 then
+			local poids = adoucir(d.poids)
 			local function appliquer(j, cf)
 				if j then
-					j.Transform = j.Transform:Lerp(cf, d.poids)
+					j.Transform = j.Transform:Lerp(cf, poids)
 				end
 			end
 			appliquer(c.epauleD, angle(p.epaule, -p.ecart))
@@ -531,8 +634,11 @@ RunService.Stepped:Connect(function(_, dt)
 			appliquer(c.poignetD, angle(p.poignet))
 			appliquer(c.poignetG, angle(p.poignetG))
 			appliquer(c.cou, CFrame.Angles(math.rad(p.tete), math.rad(p.regard), 0))
+			-- pendant le tir, l'animation générée penche déjà le buste : on n'ajoute que la moitié
+			local part = if d.debutGeste then 0.5 else 1
+			d.partTaille = (d.partTaille or part) + (part - (d.partTaille or part)) * (1 - math.exp(-14 * dt))
 			if c.taille then -- on ajoute l'inclinaison au mouvement du buste
-				c.taille.Transform *= CFrame.identity:Lerp((angle(p.taille * (if d.debutGeste then 0.5 else 1), p.penche) * CFrame.Angles(0, math.rad(p.torsion), 0)), d.poids)
+				c.taille.Transform *= CFrame.identity:Lerp((angle(p.taille * d.partTaille, p.penche) * CFrame.Angles(0, math.rad(p.torsion), 0)), poids)
 			end
 		end
 	end
@@ -546,42 +652,11 @@ local function impactSol(joueur, pos)
 	if joueur == moi and visee then
 		p = math.max(p, 0.5) -- toujours intense pendant la scène de tir
 	end
-	for i = 1, if p > 0.55 then 2 else 1 do
-		local onde = Instance.new("Part")
-		onde.Shape = Enum.PartType.Cylinder
-		onde.Anchored = true
-		onde.CanCollide = false
-		onde.CanQuery = false
-		onde.CanTouch = false
-		onde.CastShadow = false
-		onde.Material = Enum.Material.Neon
-		onde.Color = Color3.fromRGB(255, 240, 200):Lerp(Color3.fromRGB(255, 90, 30), p)
-		onde.Transparency = 0.35
-		onde.Size = Vector3.new(0.08, 1.2, 1.2)
-		onde.CFrame = CFrame.new(pos.X, pos.Y - 0.72 + i * 0.03, pos.Z) * CFrame.Angles(0, 0, math.pi / 2)
-		onde.Parent = workspace
-		local taille = (3 + 8 * p) * (if i == 1 then 1 else 1.5)
-		TweenService:Create(onde, TweenInfo.new(0.3 + 0.12 * i, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size = Vector3.new(0.08, taille, taille),
-			Transparency = 1,
-		}):Play()
-		Debris:AddItem(onde, 0.7)
-	end
-	local support = creerBalle(0.2)
-	support.Transparency = 1
-	support.Position = pos - Vector3.new(0, 0.6, 0)
-	local e = Instance.new("ParticleEmitter")
-	e.Enabled = false
-	e.Color = ColorSequence.new(Color3.fromRGB(255, 235, 200))
-	e.Size = NumberSequence.new(0.3 + 0.5 * p, 0)
-	e.Transparency = NumberSequence.new(0.2, 1)
-	e.Lifetime = NumberRange.new(0.25, 0.5)
-	e.Speed = NumberRange.new(4 + 6 * p, 8 + 12 * p)
-	e.SpreadAngle = Vector2.new(75, 75)
-	e.Acceleration = Vector3.new(0, -25, 0)
-	e.Parent = support
-	e:Emit(math.floor(5 + 18 * p))
-	Debris:AddItem(support, 0.8)
+	Effets.Jouer("dribble", pos - Vector3.new(0, 0.7, 0), {
+		force = p,
+		echelle = 0.7 + 0.8 * p,
+		teinte = Color3.fromRGB(255, 225, 160):Lerp(Color3.fromRGB(255, 110, 35), p),
+	})
 	if joueur == moi and p > 0.3 then
 		secousse = math.max(secousse, 0.35 * p)
 	end
@@ -718,6 +793,7 @@ local function commencerVisee()
 		return
 	end
 	monTir = true
+	Sons.Suspense(true)
 	racine.AssemblyLinearVelocity = Vector3.zero
 	racine.CFrame = CFrame.new(baseDe(moi).tirX, racine.Position.Y, 0) -- au centre, face au terrain
 	racine.Anchored = true
@@ -838,40 +914,8 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
-local function ajouterTrainee(balle, joueur)
-	local r = balle.Size.X / 2
-	local haut, bas = Instance.new("Attachment"), Instance.new("Attachment")
-	haut.Position = Vector3.new(r * 0.8, 0, 0)
-	bas.Position = Vector3.new(-r * 0.8, 0, 0)
-	haut.Parent = balle
-	bas.Parent = balle
-	local trainee = Instance.new("Trail")
-	trainee.Attachment0 = haut
-	trainee.Attachment1 = bas
-	trainee.Lifetime = 0.45
-	trainee.LightEmission = 0.6
-	trainee.Color = (Balles.Trainee(joueur:GetAttribute("Trainee")) or Balles.Trainees[1]).couleur
-	trainee.Transparency = NumberSequence.new(0.2, 1)
-	trainee.WidthScale = NumberSequence.new(1, 0)
-	trainee.Parent = balle
-end
-
-local function confettis(pos, echelle)
-	local support = creerBalle(0.2)
-	support.Transparency = 1
-	support.Position = pos
-	local e = Instance.new("ParticleEmitter")
-	e.Enabled = false
-	e.Color = ColorSequence.new(Color3.fromRGB(255, 220, 60), Color3.fromRGB(255, 80, 160))
-	e.Size = NumberSequence.new(0.7 * echelle, 0)
-	e.Lifetime = NumberRange.new(0.6, 1.2)
-	e.Speed = NumberRange.new(12 * echelle, 26 * echelle)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Acceleration = Vector3.new(0, -30 * echelle, 0)
-	e.RotSpeed = NumberRange.new(-300, 300)
-	e.Parent = support
-	e:Emit(60)
-	Debris:AddItem(support, 2)
+local function ajouterTrainee(balle, joueur, tailleFin, duree)
+	return Effets.Trainee(balle, Balles.Trainee(joueur:GetAttribute("Trainee")) or Balles.Trainees[1], tailleFin, duree)
 end
 
 -- Appelle action(t) à chaque image, avec t de 0 à 1
@@ -926,25 +970,6 @@ local function flash(couleur, opacite, duree)
 	ecranBlanc.BackgroundColor3 = couleur
 	ecranBlanc.BackgroundTransparency = 1 - opacite
 	TweenService:Create(ecranBlanc, TweenInfo.new(duree), { BackgroundTransparency = 1 }):Play()
-end
-
--- anneau lumineux qui s'élargit. axe = direction que traverse l'anneau
-local function anneau(pos, axe, tailleDebut, tailleFin, couleur, duree)
-	local p = Instance.new("Part")
-	p.Shape = Enum.PartType.Cylinder
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Material = Enum.Material.Neon
-	p.Color = couleur
-	p.Transparency = 0.45
-	p.Size = Vector3.new(0.15, tailleDebut, tailleDebut)
-	p.CFrame = CFrame.lookAt(pos, pos + axe, if math.abs(axe.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis) * CFrame.Angles(0, math.pi / 2, 0)
-	p.Parent = workspace
-	TweenService:Create(p, TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.15, tailleFin, tailleFin), Transparency = 1 }):Play()
-	Debris:AddItem(p, duree + 0.1)
 end
 
 local function trembler(cf)
@@ -1020,6 +1045,8 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 
 	-- 1. la balle se charge ; le chiffre monte, semble s'arrêter... et repart
 	local avant, prochainTic, prochaineOnde = 0, 0, 0.3
+	local charge = Effets.Lancer("chargeBalle", posDebut, { echelle = e })
+	Sons.Jouer("montee", Sons.Vitesse("montee", dureeCharge)) -- calée pour finir pile sur l'explosion
 	animer(dureeCharge, function(t)
 		local k = progression(info.rarete, t)
 		local elan = math.clamp((k - avant) * 60, 0, 1.5) -- fort quand ça file, nul pendant un faux arrêt
@@ -1030,6 +1057,8 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 		local but = base + Vector3.new(0, taille / 2 + math.abs(math.sin(k * 16)) * 0.6 * e, 0)
 		balle.Size = Vector3.one * taille
 		balle.CFrame = CFrame.new(posDebut:Lerp(but, pose) + Vector3.new((math.random() - 0.5) * tremble, 0, (math.random() - 0.5) * tremble)) * CFrame.Angles(0, k * 20, 0)
+		charge.Placer(CFrame.new(balle.Position))
+		charge.Regler(0.2 + k * 0.8)
 		balle.Color = couleurBalle:Lerp(Color3.new(1, 1, 1), k * 0.75) -- blanche : la rareté reste une surprise
 		if k > 0.3 then
 			balle.Material = Enum.Material.Neon
@@ -1040,7 +1069,7 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 		end
 		if enorme and t > prochaineOnde then
 			prochaineOnde += 0.16
-			anneau(base + Vector3.new(0, 0.15, 0), Vector3.yAxis, 14 * e, 1, Color3.new(1, 1, 1), 0.35) -- l'énergie est aspirée
+			Effets.Jouer("aspiration", base + Vector3.new(0, 0.15, 0), { echelle = e }) -- l'énergie est aspirée
 		end
 		secousse = math.max(secousse, elan * 0.09 * rang)
 		montrerChance(chanceDepart * (chanceFin / chanceDepart) ^ k, 16 * elan)
@@ -1050,35 +1079,15 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 	montrerChance(chanceFin, 14)
 
 	-- 2. explosion
+	charge.Arreter()
 	balle.Transparency = 1
 	Sons.Jouer("explosion", 1, 0.5 + 0.12 * rang)
-	Sons.Jouer(if enorme then "legendaire" else "panier")
-	flash(couleur:Lerp(Color3.new(1, 1, 1), 0.6), if enorme then 0.9 else 0.6, if enorme then 0.8 else 0.4)
+	Sons.Jouer("gain_" .. info.rarete) -- plus il est rare, plus la récompense est grande
+	flash(couleur:Lerp(Color3.new(1, 1, 1), 0.6), if enorme then 0.6 else 0.4, 0.3) -- court : l'explosion doit se voir
 	TweenService:Create(couleurs, TweenInfo.new(0.35), { Brightness = 0, Contrast = 0, Saturation = 0 }):Play()
 	secousse = 0.5 + 0.4 * rang
-	for i = 1, rang + 1 do
-		task.delay((i - 1) * 0.12, anneau, base + Vector3.new(0, 0.15, 0), Vector3.yAxis, 1, (9 + 6 * i) * e, couleur, 0.6)
-	end
-	for i = 1, math.min(rang, 4) do
-		task.delay((i - 1) * 0.25, confettis, base + Vector3.new(0, 2 * e, 0), e)
-	end
-	local rayons = {}
-	for i = 1, if enorme then 9 else 1 do
-		local rayon = Instance.new("Part")
-		rayon.Shape = Enum.PartType.Cylinder
-		rayon.Anchored = true
-		rayon.CanCollide = false
-		rayon.CanQuery = false
-		rayon.CastShadow = false
-		rayon.Material = Enum.Material.Neon
-		rayon.Color = couleur
-		rayon.Transparency = if i == 1 then 0.5 else 0.7
-		local large = (if i == 1 then 3.4 else 1.3) * e * (if enorme then 1.5 else 1)
-		rayon.Size = Vector3.new(120 * e, large, large)
-		rayon.Parent = workspace
-		TweenService:Create(rayon, TweenInfo.new(2.4), { Size = Vector3.new(120 * e, 0.1, 0.1), Transparency = 1 }):Play()
-		rayons[i] = rayon
-	end
+	Effets.Jouer("explosion", base + Vector3.new(0, 0.15, 0), { force = rang, echelle = e * (0.75 + 0.1 * rang), teinte = couleur })
+	local rayons = Effets.Lancer("rayons", CFrame.new(base), { force = rang, echelle = e * math.max(info.echelle ^ 0.95, 1), teinte = couleur })
 
 	-- 3. le personnage jaillit en tournant, retombe et prend la pose, jusqu'à ce qu'on appuie sur « Continuer »
 	local modele = Bonshommes.Construire(info)
@@ -1116,16 +1125,11 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 				atterri = true
 				secousse = 0.4 * rang * math.min(info.echelle, 2)
 				Sons.Jouer("explosion", 0.8, 0.6)
-				anneau(base + Vector3.new(0, 0.15, 0), Vector3.yAxis, 1, 9 * ec, Color3.new(1, 1, 1), 0.4)
-				if enorme then
-					confettis(base + Vector3.new(0, 1, 0), e)
-				end
+				Effets.Jouer("atterrissage", base + Vector3.new(0, 0.15, 0), { force = rang, echelle = ec, teinte = couleur })
 			end
 			y = math.abs(math.sin((s - dureeSaut) * 5)) * 0.5 * e
 		end
-		for i, rayon in rayons do
-			rayon.CFrame = CFrame.new(base) * CFrame.Angles(0, s * 1.6 + i * math.pi / 4, 0) * CFrame.Angles(if i == 1 then 0 else 0.55, 0, 0) * CFrame.new(0, 60 * e, 0) * CFrame.Angles(0, 0, math.pi / 2)
-		end
+		rayons.Placer(CFrame.new(base) * CFrame.Angles(0, s * 1.6, 0))
 		modele:ScaleTo(math.max(taille, 0.15) * e * info.echelle)
 		if saut >= 1 then
 			if Bonshommes.Animer(modele, "joie", s - dureeSaut) then
@@ -1150,9 +1154,7 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 	Sons.Jouer("clic")
 	ReplicatedStorage.Action:FireServer("continuer")
 	modele:Destroy()
-	for _, rayon in rayons do
-		rayon:Destroy()
-	end
+	rayons.Arreter()
 	texteNom.Text, texteRarete.Text, texteNouveau.Text, texteBonus.Text = "", "", "", ""
 end
 
@@ -1162,26 +1164,8 @@ local function chargeSpeciale(joueur, d, racine)
 	local cam = workspace.CurrentCamera
 	local or1, violet = Color3.fromRGB(255, 205, 70), Color3.fromRGB(170, 80, 255)
 	d.special = os.clock()
-	local aura = Instance.new("Part")
-	aura.Shape = Enum.PartType.Ball
-	aura.Material = Enum.Material.ForceField
-	aura.Color = or1
-	aura.Anchored = true
-	aura.CanCollide = false
-	aura.CanQuery = false
-	aura.CastShadow = false
-	aura.Parent = workspace
-	local vent = Instance.new("ParticleEmitter")
-	vent.Color = ColorSequence.new(or1, violet)
-	vent.Size = NumberSequence.new(0.5, 0)
-	vent.Lifetime = NumberRange.new(0.5, 0.9)
-	vent.Speed = NumberRange.new(14, 26)
-	vent.EmissionDirection = Enum.NormalId.Top
-	vent.SpreadAngle = Vector2.new(20, 20)
-	vent.LightEmission = 1
-	vent.Rate = 160
-	vent.Shape = Enum.ParticleEmitterShape.Cylinder
-	vent.Parent = aura
+	local aura = Effets.Lancer("auraSpeciale", racine and racine.Position or Vector3.zero)
+	aura.Regler(0.2)
 	if cestMoi then
 		cam.CameraType = Enum.CameraType.Scriptable
 		modeCinema(true)
@@ -1195,18 +1179,21 @@ local function chargeSpeciale(joueur, d, racine)
 		end
 		local base = racine.CFrame
 		local charge = math.clamp((t - 0.2) / 0.55, 0, 1)
-		aura.Size = Vector3.one * (3 + 9 * charge) * (1 + 0.06 * math.sin(t * 90))
-		aura.Position = base.Position
-		aura.Color = or1:Lerp(violet, math.abs(math.sin(t * 14)))
+		aura.Placer(CFrame.new(base.Position))
 		if t < 0.82 then
 			if t > prochaine then -- l'énergie est aspirée depuis le sol
 				prochaine = t + 0.07 - 0.03 * charge
-				anneau(base.Position - Vector3.new(0, 2.6, 0), Vector3.yAxis, 24, 2, if math.random() < 0.5 then or1 else violet, 0.4)
+				aura.Regler(0.2 + 0.8 * charge)
+				local teinte = if math.random() < 0.5 then or1 else violet
+				local sol = base.Position - Vector3.new(0, 2.6, 0)
+				Effets.Jouer("aspirationSol", sol, { teinte = teinte })
+				local a = math.random() * math.pi * 2 -- la foudre court du corps vers le sol
+				Effets.Eclair(base.Position, sol + Vector3.new(math.cos(a), 0, math.sin(a)) * (4 + 5 * charge), teinte, 0.25 + 0.3 * charge)
 			end
 		elseif not silence then -- le grand silence juste avant
 			silence = true
-			vent.Enabled = false
-			aura.Transparency = 1
+			aura.Arreter()
+			Effets.Jouer("silence", base.Position)
 			if cestMoi then
 				montrerVitesse(0)
 				flash(Color3.new(0, 0, 0), 0.75, 0.35)
@@ -1233,7 +1220,7 @@ local function chargeSpeciale(joueur, d, racine)
 			cam.CFrame = trembler(cible)
 		end
 	end)
-	aura:Destroy()
+	aura.Arreter()
 	d.special = nil
 	if cestMoi then
 		modeCinema(false)
@@ -1412,8 +1399,8 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 	local balle = creerBalle(1.6)
 	balle.Position = depart
 	habillerBalle(balle, joueur)
-	ajouterTrainee(balle, joueur)
 	local tailleFin = Config.TailleBalle(distancePanier)
+	local trainee = ajouterTrainee(balle, joueur, tailleFin, duree)
 	-- même très loin, la balle reste basse : on vole DANS les niveaux, pas au-dessus
 	local hauteurArc = 12 + 72 * (1 - math.exp(-distance / 350))
 	-- parabole normale de près ; de loin, la courbe se bombe pour que la balle PLONGE toujours dans le panier (environ 45°)
@@ -1431,10 +1418,8 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 	end
 	-- LE DÉPART : onde de choc, flash, secousse et recul de la caméra
 	local versLeHaut = (positionVol(0.05) - depart).Unit
-	local feu = Color3.fromRGB(255, 190, 80)
-	anneau(depart, versLeHaut, 1, 16, Color3.new(1, 1, 1), 0.45)
-	anneau(Vector3.new(depart.X, 1.2, depart.Z), Vector3.yAxis, 2, 26, feu, 0.55)
-	confettis(depart, 0.8)
+	Effets.Jouer(if special then "departSpecial" else "depart", Effets.Axe(depart, versLeHaut))
+	Effets.Jouer("souffleSol", Vector3.new(depart.X, 1.2, depart.Z), { echelle = if special then 1.5 else 1 })
 	if cestMoi then
 		flash(Color3.new(1, 1, 1), 0.55, 0.3)
 		secousse = if special then 3 else 1.6
@@ -1447,9 +1432,6 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 	if special then -- la balle devient un soleil
 		balle.Material = Enum.Material.Neon
 		balle.Color = Color3.fromRGB(255, 215, 90)
-		for i = 1, 4 do
-			task.delay(i * 0.09, anneau, depart, versLeHaut, 2, 30 + i * 12, if i % 2 == 0 then Color3.fromRGB(170, 80, 255) else feu, 0.6)
-		end
 	end
 	local debutLune = Config.LimitesZone(#Config.Zones)
 	animer(duree, function(t)
@@ -1462,7 +1444,7 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 		-- elle perce des anneaux d'air
 		if k >= prochainAnneau and k < 0.75 then
 			prochainAnneau += 0.11
-			anneau(pos, avance, balle.Size.X, balle.Size.X * 5 + distance * 0.02, Color3.new(1, 1, 1), 0.5)
+			Effets.Jouer("percee", Effets.Axe(pos, avance), { echelle = balle.Size.X + distance * 0.004 })
 		end
 		if cestMoi then
 			-- d'abord la caméra reste au sol et regarde la balle filer, puis elle la rattrape
@@ -1483,6 +1465,7 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 				Paysage.Ambiance(zone, 0.7)
 				Sons.Zone(zone)
 				flash(Styles.Zones[zone].contour:Lerp(Color3.new(1, 1, 1), 0.5), 0.3, 0.4)
+				Effets.Jouer("passage", Effets.Axe(pos, avance), { echelle = balle.Size.X, teinte = Styles.Zones[zone].degrade.Keypoints[2].Value })
 			end
 			-- la chance grimpe avec la distance parcourue
 			montrerChance(Config.ChanceDistance(math.min(-pos.Z, distancePanier)) * (if special then 1 + (Config.BonusSpecial - 1) * k else 1), 14 * vitesse, zoneActuelle)
@@ -1518,7 +1501,13 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 		end)
 	end
 	local function choc(pos, couleur, force)
-		anneau(pos, Vector3.yAxis, 1, 9 * force, couleur, 0.35)
+		if entree == "planche" then
+			Effets.Jouer("planche", Effets.Axe(pos + vers * rayon, -vers), { echelle = force })
+		elseif couleur == Color3.new(1, 1, 1) then -- au sol
+			Effets.Jouer(if entree == "court" then "rate" else "sol", pos - Vector3.new(0, rayon - 0.1, 0), { echelle = force })
+		else
+			Effets.Jouer("arceau", pos - Vector3.new(0, rayon, 0), { echelle = force })
+		end
 		if cestMoi then
 			Sons.Jouer(if couleur == Color3.new(1, 1, 1) then "planche" else "arceau", 0.9 + math.random() * 0.2)
 			secousse = 0.7 * force
@@ -1534,7 +1523,6 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 		choc(derriere, orange, 0.7)
 		bond(derriere, dessus, 2.2, 0.4)
 	elseif entree == "planche" then
-		anneau(arrivee + vers * rayon, vers, 1, 9, Color3.new(1, 1, 1), 0.4)
 		choc(arrivee, Color3.new(1, 1, 1), 1)
 		bond(arrivee, dessus, 0.9, 0.4)
 	elseif entree == "tours" then
@@ -1555,7 +1543,7 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 	end
 
 	if reussi then
-		confettis(centre, 1)
+		Effets.Jouer("panier", centre, { echelle = if entree == "rebond" or special then 1.4 else 1 })
 		if cestMoi then
 			Sons.Jouer("filet")
 			reagir(centre, true)
@@ -1570,6 +1558,7 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 			balle.CFrame = CFrame.new(pos)
 			filmer(pos, 17)
 		end)
+		trainee.Arreter()
 		if cestMoi then
 			message.Text = ""
 			apparition(balle, centre, vers, Config.ChanceDistance(distancePanier) * (if special then Config.BonusSpecial else 1))
@@ -1584,6 +1573,7 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 			local cote = if math.random() < 0.5 then -1 else 1
 			local sol = Vector3.new(centre.X + cote * 8, 1 + rayon, centre.Z + 7)
 			bond(arrivee, sol, 5, 0.75)
+			Effets.Jouer("sol", sol - Vector3.new(0, rayon - 0.1, 0), { echelle = 0.8 })
 			if cestMoi then
 				afficher("SI PRÈS !", Color3.fromRGB(255, 190, 80))
 				cacherChance()
@@ -1601,9 +1591,12 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 			local rebonds = 0
 			animer(0.9, function(t) -- trois rebonds de plus en plus petits
 				local n = math.min(math.floor(t * 3), 2)
-				if cestMoi and n > rebonds then
+				if n > rebonds then
 					rebonds = n
-					Sons.Jouer("rebond", 1, 1.4 / n)
+					Effets.Jouer("sol", arrivee + direction * (12 * t) - Vector3.new(0, rayon - 0.1, 0), { echelle = 0.8 / n })
+					if cestMoi then
+						Sons.Jouer("rebond", 1, 1.4 / n)
+					end
 				end
 				local u = t * 3 - n
 				local pos = arrivee + direction * (12 * t) + Vector3.new(0, 4 * u * (1 - u) * 6 / (n * 1.8 + 1), 0)

@@ -1,8 +1,10 @@
 """Remet le code de src/ dans un fichier Roblox, sans toucher au reste.
+Un module présent dans src/ mais pas dans le fichier Roblox est ajouté à côté des autres.
 Usage : python3 construire.py ancien.rbxlx nouveau.rbxlx"""
 import pathlib
 import re
 import sys
+import uuid
 
 ancien, nouveau = sys.argv[1:3]
 src = pathlib.Path(__file__).resolve().parent.parent / "src"
@@ -23,7 +25,31 @@ def remplacer(m):
     )
 
 
-texte = re.sub(r'<Item class="(?:Module|Local)?Script" .*?</Properties>', remplacer, texte, flags=re.S)
+MOTIF = r'<Item class="(?:Module|Local)?Script" .*?</Properties>'
+
+
+def ajouter_modules():
+    """Un nouveau fichier Nom.luau devient un ModuleScript, rangé à côté de Config."""
+    global texte
+    presents = {re.search(r'<string name="Name">([^<]*)</string>', m[0])[1] for m in re.finditer(MOTIF, texte, re.S)}
+    for nom in sorted(set(codes) - presents):
+        if not (src / f"{nom}.luau").exists():  # Client.client, Serveur.server : pas des modules
+            sys.exit(f"Script absent du fichier Roblox, à créer dans Studio : {nom}")
+        config = next((m for m in re.finditer(MOTIF, texte, re.S) if '<string name="Name">Config</string>' in m[0]), None)
+        if not config:
+            sys.exit("Module Config introuvable : je ne sais pas où ranger " + nom)
+        referent = "RBX" + uuid.uuid4().hex.upper()
+        module = (
+            f'<Item class="ModuleScript" referent="{referent}"><Properties>'
+            f'<string name="Name">{nom}</string><ProtectedString name="Source"></ProtectedString>'
+            '</Properties></Item>\n'
+        )
+        texte = texte[:config.start()] + module + texte[config.start():]
+        print("Nouveau module ajouté :", nom)
+
+
+ajouter_modules()
+texte = re.sub(MOTIF, remplacer, texte, flags=re.S)
 if sorted(faits) != sorted(codes):
     sys.exit(f"Scripts absents ou en double : {sorted(set(codes) ^ set(faits))}")
 places = len(re.search(r"Config\.PlacesTir = \{([^}]*)\}", codes["Config"])[1].split(","))

@@ -25,11 +25,35 @@ Roblox avec `python3 outils/construire.py ancien.rbxlx nouveau.rbxlx`.
 | `Galerie` | Allée des 40 personnages |
 | `Animations` | Styles de mouvement et profil de chacun des 40 personnages |
 | `Clips` | Mouvements du joueur |
+| `Effets` | Effets visuels : particules, ondes, éclairs, traînées |
 | `Sons` | Effets, décor sonore par zone, musique et voix « HUSS » |
 
 ## Sons
 
-`sons/huss_effets.ogg` (26 effets dans un seul fichier) et `sons/huss_musique.ogg` (boucle de 57,6 s) sont fabriqués
-par `python3 outils/sons.py` (demande `numpy` et `ffmpeg`). Le script écrit aussi la table des positions dans `src/Sons.luau` :
-après une modification, il faut donc réimporter le fichier d'effets dans Roblox **et** recréer le `.rbxlx`.
-Les numéros Roblox des deux fichiers se collent en haut de `src/Sons.luau`. À 0, le jeu garde les bruits de base.
+Trois fichiers à importer dans Roblox, puis à coller en haut de `src/Sons.luau` :
+
+| Fichier | Contenu | Ligne |
+|---|---|---|
+| `sons/huss_effets.ogg` | Bruitages (avec variantes), jingles, ambiances des zones | `ID_EFFETS` |
+| `sons/huss_musique.ogg` | Le thème principal, boucle de 64 s | `ID_MUSIQUE` |
+| `sons/huss_zones.ogg` | La musique des 5 zones et le suspense de la visée | `ID_ZONES` |
+
+À 0, le jeu garde les bruits de base et se passe de musique. Morceaux, limites de Roblox et licences : `sons/cues.md`.
+
+Pour refaire les sons (environ 1 min 30) :
+
+```
+sudo apt install ffmpeg fluidsynth musescore-general-soundfont python3-numpy
+python3 outils/sons.py            # refait les trois fichiers, puis les mesure
+python3 outils/sons.py mesurer    # niveaux, crêtes, tempo et jonction des boucles
+```
+
+La musique s'écrit dans `outils/sons_musique.py`, les bruitages dans `outils/sons.py` (niveaux : `CIBLE`).
+Le script écrit aussi la table des positions dans `src/Sons.luau` : après une modification, il faut réimporter
+les fichiers dans Roblox, changer les numéros **et** recréer le `.rbxlx`.
+
+## Effets visuels
+
+`vfx/textures/` contient les 8 images des effets, dessinées par `python3 vfx/textures.py` (demande `numpy` et le skill
+`roblox-vfx`). Il faut les importer dans Roblox, puis coller leurs numéros en haut de `src/Effets.luau`.
+À 0, le jeu utilise des images fournies avec Roblox. `vfx/apercu.png` montre une simulation, pas une capture du jeu.

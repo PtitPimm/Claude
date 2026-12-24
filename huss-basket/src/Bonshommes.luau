@@ -176,15 +176,18 @@ function Bonshommes.TexteProba(p: number): string
 	return (texte:gsub("%.", ",")) .. " %"
 end
 
+local ImagesEffets = require(script.Parent:WaitForChild("Effets"))
 -- étincelles des versions précieuses
 local function eclats(couleur, parent)
 	local eclat = Instance.new("ParticleEmitter")
+	ImagesEffets.Habiller(eclat, "etoile")
 	eclat.Color = ColorSequence.new(couleur, Color3.new(1, 1, 1))
-	eclat.Size = NumberSequence.new(0.35, 0)
+	eclat.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.25, 0.8), NumberSequenceKeypoint.new(1, 0) }) -- elles scintillent
 	eclat.Lifetime = NumberRange.new(0.5, 1)
 	eclat.Speed = NumberRange.new(1, 2)
 	eclat.SpreadAngle = Vector2.new(180, 180)
-	eclat.LightEmission = 1
+	eclat.LightEmission = 0.6
+	eclat.Brightness = 1.8
 	eclat.Rate = 7
 	eclat.Parent = parent
 end
@@ -300,8 +303,8 @@ function Bonshommes.Animer(modele: Model, nom: string, t: number): boolean
 	return true
 end
 
--- ===== EFFETS : une petite signature visuelle, sans image à importer =====
-local ETINCELLE, FUMEE, FEU = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/fire_main.dds"
+-- ===== EFFETS : une petite signature visuelle, avec les images du module Effets =====
+local ETINCELLE, FUMEE, FEU = "etoile", "fumee", "fumee"
 -- { image, couleur, taille, montée (négatif = tombe), par seconde, brillance }
 Bonshommes.Effets = {
 	["Abeille Coach"] = { ETINCELLE, rgb(255, 215, 70), 0.3, 1, 5, 0.6 },
@@ -326,7 +329,7 @@ local function habiller(info, corps)
 	local e = Bonshommes.Effets[info.nom]
 	if e then
 		local f = Instance.new("ParticleEmitter")
-		f.Texture = e[1]
+		ImagesEffets.Habiller(f, e[1])
 		f.Color = ColorSequence.new(e[2])
 		f.Size = NumberSequence.new(e[3], 0)
 		f.Transparency = NumberSequence.new(if e[1] == ETINCELLE then 0.1 else 0.55, 1)
