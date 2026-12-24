@@ -1,12 +1,13 @@
 # Huss Basket (Roblox)
 
-Code extrait tel quel de `Huss_Basket_v7.rbxlx`. Les 40 personnages 3D restent dans
+Code du jeu, version 8 (extrait de `Huss_Basket_v7.rbxlx`, puis corrigé). Les 40 personnages 3D restent dans
 le fichier Roblox : ils ne sont pas ici.
 
 Dans Studio, tous les scripts sont dans `Workspace > UsBasketDev`. Le nom du fichier avant
 le premier point est le nom du script. `Client` est un `Script` avec `RunContext = Client`,
 `Serveur` un `Script` normal, le reste des `ModuleScript`.
-Modifier un fichier ici ne change pas le jeu : il faut recopier le code dans Studio.
+Modifier un fichier ici ne change pas le jeu : il faut recréer le fichier
+Roblox avec `python3 outils/construire.py ancien.rbxlx nouveau.rbxlx`.
 
 | Fichier | Rôle |
 |---|---|

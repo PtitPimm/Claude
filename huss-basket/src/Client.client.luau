@@ -261,7 +261,7 @@ local function direHuss(joueur)
 	t.TextStrokeTransparency = 0
 	t.Parent = bulle
 	bulle.Parent = racine
-	TweenService:Create(t, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextSize = 40 + puissance * 11 }):Play()
+	TweenService:Create(t, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextSize = 40 + math.min(puissance, 6) * 10 }):Play()
 	TweenService:Create(bulle, TweenInfo.new(1), { StudsOffset = bulle.StudsOffset + Vector3.new(cote * 0.8, 1.5, 0) }):Play()
 	TweenService:Create(t, TweenInfo.new(0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 0.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	Debris:AddItem(bulle, 1.1)
@@ -629,19 +629,13 @@ end
 
 -- ===== CAMÉRA ET BARRE PENDANT LA VISÉE =====
 
--- La barre monte de 0 à 20 puis redescend
-local function scoreBarre(temps)
-	local cycle = (temps / Config.TempsBarre) % 2
-	return Config.ScoreMax * (if cycle <= 1 then cycle else 2 - cycle)
-end
-
 local function majVisee()
 	local v = visee
 	if not v or not v.racine.Parent then
 		return
 	end
 	local temps = os.clock() - v.debut
-	local score = v.fige or scoreBarre(temps)
+	local score = Config.ScoreBarre(v.fige or temps)
 	local bon = score >= Config.ScoreReussite
 	curseur.Position = UDim2.fromScale(score / Config.ScoreMax, 0.5)
 	chiffre.Text = tostring(math.floor(score))
@@ -730,7 +724,7 @@ local function arreterBarre()
 	if not v or v.fige then
 		return
 	end
-	v.fige = scoreBarre(os.clock() - v.debut)
+	v.fige = os.clock() - v.debut -- le moment de l'arrêt : le serveur en calcule le score
 	chiffre.TextSize = 130
 	Sons.Jouer("stop")
 	TweenService:Create(chiffre, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextSize = 80 }):Play()
@@ -752,6 +746,7 @@ local function commencerVisee()
 	boucleTir = true
 	local v = { debut = os.clock(), racine = racine, camDepart = workspace.CurrentCamera.CFrame, fige = nil, annule = false }
 	visee = v
+	tirer:FireServer("viser")
 	jauge.Visible = true
 	modeCinema(true)
 

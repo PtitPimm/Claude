@@ -513,6 +513,23 @@ function UI.Creer(gui, enScene, enVisee)
 		end
 	end)
 
+	-- ===== ALERTE DE SAUVEGARDE : reste affichée tant que le problème dure =====
+	local alerte = Kit.bloc(gui, UDim2.new(0.5, 0, 1, -100), UDim2.fromOffset(640, 44), "rouge", 16, 4)
+	alerte.AnchorPoint = Vector2.new(0.5, 1)
+	alerte.ZIndex = 45
+	adapter(alerte, 1)
+	local texteAlerte = UI.texte(alerte, "", UDim2.fromOffset(10, 0), UDim2.new(1, -20, 1, 0), 18)
+	local function majAlerte()
+		local sans = moi:GetAttribute("SansSauvegarde") == true
+		alerte.Visible = sans or moi:GetAttribute("Sauvegarde") == "erreur"
+		texteAlerte.Text = if sans
+			then "⚠ Sauvegarde indisponible : rien ne sera gardé. Reviens plus tard !"
+			else "⚠ La sauvegarde a échoué. Nouvel essai dans une minute..."
+	end
+	moi:GetAttributeChangedSignal("SansSauvegarde"):Connect(majAlerte)
+	moi:GetAttributeChangedSignal("Sauvegarde"):Connect(majAlerte)
+	majAlerte()
+
 	local annonce = ReplicatedStorage:WaitForChild("Annonce") :: RemoteEvent
 	annonce.OnClientEvent:Connect(function(type_, a, b)
 		if type_ == "quete" then

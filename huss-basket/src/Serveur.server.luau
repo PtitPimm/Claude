@@ -35,6 +35,10 @@ local annonce = Instance.new("RemoteEvent") -- petits messages : quête réussie
 annonce.Name = "Annonce"
 annonce.Parent = ReplicatedStorage
 
+if Players.MaxPlayers > Config.JoueursMax then
+	warn(`[Places] ce serveur accepte {Players.MaxPlayers} joueurs, mais il n'y a que {Config.JoueursMax} lignes de tir : règle le maximum à {Config.JoueursMax}.`)
+end
+
 -- le terrain au milieu, le même pour tout le monde
 Monde.Construire(Balles.Liste)
 
@@ -270,13 +274,18 @@ function actions.continuer(_, d)
 	d.continuer = true
 end
 
--- Points des mini-jeux : le serveur limite le nombre et la fréquence
+-- Points des mini-jeux : le serveur limite le nombre gagné par minute
 function actions.points(joueur, d, n)
-	if type(n) ~= "number" or n ~= n or n <= 0 or os.clock() - d.dernierePartie < Config.TempsPartie - 1 then
+	if type(n) ~= "number" or n ~= n or n <= 0 then
 		return
 	end
-	d.dernierePartie = os.clock()
-	joueur:SetAttribute("Points", joueur:GetAttribute("Points") + math.min(math.floor(n), Config.PointsMax))
+	-- une réserve qui se remplit avec le temps : deux parties courtes de suite comptent toutes les deux
+	local t = os.clock()
+	d.reservePoints = math.min(d.reservePoints + (t - d.derniersPoints) * Config.PointsMax / Config.TempsPartie, Config.ReservePoints)
+	d.derniersPoints = t
+	local gagnes = math.floor(math.min(n, Config.PointsMax, d.reservePoints))
+	d.reservePoints -= gagnes
+	joueur:SetAttribute("Points", joueur:GetAttribute("Points") + gagnes)
 end
 
 function actions.bonus(joueur, _, id)
@@ -394,6 +403,13 @@ local function enregistrer(joueur, d)
 		return
 	end
 	enregistrementsEnCours += 1
+	local bonus = {} -- on garde le temps qui reste : il ne s'écoule pas hors du jeu
+	for _, b in Config.Bonus do
+		local reste = math.floor((joueur:GetAttribute("Bonus_" .. b.id) or 0) - maintenant())
+		if reste > 0 then
+			bonus[b.id] = reste
+		end
+	end
 	d.version += 1
 	local ok = Sauvegarde.Enregistrer(magasin, "joueur_" .. joueur.UserId, {
 		Version = d.version,
@@ -415,6 +431,7 @@ local function enregistrer(joueur, d)
 		Quetes = table.clone(d.quetes),
 		Points = joueur:GetAttribute("Points"),
 		Tuto = joueur:GetAttribute("Tuto"),
+		Bonus = bonus,
 	})
 	enregistrementsEnCours -= 1
 	joueur:SetAttribute("Sauvegarde", if ok then "ok" else "erreur")
@@ -429,8 +446,10 @@ local function charger(joueur, d)
 		return -- parti pendant le chargement
 	end
 	if type(sauvegarde) == "table" then
-		joueur:SetAttribute("Force", tonumber(sauvegarde.Force) or 0)
-		joueur:SetAttribute("Record", tonumber(sauvegarde.Record) or 0)
+		local record = tonumber(sauvegarde.Record) or 0
+		joueur:SetAttribute("Record", record)
+		-- une ancienne sauvegarde garde la distance qu'elle atteignait déjà
+		joueur:SetAttribute("Force", math.max(tonumber(sauvegarde.Force) or 0, Config.ForcePour(math.min(record, Config.DistanceMax()))))
 		joueur:SetAttribute("Niveau", Config.NiveauPour(joueur:GetAttribute("Record")))
 		joueur:SetAttribute("Paniers", tonumber(sauvegarde.Paniers) or 0)
 		if type(sauvegarde.Collection) == "table" then
@@ -471,6 +490,12 @@ local function charger(joueur, d)
 		end
 		joueur:SetAttribute("Points", tonumber(sauvegarde.Points) or 0)
 		joueur:SetAttribute("Tuto", tonumber(sauvegarde.Tuto) or 0)
+		for _, b in Config.Bonus do
+			local reste = type(sauvegarde.Bonus) == "table" and tonumber(sauvegarde.Bonus[b.id]) or 0
+			if reste > 0 then
+				joueur:SetAttribute("Bonus_" .. b.id, maintenant() + reste)
+			end
+		end
 		if Balles.Trouver(sauvegarde.Balle) and d.balles[sauvegarde.Balle] then
 			joueur:SetAttribute("Balle", sauvegarde.Balle)
 		end
@@ -488,6 +513,7 @@ local function charger(joueur, d)
 	majBornes(joueur, d)
 	d.charge = ok
 	d.enTir = false
+	joueur:SetAttribute("SansSauvegarde", not ok) -- le joueur est prévenu à l'écran
 	publier(joueur, d)
 	joueur:SetAttribute("Sauvegarde", if ok then "ok" else "erreur")
 end
@@ -543,7 +569,9 @@ local function arriveeJoueur(joueur)
 		balles = { Classique = true },
 		trainees = { Feu = true },
 		quetes = {}, -- [chaîne] = palier en cours
-		dernierePartie = 0,
+		reservePoints = Config.PointsMax,
+		derniersPoints = os.clock(),
+		debutVisee = nil :: number?,
 		dernierTireur = 0,
 		version = 0,
 	}
@@ -712,9 +740,23 @@ local function pointImpact(d, entree, distance, score): Vector3
 	return c
 end
 
-tirer.OnServerEvent:Connect(function(joueur, score)
+-- Le client annonce « viser » quand la barre démarre, puis envoie le moment où il l'a arrêtée.
+-- Il n'envoie jamais de score : le serveur vérifie que ce moment est possible, puis calcule le score.
+tirer.OnServerEvent:Connect(function(joueur, moment)
 	local d = donnees[joueur]
-	if not d or d.enTir or type(score) ~= "number" or score ~= score then
+	if not d then
+		return
+	elseif moment == "viser" then
+		d.debutVisee = os.clock()
+		return
+	end
+	local debutVisee = d.debutVisee
+	d.debutVisee = nil -- une visée = un seul tir
+	if d.enTir or not debutVisee or type(moment) ~= "number" or moment ~= moment or moment < 0 then
+		return
+	end
+	local ecoule = os.clock() - debutVisee
+	if ecoule < Config.TempsViseeMin or moment > ecoule + Config.MargeReseau or moment < ecoule - Config.RetardMax then
 		return
 	end
 	local perso = joueur.Character
@@ -726,7 +768,7 @@ tirer.OnServerEvent:Connect(function(joueur, score)
 	d.continuer = false
 
 	-- la force donne la distance, la barre décide si ça rentre
-	score = math.clamp(score, 0, Config.ScoreMax)
+	local score = Config.ScoreBarre(moment)
 	local distance = math.min(Config.Portee(joueur:GetAttribute("Force")), Config.DistanceMax())
 	local special = score >= Config.ScoreReussite and math.random() < Config.ChanceSpecial
 	local entree = if special then "net" else choisirEntree(score)

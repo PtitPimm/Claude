@@ -34,7 +34,7 @@ function Telephone.Creer(UI, enScene)
 		UI.texte(ecran, titre, UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 26), 21)
 		return partie
 	end
-	local function finir(debut, gagnes)
+	local function finir(gagnes)
 		gagnes = math.min(gagnes, Config.PointsMax)
 		page("PARTIE FINIE")
 		UI.texte(ecran, `+{gagnes}`, UDim2.fromOffset(0, 90), UDim2.new(1, 0, 0, 70), 60, rgb(255, 225, 110))
@@ -43,10 +43,8 @@ function Telephone.Creer(UI, enScene)
 			accueil()
 		end)
 		Sons.Jouer("panier", 1.3, 0.6)
-		if gagnes > 0 then -- le serveur accepte une partie toutes les 12 secondes
-			task.delay(math.max(Config.TempsPartie - (os.clock() - debut), 0), function()
-				action:FireServer("points", gagnes)
-			end)
+		if gagnes > 0 then
+			action:FireServer("points", gagnes)
 		end
 	end
 
@@ -70,7 +68,7 @@ function Telephone.Creer(UI, enScene)
 			task.wait(math.max(0.62 - (os.clock() - debut) * 0.018, 0.36))
 		end
 		if partie == moiPartie then
-			finir(debut, score)
+			finir(score)
 		end
 	end
 
@@ -126,14 +124,14 @@ function Telephone.Creer(UI, enScene)
 			RunService.Heartbeat:Wait()
 		end
 		if partie == moiPartie then
-			finir(debut, score)
+			finir(score)
 		end
 	end
 
 	-- JEU 3 : refais le dribble, de plus en plus long
 	local function memoire()
 		local moiPartie = page("REFAIS LE DRIBBLE")
-		local debut, suite, attendu, ecoute = os.clock(), {}, 1, false
+		local suite, attendu, ecoute = {}, 1, false
 		local info = UI.texte(ecran, "Regarde bien...", UDim2.fromOffset(0, 40), UDim2.new(1, 0, 0, 24), 18, rgb(255, 225, 110))
 		local cases = {}
 		local couleurs = { "rouge", "bleu", "vert", "jaune" }
@@ -181,7 +179,7 @@ function Telephone.Creer(UI, enScene)
 			ecoute = false
 		end
 		if partie == moiPartie then
-			finir(debut, (#suite - (if perdu then 1 else 0)) * 3)
+			finir((#suite - (if perdu then 1 else 0)) * 3)
 		end
 	end
 

@@ -204,7 +204,8 @@ end
 local function creerTerrain(x, parent)
 	local LARGEUR, ARRIERE = 36, 16
 	-- esplanade autour du terrain, jusqu'à la ligne de fond
-	local loin = 178 -- la place continue derrière le terrain, avec une salle et un banc par joueur
+	-- la place continue derrière le terrain, avec une salle et un banc par joueur : jamais de salle dans le vide
+	local loin = math.max(178, Config.Base(game:GetService("Players").MaxPlayers).salle.Z + Config.TailleEntrainement / 2 + 4)
 	part("Esplanade", Vector3.new(124, 2, loin + FOND), CFrame.new(x, SOL - 1.5, (loin - FOND) / 2), rgb(70, 75, 95), parent, M.Concrete)
 	for _, s in { -1, 1 } do -- allée claire autour du terrain
 		part("Allee", Vector3.new(8, 0.1, loin + FOND - 4), CFrame.new(x + s * 23, SOL - 0.46, (loin - FOND) / 2), rgb(105, 112, 138), parent, M.Concrete)

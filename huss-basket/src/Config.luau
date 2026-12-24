@@ -23,7 +23,8 @@ Config.NiveauMax = 25
 
 -- ===== PLACE DE CHAQUE JOUEUR =====
 -- Le terrain est au milieu pour tout le monde. Salles et bancs sont en retrait, des deux côtés.
-Config.PlacesTir = { 0, 5, -5, 10, -10, 14, -14 } -- chacun tire dans sa ligne
+Config.PlacesTir = { 0, 5, -5, 10, -10, 14, -14, 17 } -- chacun tire dans sa ligne
+Config.JoueursMax = #Config.PlacesTir -- règle le même nombre dans les paramètres du jeu sur Roblox
 Config.LongueurBase = 46
 function Config.Base(place: number)
 	local cote = if place % 2 == 1 then 1 else -1
@@ -66,10 +67,39 @@ function Config.TempsHuss(force: number): number
 end
 
 -- Distance que le joueur peut atteindre avec sa force
-function Config.Portee(force: number): number
+-- Début rapide jusqu'à ForceDebut, puis chaque niveau demande environ 2,5 fois plus de force.
+-- PenteDistance règle la durée du jeu : 0.21 = environ 4 h, 0.2 = 6 h, 0.19 = 10 h (joueur actif simulé)
+Config.ForceDebut = 230
+Config.PenteDistance = 0.2
+local function porteeDebut(force: number): number
 	-- au début, le panier est collé au bout du terrain (30 studs), puis il s'éloigne
 	return 30 + 5 * math.sqrt(math.max(force - 25, 0))
 end
+local DISTANCE_DEBUT = porteeDebut(Config.ForceDebut)
+function Config.Portee(force: number): number
+	if force <= Config.ForceDebut then
+		return porteeDebut(force)
+	end
+	return DISTANCE_DEBUT * (force / Config.ForceDebut) ^ Config.PenteDistance
+end
+-- L'inverse : la force qu'il faut pour atteindre cette distance
+function Config.ForcePour(distance: number): number
+	if distance <= 30 then
+		return 0
+	elseif distance <= DISTANCE_DEBUT then
+		return math.ceil(25 + ((distance - 30) / 5) ^ 2)
+	end
+	return math.ceil(Config.ForceDebut * (distance / DISTANCE_DEBUT) ^ (1 / Config.PenteDistance))
+end
+
+-- La barre monte de 0 à 20 puis redescend. Le client l'affiche, le serveur refait le même calcul
+function Config.ScoreBarre(temps: number): number
+	local cycle = (temps / Config.TempsBarre) % 2
+	return Config.ScoreMax * (if cycle <= 1 then cycle else 2 - cycle)
+end
+Config.TempsViseeMin = 1.2 -- secondes : un tir plus rapide que ça est impossible à la main
+Config.MargeReseau = 0.6 -- secondes d'avance tolérées à cause de la connexion
+Config.RetardMax = 3 -- secondes de retard tolérées
 
 -- Le panier garde toujours la même hauteur et la même taille, même très loin
 Config.HauteurPanier = 13
@@ -178,7 +208,8 @@ Config.Bonus = {
 }
 Config.TempsTireur = 10 -- secondes entre deux tirs du tireur automatique
 Config.PointsMax = 25 -- au plus par partie de mini-jeu
-Config.TempsPartie = 12 -- une partie dure au moins ça
+Config.TempsPartie = 12 -- secondes pour regagner le droit à PointsMax points
+Config.ReservePoints = 75 -- droit maximum mis de côté
 
 -- Grands nombres : 1.2K, 3.4M, 5.6B, 7.8T...
 function Config.Formater(n: number): string
