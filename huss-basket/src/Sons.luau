@@ -37,6 +37,12 @@ Sons.Planche = {
 	zone_Montagne = { 46.650, 7.000, 0.35 },
 	zone_Nuages = { 53.950, 7.000, 0.32 },
 	zone_Lune = { 61.250, 7.000, 0.4 },
+	montee = { 68.550, 4.000, 0.4 },
+	gain_Commun = { 72.850, 2.408, 0.42 },
+	gain_Rare = { 75.600, 2.976, 0.48 },
+	gain_Epique = { 78.900, 3.544, 0.56 },
+	gain_Legendaire = { 82.750, 4.112, 0.66 },
+	gain_Secret = { 87.200, 5.580, 0.72 },
 }
 -- </planche>
 
@@ -55,6 +61,11 @@ local SECOURS = {
 	explosion = { "collide.wav", 0.5, 0.45 },
 	legendaire = { "victory.wav", 0.8, 0.45 },
 	charge = { "Rocket whoosh 01.wav", 0.6, 0.35 },
+	gain_Commun = { "victory.wav", 1.25, 0.3 },
+	gain_Rare = { "victory.wav", 1.15, 0.33 },
+	gain_Epique = { "victory.wav", 1, 0.4 },
+	gain_Legendaire = { "victory.wav", 0.8, 0.45 },
+	gain_Secret = { "victory.wav", 0.7, 0.5 },
 	piece = { "electronicpingshort.wav", 1.7, 0.22 },
 	quete = { "electronicpingshort.wav", 1.7, 0.22 },
 	achat = { "electronicpingshort.wav", 1.7, 0.22 },
@@ -115,6 +126,11 @@ function Sons.Jouer(nom: string, vitesse: number?, volume: number?, ou: Instance
 		son:Destroy()
 	end)
 	return son
+end
+
+-- la vitesse à donner pour qu'un son dure exactement ce temps (dans une limite qui sonne bien)
+function Sons.Vitesse(nom: string, duree: number): number
+	return math.clamp(Sons.Planche[nom][2] / duree, 0.6, 2)
 end
 
 -- ===== LE DÉCOR SONORE : une nappe par zone pendant le vol de la balle =====

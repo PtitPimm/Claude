@@ -249,9 +249,47 @@ def accord(notes, clair=2500, bat=0.4):
 E["zone_Nuages"] = nappe(D, norme(accord((60, 67, 71, 74, 79))) * .7 + melange(D, *[(R.uniform(.3, 5.5), cloche(note(n), 1.4, .5, 1), .12) for n in (84, 86, 91, 95, 98, 86, 91, 95)]))
 E["zone_Lune"] = nappe(D, norme(accord((33, 40, 45, 52, 59, 63), 1500, .5)) * .85 + melange(D, *[(q, np.sin(glisse(note(n) * (1 + .02 * np.sin(2 * np.pi * 5 * temps(1.3))))) * np.sin(np.pi * temps(1.3) / 1.3), .1) for q, n in ((.8, 83), (2.6, 78), (4.3, 80))]))
 
+# ---------- les gains : un petit thème (sol, do, mi, sol) qui s'enrichit avec la rareté, dans la tonalité de la musique ----------
+THEME = (67, 72, 76, 79)
+
+def montee():
+    """le roulement avant l'explosion : notes de plus en plus rapides, et l'air qui monte"""
+    d = 4.0
+    c, t, i = [], 0.0, 0
+    while t < d - .06:
+        c.append((t, cloche(note(60 + (0, 4, 7, 12)[i % 4] + 12 * int(2 * t / d)), .3, .08, 2), .22 + .3 * t / d))
+        t += .26 * (1 - t / d) + .05
+        i += 1
+    u = temps(d) / d
+    sourd = np.sin(glisse(45 * 2 ** (1.5 * u ** 2))) * (.6 + .4 * np.sin(glisse(4 + 14 * u ** 2)))
+    return melange(d, *c, (0, norme(souffle(d, 250, 4200, .97)), .45), (0, sourd * u, .4))
+E["montee"] = montee()
+
+def gain(rang):
+    pas = .085 + .012 * rang
+    fin = pas * 4
+    long = 1.0 + .42 * rang
+    c = [(i * pas, cloche(note(n + 12), .8, .22 + .05 * rang), .6) for i, n in enumerate(THEME)]
+    if rang >= 2:  # rare : l'accord se pose
+        c += [(fin, cloche(note(n), 1.4, .4), .4) for n in (72, 79, 84)]
+    if rang >= 3:  # épique : des cuivres
+        c += [(i * pas, cuivre(note(n), pas * .9), .3) for i, n in enumerate(THEME)]
+        c += [(fin, cuivre(note(n), long * .55), .26) for n in (60, 67, 72, 76)] + [(fin, cuivre(note(48), long * .55), .35)]
+    if rang >= 4:  # légendaire : un second accord, plus haut, et une pluie de cloches
+        c += [(fin + .55, cuivre(note(n), long * .5), .28) for n in (65, 69, 72, 77)]
+        c += [(fin + 1.0, cuivre(note(n), long * .5), .3) for n in (55, 67, 72, 76, 84)]
+        c += [(fin + 1.0 + i * .06, cloche(note(n), 1.2, .4), .2) for i, n in enumerate((84, 88, 91, 96, 100, 103))]
+        c += [(fin + 1.0, filtre(bruit(1.6), 4000, 14000) * env(1.6, .002, .45), .14), (fin + 1.0, norme(explosion()), .3)]
+    if rang == 5:  # secret : un départ étrange, puis tout éclate
+        c = [(0, norme(nappe(1.2, sum(np.sin(2 * np.pi * note(n) * (1 + .003 * np.sin(2 * np.pi * 5 * temps(1.2))) * temps(1.2)) for n in (61, 67, 73, 79)), .1, .5)), .4)] + [(t + .75, x, v) for t, x, v in c]
+        long += .9
+    return echo(melange(fin + long, *c), .5 + .1 * rang, .2 + .02 * rang)
+for i, r in enumerate(("Commun", "Rare", "Epique", "Legendaire", "Secret")):
+    E["gain_" + r] = gain(i + 1)
+
 # volume de chaque son dans le jeu
 VOLUME = dict(rebond=.32, crissement=.14, lancer=.45, fusee=.45, arceau=.55, planche=.6, filet=.65, panier=.45, quete=.5, piece=.35, achat=.45, clic=.3, ouvrir=.3,
-              tic=.25, stop=.5, rate=.22, explosion=.65, charge=.5, legendaire=.7, foule_joie=.5, foule_rate=.42,
+              tic=.25, stop=.5, rate=.22, explosion=.65, charge=.5, legendaire=.7, montee=.4, gain_Commun=.42, gain_Rare=.48, gain_Epique=.56, gain_Legendaire=.66, gain_Secret=.72, foule_joie=.5, foule_rate=.42,
               zone_Jardin=.25, zone_Toits=.3, zone_Montagne=.35, zone_Nuages=.32, zone_Lune=.4)
 
 

@@ -1,6 +1,6 @@
 # Huss Basket (Roblox)
 
-Code du jeu, version 12 (extrait de `Huss_Basket_v7.rbxlx`, puis corrigé). Les 40 personnages 3D restent dans
+Code du jeu, version 13 (extrait de `Huss_Basket_v7.rbxlx`, puis corrigé). Les 40 personnages 3D restent dans
 le fichier Roblox : ils ne sont pas ici.
 
 Dans Studio, tous les scripts sont dans `Workspace > UsBasketDev`. Le nom du fichier avant
@@ -27,9 +27,19 @@ Roblox avec `python3 outils/construire.py ancien.rbxlx nouveau.rbxlx`.
 | `Clips` | Mouvements du joueur |
 | `Sons` | Effets, décor sonore par zone, musique et voix « HUSS » |
 
+## Interface
+
+Style « studs », police Montserrat. Les plots sur les boutons viennent d'une seule image, `ui/stud.png` : importe-la dans Roblox
+(Image) et colle son numéro dans `ID_PLOTS`, en haut de `src/Kit.luau`. À 0, les boutons sont lisses.
+
+## Effets visuels
+
+Tout est dans la table `VFX` de `src/Client.client.luau` (ondes, éclats, étincelles, poussière, confettis, éclairs, comète, rayons).
+Ils n'utilisent que des images fournies avec Roblox : rien à importer.
+
 ## Sons
 
-`sons/huss_effets.ogg` (26 effets dans un seul fichier) et `sons/huss_musique.ogg` (boucle de 57,6 s) sont fabriqués
+`sons/huss_effets.ogg` (32 effets dans un seul fichier) et `sons/huss_musique.ogg` (boucle de 57,6 s) sont fabriqués
 par `python3 outils/sons.py` (demande `numpy` et `ffmpeg`). Le script écrit aussi la table des positions dans `src/Sons.luau` :
 après une modification, il faut donc réimporter le fichier d'effets dans Roblox **et** recréer le `.rbxlx`.
 Les numéros Roblox des deux fichiers se collent en haut de `src/Sons.luau`. À 0, le jeu garde les bruits de base.

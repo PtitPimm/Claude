@@ -542,47 +542,263 @@ end)
 local visee = nil -- { debut, racine, camDepart, fige }
 
 -- La balle frappe le sol : onde de choc et poussière, plus fortes avec la force
+-- ===== EFFETS VISUELS =====
+-- Seulement des images déjà fournies avec Roblox : rien à importer.
+local VFX = {}
+do
+	local IMAGES = "rbxasset://textures/particles/"
+	local COEUR, ONDE, LUEUR = IMAGES .. "explosion01_core_main.dds", IMAGES .. "explosion01_shockwave_main.dds", IMAGES .. "forcefield_glow_main.dds"
+	local TOURBILLON, FEU = IMAGES .. "forcefield_vortex_main.dds", IMAGES .. "fire_main.dds"
+	local ETINCELLE, FUMEE = IMAGES .. "sparkles_main.dds", IMAGES .. "smoke_main.dds"
+	local BLANC = Color3.new(1, 1, 1)
+
+	-- courbe({ 0, 1 }, { 1, 0 }) : une valeur qui change pendant la vie d'une particule
+	local function courbe(...)
+		local points = {}
+		for i, p in { ... } do
+			points[i] = NumberSequenceKeypoint.new(p[1], p[2])
+		end
+		return NumberSequence.new(points)
+	end
+	local function emetteur(parent, reglages)
+		local e = Instance.new("ParticleEmitter")
+		e.Enabled = false
+		e.LightInfluence = 0
+		for nom, valeur in reglages do
+			(e :: any)[nom] = valeur
+		end
+		e.Parent = parent
+		return e
+	end
+	local function point(cadre: CFrame, duree: number)
+		local a = Instance.new("Attachment")
+		a.Parent = workspace.Terrain
+		a.WorldCFrame = cadre
+		Debris:AddItem(a, duree)
+		return a
+	end
+
+	-- un anneau plat qui grandit (ou se referme). axe = la direction qu'il traverse
+	function VFX.onde(pos: Vector3, axe: Vector3, debut: number, fin: number, couleur: Color3, duree: number)
+		local cote = if math.abs(axe.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis
+		local a = point(CFrame.lookAt(pos, pos + axe, cote) * CFrame.Angles(-math.pi / 2, 0, 0), duree + 0.3)
+		local function taille(k)
+			return debut + (fin - debut) * k
+		end
+		emetteur(a, {
+			Texture = ONDE,
+			Color = ColorSequence.new(BLANC, couleur),
+			Size = courbe({ 0, taille(0) }, { 0.2, taille(0.5) }, { 0.5, taille(0.85) }, { 1, taille(1) }),
+			Transparency = courbe({ 0, 0.15 }, { 0.5, 0.4 }, { 1, 1 }),
+			Lifetime = NumberRange.new(duree),
+			Speed = NumberRange.new(0.01), -- presque zéro : il faut une direction pour orienter l'anneau
+			Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+			LightEmission = 0.8,
+			Brightness = 1.4,
+		}):Emit(1)
+	end
+
+	-- une lumière qui s'éteint : c'est elle qui « pose » l'effet dans le décor
+	function VFX.lumiere(pos: Vector3, couleur: Color3, portee: number, force: number, duree: number)
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = couleur, math.min(portee, 60), force
+		l.Parent = point(CFrame.new(pos), duree + 0.1)
+		TweenService:Create(l, TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
+	end
+
+	-- le cœur d'une explosion : un éclat blanc très bref, puis un halo de couleur
+	function VFX.eclat(pos: Vector3, couleur: Color3, taille: number)
+		local a = point(CFrame.new(pos), 1)
+		emetteur(a, {
+			Texture = LUEUR, Color = ColorSequence.new(BLANC, couleur), Size = courbe({ 0, taille * 0.4 }, { 0.15, taille * 1.3 }, { 1, taille * 1.6 }),
+			Transparency = courbe({ 0, 0.1 }, { 0.3, 0.5 }, { 1, 1 }), Lifetime = NumberRange.new(0.45), Speed = NumberRange.new(0), LightEmission = 0.8, Brightness = 1.2, ZOffset = 1,
+		}):Emit(1)
+		emetteur(a, {
+			Texture = COEUR, Color = ColorSequence.new(BLANC, couleur), Size = courbe({ 0, taille * 0.3 }, { 0.3, taille }, { 1, taille * 1.2 }), Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-60, 60), Transparency = courbe({ 0, 0.2 }, { 0.4, 0.55 }, { 1, 1 }), Lifetime = NumberRange.new(0.25, 0.4), Speed = NumberRange.new(0.5), SpreadAngle = Vector2.new(180, 180),
+			LightEmission = 0.7, Brightness = 1.2, ZOffset = 1.5,
+		}):Emit(3)
+	end
+
+	-- des traits de lumière qui jaillissent et retombent
+	function VFX.etincelles(pos: Vector3, couleur: Color3, nombre: number, force: number, ouverture: number?)
+		local o = ouverture or 180
+		emetteur(point(CFrame.new(pos), 1.6), {
+			Texture = LUEUR, Color = ColorSequence.new(BLANC, couleur), Size = courbe({ 0, 0.05 * force }, { 1, 0 }), Squash = NumberSequence.new(1.6, 0.4),
+			Lifetime = NumberRange.new(0.4, 0.95), Speed = NumberRange.new(1.2 * force, 3.2 * force), Drag = 2.5, SpreadAngle = Vector2.new(o, o),
+			Acceleration = Vector3.new(0, -2.2 * force, 0), Orientation = Enum.ParticleOrientation.VelocityParallel, LightEmission = 1, Brightness = 3,
+		}):Emit(nombre)
+	end
+
+	-- la poussière soulevée au ras du sol
+	function VFX.poussiere(pos: Vector3, taille: number, nombre: number)
+		emetteur(point(CFrame.new(pos), 1.8), {
+			Texture = FUMEE, Color = ColorSequence.new(Color3.fromRGB(240, 228, 208)), Size = courbe({ 0, taille * 0.3 }, { 0.3, taille * 0.8 }, { 1, taille * 1.3 }),
+			Transparency = courbe({ 0, 0.55 }, { 0.4, 0.75 }, { 1, 1 }), Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(taille * 3, taille * 6), Drag = 5,
+			SpreadAngle = Vector2.new(85, 85), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-50, 50), LightInfluence = 1,
+		}):Emit(nombre)
+	end
+
+	-- de vrais confettis en papier : ils jaillissent, freinent, puis tombent en voltigeant
+	local papiers, PAPIERS_MAX = {}, 130
+	local FETE = { Color3.fromRGB(255, 92, 92), Color3.fromRGB(255, 205, 60), Color3.fromRGB(80, 215, 110), Color3.fromRGB(70, 170, 255), Color3.fromRGB(190, 110, 255), Color3.fromRGB(255, 130, 200) }
+	RunService.RenderStepped:Connect(function(dt)
+		for i = #papiers, 1, -1 do
+			local p = papiers[i]
+			p.age += dt
+			if p.age >= p.vie then
+				p.piece:Destroy()
+				papiers[i] = papiers[#papiers]
+				papiers[#papiers] = nil
+			else
+				local v = p.vitesse * math.exp(-3 * dt)
+				p.vitesse = Vector3.new(v.X, math.max(v.Y - 22 * p.echelle * dt, -5 * p.echelle), v.Z)
+				p.pos += (p.vitesse + Vector3.new(math.sin(p.age * 5 + p.phase), 0, math.cos(p.age * 4 + p.phase)) * p.echelle) * dt
+				p.piece.CFrame = CFrame.new(p.pos) * CFrame.Angles(p.phase + p.age * p.tour, p.phase * 2, p.age * p.tour * 0.6)
+				p.piece.Size = p.taille * math.min((p.vie - p.age) * 3, 1) -- ils rapetissent à la fin
+			end
+		end
+	end)
+	function VFX.confettis(pos: Vector3, echelle: number, nombre: number?)
+		for _ = 1, math.min(nombre or 34, PAPIERS_MAX - #papiers) do
+			local piece = Instance.new("Part")
+			piece.Anchored, piece.CanCollide, piece.CanQuery, piece.CanTouch, piece.CastShadow = true, false, false, false, false
+			piece.Material = Enum.Material.SmoothPlastic
+			piece.Color = FETE[math.random(#FETE)]
+			local a, monte = math.random() * math.pi * 2, 8 + math.random() * 22
+			local large = 5 + math.random() * 17
+			local taille = Vector3.new(0.34, 0.03, 0.2) * echelle * (0.8 + math.random() * 0.6)
+			piece.Size = taille
+			piece.Position = pos
+			piece.Parent = workspace
+			table.insert(papiers, { piece = piece, pos = pos, vitesse = Vector3.new(math.cos(a) * large, monte, math.sin(a) * large) * echelle, age = 0, vie = 1.5 + math.random() * 1.3, phase = math.random() * 6, tour = 5 + math.random() * 9, taille = taille, echelle = echelle })
+		end
+	end
+
+	-- un éclair brisé entre deux points
+	function VFX.eclair(de: Vector3, a: Vector3, couleur: Color3, large: number)
+		local avant
+		for i = 0, 5 do
+			local ecart = if i == 0 or i == 5 then 0 else (a - de).Magnitude * 0.13
+			local ici = point(CFrame.new(de:Lerp(a, i / 5) + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * ecart), 0.2)
+			if avant then
+				local b = Instance.new("Beam")
+				b.Attachment0, b.Attachment1 = avant, ici
+				b.Width0, b.Width1 = large, large
+				b.FaceCamera, b.Segments = true, 1
+				b.Color = ColorSequence.new(couleur:Lerp(BLANC, 0.6))
+				b.LightEmission, b.LightInfluence, b.Brightness = 1, 0, 3
+				b.Transparency = NumberSequence.new(0)
+				b.Parent = ici
+				TweenService:Create(b, TweenInfo.new(0.16), { Width0 = 0, Width1 = 0 }):Play()
+			end
+			avant = ici
+		end
+	end
+
+	-- l'énergie aspirée vers un point, avec un tourbillon au sol. Renvoie de quoi le régler et l'arrêter
+	function VFX.aspirer(sol: Vector3, rayon: number, couleur: Color3, couleur2: Color3)
+		local boule = Instance.new("Part")
+		boule.Shape = Enum.PartType.Ball
+		boule.Anchored, boule.CanCollide, boule.CanQuery, boule.CanTouch, boule.CastShadow = true, false, false, false, false
+		boule.Transparency = 1
+		boule.Size = Vector3.one * rayon * 2
+		boule.Position = sol + Vector3.new(0, rayon * 0.35, 0)
+		boule.Parent = workspace
+		local filets = emetteur(boule, {
+			Texture = LUEUR, Color = ColorSequence.new(couleur, couleur2), Size = courbe({ 0, 0 }, { 0.4, rayon * 0.07 }, { 1, 0.05 }), Squash = NumberSequence.new(1.8),
+			Lifetime = NumberRange.new(0.45), Speed = NumberRange.new(rayon * 2), Shape = Enum.ParticleEmitterShape.Sphere, ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+			ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface, Orientation = Enum.ParticleOrientation.VelocityParallel, LightEmission = 1, Brightness = 2, Rate = 70,
+		})
+		local a = point(CFrame.new(sol + Vector3.new(0, 0.1, 0)), 30)
+		local spirale = emetteur(a, {
+			Texture = TOURBILLON, Color = ColorSequence.new(couleur, couleur2), Size = courbe({ 0, rayon * 2 }, { 1, rayon * 0.4 }), Transparency = courbe({ 0, 1 }, { 0.35, 0.68 }, { 1, 1 }),
+			Lifetime = NumberRange.new(0.8), Speed = NumberRange.new(0.01), RotSpeed = NumberRange.new(260), Rotation = NumberRange.new(0, 360),
+			Orientation = Enum.ParticleOrientation.VelocityPerpendicular, LightEmission = 0.8, Rate = 6,
+		})
+		filets.Enabled, spirale.Enabled = true, true
+		return function() -- arrêter
+			filets.Enabled, spirale.Enabled = false, false
+			Debris:AddItem(boule, 1)
+			Debris:AddItem(a, 1)
+		end
+	end
+
+	-- la comète derrière la balle : flammes et étincelles aux couleurs de la traînée choisie
+	function VFX.comete(balle: BasePart, couleurs: ColorSequence, special: boolean)
+		local flammes = emetteur(balle, {
+			Texture = FEU, Color = couleurs, Transparency = courbe({ 0, 0.45 }, { 0.5, 0.65 }, { 1, 1 }), Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(0, 1),
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-150, 150), LightEmission = 0.7, Rate = if special then 90 else 45, ZOffset = -1,
+		})
+		local poudre = emetteur(balle, {
+			Texture = ETINCELLE, Color = couleurs, Transparency = courbe({ 0, 0 }, { 1, 1 }), Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(1, 4),
+			SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, -5, 0), LightEmission = 1, Brightness = 2, Rate = if special then 60 else 24,
+		})
+		local halo = emetteur(balle, {
+			Texture = LUEUR, Color = couleurs, Transparency = NumberSequence.new(if special then 0.45 else 0.7), Lifetime = NumberRange.new(0.12), Speed = NumberRange.new(0),
+			LightEmission = 1, Rate = 16, LockedToPart = true, ZOffset = -2,
+		})
+		local comete = {}
+		function comete.regler(taille: number) -- la balle grossit en route : ses effets aussi
+			flammes.Size = courbe({ 0, taille * 1.1 }, { 1, taille * 0.2 })
+			poudre.Size = courbe({ 0, taille * 0.28 }, { 1, 0 })
+			halo.Size = NumberSequence.new(taille * (if special then 4 else 2.6))
+		end
+		function comete.arreter()
+			flammes.Enabled, poudre.Enabled, halo.Enabled = false, false, false
+		end
+		comete.regler(balle.Size.X)
+		flammes.Enabled, poudre.Enabled, halo.Enabled = true, true, true
+		return comete
+	end
+
+	-- un soleil de rayons derrière le personnage gagné
+	function VFX.rayons(centre: Vector3, couleur: Color3, nombre: number, long: number)
+		local milieu = point(CFrame.new(centre), 600)
+		local liste = {}
+		for i = 1, nombre do
+			local bout = point(CFrame.new(centre), 600)
+			local b = Instance.new("Beam")
+			b.Attachment0, b.Attachment1 = milieu, bout
+			b.Width0, b.Width1 = 0.1, long * 3.4 / nombre
+			b.FaceCamera, b.Segments = true, 4
+			b.Color = ColorSequence.new(couleur:Lerp(BLANC, 0.5), couleur)
+			b.LightEmission, b.LightInfluence, b.Brightness = 0.8, 0, 1.5
+			b.Transparency = courbe({ 0, 0.35 }, { 0.5, if i % 2 == 0 then 0.6 else 0.75 }, { 1, 1 })
+			b.Parent = bout
+			liste[i] = bout
+		end
+		local rayons = {}
+		-- vers = de la caméra vers le personnage ; ouvre va de 0 à 1
+		function rayons.placer(vers: Vector3, tour: number, ouvre: number)
+			local plan = CFrame.lookAt(centre, centre + vers)
+			for i, bout in liste do
+				local a = tour + i / nombre * math.pi * 2
+				bout.WorldPosition = (plan * CFrame.new(math.cos(a) * long * ouvre, math.sin(a) * long * ouvre, 0)).Position
+			end
+		end
+		function rayons.enlever()
+			milieu:Destroy()
+			for _, bout in liste do
+				bout:Destroy()
+			end
+		end
+		return rayons
+	end
+end
+
 local function impactSol(joueur, pos)
 	local p = Config.Puissance(joueur:GetAttribute("Force") or 0)
 	if joueur == moi and visee then
 		p = math.max(p, 0.5) -- toujours intense pendant la scène de tir
 	end
-	for i = 1, if p > 0.55 then 2 else 1 do
-		local onde = Instance.new("Part")
-		onde.Shape = Enum.PartType.Cylinder
-		onde.Anchored = true
-		onde.CanCollide = false
-		onde.CanQuery = false
-		onde.CanTouch = false
-		onde.CastShadow = false
-		onde.Material = Enum.Material.Neon
-		onde.Color = Color3.fromRGB(255, 240, 200):Lerp(Color3.fromRGB(255, 90, 30), p)
-		onde.Transparency = 0.35
-		onde.Size = Vector3.new(0.08, 1.2, 1.2)
-		onde.CFrame = CFrame.new(pos.X, pos.Y - 0.72 + i * 0.03, pos.Z) * CFrame.Angles(0, 0, math.pi / 2)
-		onde.Parent = workspace
-		local taille = (3 + 8 * p) * (if i == 1 then 1 else 1.5)
-		TweenService:Create(onde, TweenInfo.new(0.3 + 0.12 * i, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size = Vector3.new(0.08, taille, taille),
-			Transparency = 1,
-		}):Play()
-		Debris:AddItem(onde, 0.7)
+	local sol = pos - Vector3.new(0, 0.66, 0)
+	local couleur = Color3.fromRGB(255, 240, 200):Lerp(Color3.fromRGB(255, 90, 30), p)
+	VFX.onde(sol, Vector3.yAxis, 1.2, 3.5 + 8 * p, couleur, 0.4)
+	VFX.poussiere(sol, 0.7 + 1.1 * p, math.floor(3 + 5 * p))
+	if p > 0.35 then -- le sol crache des étincelles quand on devient fort
+		VFX.etincelles(sol, couleur, math.floor(12 * p), 4 + 4 * p, 70)
 	end
-	local support = creerBalle(0.2)
-	support.Transparency = 1
-	support.Position = pos - Vector3.new(0, 0.6, 0)
-	local e = Instance.new("ParticleEmitter")
-	e.Enabled = false
-	e.Color = ColorSequence.new(Color3.fromRGB(255, 235, 200))
-	e.Size = NumberSequence.new(0.3 + 0.5 * p, 0)
-	e.Transparency = NumberSequence.new(0.2, 1)
-	e.Lifetime = NumberRange.new(0.25, 0.5)
-	e.Speed = NumberRange.new(4 + 6 * p, 8 + 12 * p)
-	e.SpreadAngle = Vector2.new(75, 75)
-	e.Acceleration = Vector3.new(0, -25, 0)
-	e.Parent = support
-	e:Emit(math.floor(5 + 18 * p))
-	Debris:AddItem(support, 0.8)
 	if joueur == moi and p > 0.3 then
 		secousse = math.max(secousse, 0.35 * p)
 	end
@@ -839,7 +1055,7 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
-local function ajouterTrainee(balle, joueur)
+local function ajouterTrainee(balle, joueur, special)
 	local r = balle.Size.X / 2
 	local haut, bas = Instance.new("Attachment"), Instance.new("Attachment")
 	haut.Position = Vector3.new(r * 0.8, 0, 0)
@@ -855,24 +1071,13 @@ local function ajouterTrainee(balle, joueur)
 	trainee.Transparency = NumberSequence.new(0.2, 1)
 	trainee.WidthScale = NumberSequence.new(1, 0)
 	trainee.Parent = balle
-end
-
-local function confettis(pos, echelle)
-	local support = creerBalle(0.2)
-	support.Transparency = 1
-	support.Position = pos
-	local e = Instance.new("ParticleEmitter")
-	e.Enabled = false
-	e.Color = ColorSequence.new(Color3.fromRGB(255, 220, 60), Color3.fromRGB(255, 80, 160))
-	e.Size = NumberSequence.new(0.7 * echelle, 0)
-	e.Lifetime = NumberRange.new(0.6, 1.2)
-	e.Speed = NumberRange.new(12 * echelle, 26 * echelle)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Acceleration = Vector3.new(0, -30 * echelle, 0)
-	e.RotSpeed = NumberRange.new(-300, 300)
-	e.Parent = support
-	e:Emit(60)
-	Debris:AddItem(support, 2)
+	local coeur = trainee:Clone() -- un cœur blanc, plus fin et plus court
+	coeur.Color = ColorSequence.new(Color3.new(1, 1, 1))
+	coeur.WidthScale = NumberSequence.new(0.45, 0)
+	coeur.Lifetime = 0.22
+	coeur.LightEmission = 1
+	coeur.Parent = balle
+	return VFX.comete(balle, trainee.Color, special)
 end
 
 -- Appelle action(t) à chaque image, avec t de 0 à 1
@@ -925,27 +1130,8 @@ ecranBlanc.ZIndex = 9
 ecranBlanc.Parent = gui
 local function flash(couleur, opacite, duree)
 	ecranBlanc.BackgroundColor3 = couleur
-	ecranBlanc.BackgroundTransparency = 1 - opacite
+	ecranBlanc.BackgroundTransparency = 1 - math.min(opacite, 0.6) -- jamais tout blanc : c'est désagréable pour les yeux
 	TweenService:Create(ecranBlanc, TweenInfo.new(duree), { BackgroundTransparency = 1 }):Play()
-end
-
--- anneau lumineux qui s'élargit. axe = direction que traverse l'anneau
-local function anneau(pos, axe, tailleDebut, tailleFin, couleur, duree)
-	local p = Instance.new("Part")
-	p.Shape = Enum.PartType.Cylinder
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Material = Enum.Material.Neon
-	p.Color = couleur
-	p.Transparency = 0.45
-	p.Size = Vector3.new(0.15, tailleDebut, tailleDebut)
-	p.CFrame = CFrame.lookAt(pos, pos + axe, if math.abs(axe.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis) * CFrame.Angles(0, math.pi / 2, 0)
-	p.Parent = workspace
-	TweenService:Create(p, TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.15, tailleFin, tailleFin), Transparency = 1 }):Play()
-	Debris:AddItem(p, duree + 0.1)
 end
 
 local function trembler(cf)
@@ -1021,6 +1207,8 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 
 	-- 1. la balle se charge ; le chiffre monte, semble s'arrêter... et repart
 	local avant, prochainTic, prochaineOnde = 0, 0, 0.3
+	local arreterAspiration = VFX.aspirer(base, (4 + rang) * e, Color3.new(1, 1, 1), Color3.fromRGB(150, 205, 255)) -- blanc-bleu pour toutes : la rareté reste une surprise
+	local montee = Sons.Jouer("montee", Sons.Vitesse("montee", dureeCharge)) -- calée pour finir pile sur l'explosion
 	animer(dureeCharge, function(t)
 		local k = progression(info.rarete, t)
 		local elan = math.clamp((k - avant) * 60, 0, 1.5) -- fort quand ça file, nul pendant un faux arrêt
@@ -1041,7 +1229,7 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 		end
 		if enorme and t > prochaineOnde then
 			prochaineOnde += 0.16
-			anneau(base + Vector3.new(0, 0.15, 0), Vector3.yAxis, 14 * e, 1, Color3.new(1, 1, 1), 0.35) -- l'énergie est aspirée
+			VFX.onde(base + Vector3.new(0, 0.15, 0), Vector3.yAxis, 14 * e, 1, Color3.new(1, 1, 1), 0.35) -- l'énergie est aspirée
 		end
 		secousse = math.max(secousse, elan * 0.09 * rang)
 		montrerChance(chanceDepart * (chanceFin / chanceDepart) ^ k, 16 * elan)
@@ -1052,35 +1240,36 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 
 	-- 2. explosion
 	balle.Transparency = 1
+	arreterAspiration()
+	if montee and montee.Parent then
+		montee:Stop()
+	end
 	Sons.Jouer("explosion", 1, 0.5 + 0.12 * rang)
-	Sons.Jouer(if enorme then "legendaire" else "panier")
+	Sons.Jouer("gain_" .. info.rarete)
+	local coeur = base + Vector3.new(0, 2.2 * e, 0)
+	VFX.eclat(coeur, couleur, (4 + 1.2 * rang) * e)
+	VFX.etincelles(coeur, couleur, 20 + 14 * rang, (7 + 1.6 * rang) * e)
+	VFX.poussiere(base + Vector3.new(0, 0.2, 0), (1.6 + 0.5 * rang) * e, 10 + 3 * rang)
+	VFX.lumiere(coeur, couleur, 20 + 8 * rang, 3 + 1.5 * rang, 0.9)
+	if rang >= 4 then -- légendaire et secret : la foudre tombe tout autour
+		for i = 1, 3 * (rang - 2) do
+			task.delay(i * 0.09, function()
+				local a = i * 2.4
+				local pied = base + Vector3.new(math.cos(a), 0, math.sin(a)) * 6 * e
+				VFX.eclair(pied + Vector3.new(0, 22 * e, 0), pied, couleur, 0.5 * e)
+				VFX.etincelles(pied, couleur, 8, 7, 70)
+			end)
+		end
+	end
 	flash(couleur:Lerp(Color3.new(1, 1, 1), 0.6), if enorme then 0.9 else 0.6, if enorme then 0.8 else 0.4)
 	TweenService:Create(couleurs, TweenInfo.new(0.35), { Brightness = 0, Contrast = 0, Saturation = 0 }):Play()
 	secousse = 0.5 + 0.4 * rang
 	for i = 1, rang + 1 do
-		task.delay((i - 1) * 0.12, anneau, base + Vector3.new(0, 0.15, 0), Vector3.yAxis, 1, (9 + 6 * i) * e, couleur, 0.6)
+		task.delay((i - 1) * 0.12, VFX.onde, base + Vector3.new(0, 0.15, 0), Vector3.yAxis, 1, (9 + 6 * i) * e, couleur, 0.6)
 	end
 	for i = 1, math.min(rang, 4) do
-		task.delay((i - 1) * 0.25, confettis, base + Vector3.new(0, 2 * e, 0), e)
+		task.delay((i - 1) * 0.25, VFX.confettis, base + Vector3.new(0, 2 * e, 0), e)
 	end
-	local rayons = {}
-	for i = 1, if enorme then 9 else 1 do
-		local rayon = Instance.new("Part")
-		rayon.Shape = Enum.PartType.Cylinder
-		rayon.Anchored = true
-		rayon.CanCollide = false
-		rayon.CanQuery = false
-		rayon.CastShadow = false
-		rayon.Material = Enum.Material.Neon
-		rayon.Color = couleur
-		rayon.Transparency = if i == 1 then 0.5 else 0.7
-		local large = (if i == 1 then 3.4 else 1.3) * e * (if enorme then 1.5 else 1)
-		rayon.Size = Vector3.new(120 * e, large, large)
-		rayon.Parent = workspace
-		TweenService:Create(rayon, TweenInfo.new(2.4), { Size = Vector3.new(120 * e, 0.1, 0.1), Transparency = 1 }):Play()
-		rayons[i] = rayon
-	end
-
 	-- 3. le personnage jaillit en tournant, retombe et prend la pose, jusqu'à ce qu'on appuie sur « Continuer »
 	local modele = Bonshommes.Construire(info)
 	modele.Parent = workspace
@@ -1096,6 +1285,7 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 	texteNom.TextSize = 10
 	TweenService:Create(texteNom, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextSize = if enorme then 62 else 48 }):Play()
 	local ec = e * info.echelle ^ 0.95 -- la caméra recule pour les grands
+	local soleil = VFX.rayons(base + direction * 3 * ec + Vector3.new(0, 2 * ec, 0), couleur, 6 + 2 * rang, (4 + rang) * ec)
 	local atterri = false
 	local dureeSaut = if enorme then 0.95 else 0.6
 	local debut, continuer = os.clock(), false
@@ -1117,15 +1307,13 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 				atterri = true
 				secousse = 0.4 * rang * math.min(info.echelle, 2)
 				Sons.Jouer("explosion", 0.8, 0.6)
-				anneau(base + Vector3.new(0, 0.15, 0), Vector3.yAxis, 1, 9 * ec, Color3.new(1, 1, 1), 0.4)
+				VFX.onde(base + Vector3.new(0, 0.15, 0), Vector3.yAxis, 1, 9 * ec, Color3.new(1, 1, 1), 0.4)
+				VFX.poussiere(base + Vector3.new(0, 0.2, 0), 1.6 * ec, 12)
 				if enorme then
-					confettis(base + Vector3.new(0, 1, 0), e)
+					VFX.confettis(base + Vector3.new(0, 1, 0), e)
 				end
 			end
 			y = math.abs(math.sin((s - dureeSaut) * 5)) * 0.5 * e
-		end
-		for i, rayon in rayons do
-			rayon.CFrame = CFrame.new(base) * CFrame.Angles(0, s * 1.6 + i * math.pi / 4, 0) * CFrame.Angles(if i == 1 then 0 else 0.55, 0, 0) * CFrame.new(0, 60 * e, 0) * CFrame.Angles(0, 0, math.pi / 2)
 		end
 		modele:ScaleTo(math.max(taille, 0.15) * e * info.echelle)
 		if saut >= 1 then
@@ -1140,6 +1328,7 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 		local recul = (CFrame.Angles(0, tour, 0) * -direction) * 10.5 * ec
 		local vue = CFrame.lookAt(base + recul + Vector3.new(0, 2.2 * ec, 0), base + Vector3.new(0, 2 * ec, 0))
 		cam.CFrame = trembler(vueCharge:Lerp(vue, adoucir(s / 0.8)))
+		soleil.placer(vue.LookVector, s * 0.35, adoucir(s / 0.5) * (1 + 0.04 * math.sin(s * 3)))
 		cam.FieldOfView = 56
 		montrerChance(chanceFin, 14 * (1 - math.clamp(s * 3, 0, 1)))
 		boutonContinuer.Visible = s > dureeSaut + 0.5
@@ -1151,9 +1340,7 @@ local function apparition(balle, arrivee, direction, chanceDepart)
 	Sons.Jouer("clic")
 	ReplicatedStorage.Action:FireServer("continuer")
 	modele:Destroy()
-	for _, rayon in rayons do
-		rayon:Destroy()
-	end
+	soleil.enlever()
 	texteNom.Text, texteRarete.Text, texteNouveau.Text, texteBonus.Text = "", "", "", ""
 end
 
@@ -1172,17 +1359,7 @@ local function chargeSpeciale(joueur, d, racine)
 	aura.CanQuery = false
 	aura.CastShadow = false
 	aura.Parent = workspace
-	local vent = Instance.new("ParticleEmitter")
-	vent.Color = ColorSequence.new(or1, violet)
-	vent.Size = NumberSequence.new(0.5, 0)
-	vent.Lifetime = NumberRange.new(0.5, 0.9)
-	vent.Speed = NumberRange.new(14, 26)
-	vent.EmissionDirection = Enum.NormalId.Top
-	vent.SpreadAngle = Vector2.new(20, 20)
-	vent.LightEmission = 1
-	vent.Rate = 160
-	vent.Shape = Enum.ParticleEmitterShape.Cylinder
-	vent.Parent = aura
+	local arreterAspiration = VFX.aspirer(racine and racine.Position - Vector3.new(0, 2.7, 0) or Vector3.zero, 11, or1, violet)
 	if cestMoi then
 		cam.CameraType = Enum.CameraType.Scriptable
 		modeCinema(true)
@@ -1202,11 +1379,13 @@ local function chargeSpeciale(joueur, d, racine)
 		if t < 0.82 then
 			if t > prochaine then -- l'énergie est aspirée depuis le sol
 				prochaine = t + 0.07 - 0.03 * charge
-				anneau(base.Position - Vector3.new(0, 2.6, 0), Vector3.yAxis, 24, 2, if math.random() < 0.5 then or1 else violet, 0.4)
+				VFX.onde(base.Position - Vector3.new(0, 2.6, 0), Vector3.yAxis, 24, 2, if math.random() < 0.5 then or1 else violet, 0.4)
+				local a, pied = math.random() * math.pi * 2, base.Position - Vector3.new(0, 2.7, 0) -- des éclairs partent du corps vers le sol
+				VFX.eclair(base.Position, pied + Vector3.new(math.cos(a), 0, math.sin(a)) * (4 + 5 * charge), if math.random() < 0.5 then or1 else violet, 0.14 + 0.2 * charge)
 			end
 		elseif not silence then -- le grand silence juste avant
 			silence = true
-			vent.Enabled = false
+			arreterAspiration()
 			aura.Transparency = 1
 			if cestMoi then
 				montrerVitesse(0)
@@ -1234,6 +1413,7 @@ local function chargeSpeciale(joueur, d, racine)
 			cam.CFrame = trembler(cible)
 		end
 	end)
+	arreterAspiration()
 	aura:Destroy()
 	d.special = nil
 	if cestMoi then
@@ -1413,7 +1593,7 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 	local balle = creerBalle(1.6)
 	balle.Position = depart
 	habillerBalle(balle, joueur)
-	ajouterTrainee(balle, joueur)
+	local comete = ajouterTrainee(balle, joueur, special)
 	local tailleFin = Config.TailleBalle(distancePanier)
 	-- même très loin, la balle reste basse : on vole DANS les niveaux, pas au-dessus
 	local hauteurArc = 12 + 72 * (1 - math.exp(-distance / 350))
@@ -1433,9 +1613,12 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 	-- LE DÉPART : onde de choc, flash, secousse et recul de la caméra
 	local versLeHaut = (positionVol(0.05) - depart).Unit
 	local feu = Color3.fromRGB(255, 190, 80)
-	anneau(depart, versLeHaut, 1, 16, Color3.new(1, 1, 1), 0.45)
-	anneau(Vector3.new(depart.X, 1.2, depart.Z), Vector3.yAxis, 2, 26, feu, 0.55)
-	confettis(depart, 0.8)
+	VFX.onde(depart, versLeHaut, 1, 16, Color3.new(1, 1, 1), 0.45)
+	VFX.onde(Vector3.new(depart.X, 1.2, depart.Z), Vector3.yAxis, 2, 26, feu, 0.55)
+	VFX.eclat(depart, feu, if special then 9 else 5)
+	VFX.etincelles(depart, feu, if special then 60 else 28, 11)
+	VFX.poussiere(Vector3.new(depart.X, 0.6, depart.Z), if special then 4 else 2.6, 14)
+	VFX.lumiere(depart, feu, 28, if special then 8 else 4, 0.5)
 	if cestMoi then
 		flash(Color3.new(1, 1, 1), 0.55, 0.3)
 		secousse = if special then 3 else 1.6
@@ -1449,7 +1632,7 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 		balle.Material = Enum.Material.Neon
 		balle.Color = Color3.fromRGB(255, 215, 90)
 		for i = 1, 4 do
-			task.delay(i * 0.09, anneau, depart, versLeHaut, 2, 30 + i * 12, if i % 2 == 0 then Color3.fromRGB(170, 80, 255) else feu, 0.6)
+			task.delay(i * 0.09, VFX.onde, depart, versLeHaut, 2, 30 + i * 12, if i % 2 == 0 then Color3.fromRGB(170, 80, 255) else feu, 0.6)
 		end
 	end
 	local debutLune = Config.LimitesZone(#Config.Zones)
@@ -1463,7 +1646,8 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 		-- elle perce des anneaux d'air
 		if k >= prochainAnneau and k < 0.75 then
 			prochainAnneau += 0.11
-			anneau(pos, avance, balle.Size.X, balle.Size.X * 5 + distance * 0.02, Color3.new(1, 1, 1), 0.5)
+			comete.regler(balle.Size.X)
+			VFX.onde(pos, avance, balle.Size.X, balle.Size.X * 5 + distance * 0.02, Color3.new(1, 1, 1), 0.5)
 		end
 		if cestMoi then
 			-- d'abord la caméra reste au sol et regarde la balle filer, puis elle la rattrape
@@ -1484,12 +1668,15 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 				Paysage.Ambiance(zone, 0.7)
 				Sons.Zone(zone)
 				flash(Styles.Zones[zone].contour:Lerp(Color3.new(1, 1, 1), 0.5), 0.3, 0.4)
+				VFX.onde(pos, avance, balle.Size.X * 2, balle.Size.X * 12, Styles.Zones[zone].contour, 0.7)
+				VFX.etincelles(pos, Styles.Zones[zone].contour, 26, 8 + balle.Size.X * 2)
 			end
 			-- la chance grimpe avec la distance parcourue
 			montrerChance(Config.ChanceDistance(math.min(-pos.Z, distancePanier)) * (if special then 1 + (Config.BonusSpecial - 1) * k else 1), 14 * vitesse, zoneActuelle)
 			lumiere.ClockTime = heure + (23.9 - heure) * adoucir((-pos.Z - debutLune * 0.8) / (debutLune * 0.4))
 		end
 	end)
+	comete.arreter()
 	d.debutGeste = nil
 	if cestMoi then
 		montrerVitesse(0)
@@ -1519,7 +1706,8 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 		end)
 	end
 	local function choc(pos, couleur, force)
-		anneau(pos, Vector3.yAxis, 1, 9 * force, couleur, 0.35)
+		VFX.onde(pos, Vector3.yAxis, 1, 9 * force, couleur, 0.35)
+		VFX.etincelles(pos, couleur, math.floor(16 * force), 8)
 		if cestMoi then
 			Sons.Jouer(if couleur == Color3.new(1, 1, 1) then "planche" else "arceau", 0.9 + math.random() * 0.2)
 			secousse = 0.7 * force
@@ -1535,7 +1723,7 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 		choc(derriere, orange, 0.7)
 		bond(derriere, dessus, 2.2, 0.4)
 	elseif entree == "planche" then
-		anneau(arrivee + vers * rayon, vers, 1, 9, Color3.new(1, 1, 1), 0.4)
+		VFX.onde(arrivee + vers * rayon, vers, 1, 9, Color3.new(1, 1, 1), 0.4)
 		choc(arrivee, Color3.new(1, 1, 1), 1)
 		bond(arrivee, dessus, 0.9, 0.4)
 	elseif entree == "tours" then
@@ -1556,7 +1744,11 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 	end
 
 	if reussi then
-		confettis(centre, 1)
+		VFX.confettis(centre, 1)
+		VFX.eclat(centre, orange, 5)
+		VFX.onde(centre, Vector3.yAxis, 2, 13, orange, 0.5)
+		VFX.etincelles(centre, Color3.fromRGB(255, 220, 90), 30, 10)
+		VFX.lumiere(centre, orange, 26, 4, 0.6)
 		if cestMoi then
 			Sons.Jouer("filet")
 			reagir(centre, true)
