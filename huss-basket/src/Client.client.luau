@@ -659,6 +659,12 @@ RunService:BindToRenderStep("UsBasket", Enum.RenderPriority.Camera.Value + 1, fu
 			if entraine and not d.touche and not d.debutGeste and d.transition <= 0 and etatDribble(d) >= 0.5 then
 				d.touche = true
 				impactSol(joueur, pos)
+				-- le rebond vient de la balle : celui des voisins s'entend de loin, moins fort
+				local volume = if joueur == moi then 0.8 else 0.6
+				Sons.Jouer("rebond", 0.94 + math.random() * 0.12, volume, d.balle)
+				if math.random() < 0.14 then -- de temps en temps, une semelle qui crisse
+					Sons.Jouer("crissement", 0.9 + math.random() * 0.25, volume, d.balle)
+				end
 			end
 			d.balle.CFrame = CFrame.new(pos) * racine.CFrame.Rotation * CFrame.Angles(-d.rotation, 0, 0)
 		end
@@ -1303,6 +1309,7 @@ local function bulle(modele, contenu, couleur, hauteur)
 	Debris:AddItem(g, 1.8)
 end
 local function reagir(centre: Vector3, reussi: boolean)
+	Sons.Jouer(if reussi then "foule_joie" else "foule_rate", 0.97 + math.random() * 0.06)
 	-- toujours quelques personnes près du panier
 	local h = Random.new()
 	local venus = {}
@@ -1397,6 +1404,7 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 	if cestMoi then
 		Sons.Jouer("lancer")
 		Sons.Jouer("fusee", if special then 0.8 else 1)
+		Sons.Zone(Config.Zones[1].nom)
 	end
 	local trajet = arrivee - depart
 	local distance = trajet.Magnitude
@@ -1473,6 +1481,7 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 			if zone ~= zoneActuelle then
 				zoneActuelle = zone
 				Paysage.Ambiance(zone, 0.7)
+				Sons.Zone(zone)
 				flash(Styles.Zones[zone].contour:Lerp(Color3.new(1, 1, 1), 0.5), 0.3, 0.4)
 			end
 			-- la chance grimpe avec la distance parcourue
@@ -1579,6 +1588,9 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 				afficher("SI PRÈS !", Color3.fromRGB(255, 190, 80))
 				cacherChance()
 			end
+			if cestMoi then
+				Sons.Jouer("rebond", 1, 1.4)
+			end
 			bond(sol, sol + Vector3.new(cote * 6, 0, 3), 3, 0.4)
 		else
 			if cestMoi then
@@ -1586,8 +1598,13 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 				cacherChance()
 			end
 			choc(arrivee, Color3.new(1, 1, 1), 1)
+			local rebonds = 0
 			animer(0.9, function(t) -- trois rebonds de plus en plus petits
 				local n = math.min(math.floor(t * 3), 2)
+				if cestMoi and n > rebonds then
+					rebonds = n
+					Sons.Jouer("rebond", 1, 1.4 / n)
+				end
 				local u = t * 3 - n
 				local pos = arrivee + direction * (12 * t) + Vector3.new(0, 4 * u * (1 - u) * 6 / (n * 1.8 + 1), 0)
 				balle.CFrame = CFrame.new(pos) * CFrame.Angles(-t * 14, 0, 0)
@@ -1607,6 +1624,7 @@ volBalle.OnClientEvent:Connect(function(joueur, depart, arrivee, entree, duree, 
 	d.enVol = false
 	if cestMoi then
 		lumiere.ClockTime = heure
+		Sons.Zone(nil)
 		if zoneActuelle ~= Config.Zones[1].nom then
 			Paysage.Ambiance(Config.Zones[1].nom, 0.3)
 		end
@@ -1755,6 +1773,9 @@ Players.PlayerRemoving:Connect(viderBanc)
 local function enScene(): boolean
 	return monTir
 end
+RunService.Heartbeat:Connect(function()
+	Sons.Musique(if monTir then 0.2 else 1) -- presque rien pendant un tir : place au suspense
+end)
 local ui = Menus.Creer(gui, enScene, function()
 	return visee ~= nil
 end)

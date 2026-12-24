@@ -1,6 +1,6 @@
 # Huss Basket (Roblox)
 
-Code du jeu, version 11 (extrait de `Huss_Basket_v7.rbxlx`, puis corrigé). Les 40 personnages 3D restent dans
+Code du jeu, version 12 (extrait de `Huss_Basket_v7.rbxlx`, puis corrigé). Les 40 personnages 3D restent dans
 le fichier Roblox : ils ne sont pas ici.
 
 Dans Studio, tous les scripts sont dans `Workspace > UsBasketDev`. Le nom du fichier avant
@@ -25,4 +25,11 @@ Roblox avec `python3 outils/construire.py ancien.rbxlx nouveau.rbxlx`.
 | `Galerie` | Allée des 40 personnages |
 | `Animations` | Styles de mouvement et profil de chacun des 40 personnages |
 | `Clips` | Mouvements du joueur |
-| `Sons` | Effets sonores et voix « HUSS » |
+| `Sons` | Effets, décor sonore par zone, musique et voix « HUSS » |
+
+## Sons
+
+`sons/huss_effets.ogg` (26 effets dans un seul fichier) et `sons/huss_musique.ogg` (boucle de 57,6 s) sont fabriqués
+par `python3 outils/sons.py` (demande `numpy` et `ffmpeg`). Le script écrit aussi la table des positions dans `src/Sons.luau` :
+après une modification, il faut donc réimporter le fichier d'effets dans Roblox **et** recréer le `.rbxlx`.
+Les numéros Roblox des deux fichiers se collent en haut de `src/Sons.luau`. À 0, le jeu garde les bruits de base.

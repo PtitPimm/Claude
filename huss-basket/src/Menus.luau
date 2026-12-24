@@ -38,6 +38,9 @@ function UI.panneau(titre, icone, largeur, hauteur)
 	return p
 end
 function UI.ouvrir(panneau, ouvert)
+	if ouvert then
+		Sons.Jouer("ouvrir")
+	end
 	for _, p in panneaux do
 		p.montrer(p == panneau and ouvert)
 	end
@@ -208,6 +211,20 @@ function UI.Creer(gui, enScene, enVisee)
 	local gainArgent = UI.texte(infos, "", UDim2.new(1, -124, 0, 50), UDim2.fromOffset(110, 36), 16, Kit.Doux, DROITE)
 	local niveau = UI.texte(infos, "", UDim2.fromOffset(14, 92), UDim2.new(1, -28, 0, 22), 16, nil, GAUCHE)
 	local record = UI.texte(infos, "", UDim2.fromOffset(14, 92), UDim2.new(1, -28, 0, 22), 14, Kit.Doux, DROITE)
+	-- le bouton du son, à droite de la fiche : musique, effets seuls, silence
+	local boutonSon = Kit.bouton(infos, "", UDim2.new(1, 12, 1, -48), UDim2.fromOffset(48, 48), "nuit", 20)
+	local iconeSon
+	local function majSon()
+		if iconeSon then
+			iconeSon:Destroy()
+		end
+		iconeSon = Kit.icone(boutonSon.Face, ({ "musique", "son", "muet" })[Sons.Mode], UDim2.new(0.5, -13, 0.5, -13), 26)
+	end
+	boutonSon.Activated:Connect(function()
+		Sons.ChangerMode()
+		majSon()
+	end)
+	majSon()
 	local barreNiveau = Kit.barre(infos, UDim2.fromOffset(14, 118), UDim2.new(1, -28, 0, 10))
 	local function actif(id): boolean
 		return (moi:GetAttribute("Bonus_" .. id) or 0) > workspace:GetServerTimeNow()
@@ -313,7 +330,7 @@ function UI.Creer(gui, enScene, enVisee)
 			end)
 		else
 			venteAConfirmer = false
-			Sons.Jouer("piece")
+			Sons.Jouer("achat")
 			actionServeur:FireServer("vendre")
 		end
 	end)
@@ -338,7 +355,7 @@ function UI.Creer(gui, enScene, enVisee)
 		boutonsPrix[b] = prix
 		b.Activated:Connect(function()
 			if (moi:GetAttribute("Argent") or 0) >= prix then
-				Sons.Jouer("piece")
+				Sons.Jouer("achat")
 			end
 			action()
 		end)
@@ -559,7 +576,7 @@ function UI.Creer(gui, enScene, enVisee)
 	local annonce = ReplicatedStorage:WaitForChild("Annonce") :: RemoteEvent
 	annonce.OnClientEvent:Connect(function(type_, a, b)
 		if type_ == "quete" then
-			Sons.Jouer("piece")
+			Sons.Jouer("quete")
 			UI.toast(`Quête réussie : {a}  •  +{formater(b)} $`, UI.VERT)
 		elseif type_ == "tireur" then
 			local info = Bonshommes.Trouver(a)

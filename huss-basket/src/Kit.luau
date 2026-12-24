@@ -213,6 +213,28 @@ function Icones.ok(f, texte)
 	texte("✓", 0.5, 0.5, 0.66, BLANC)
 end
 
+-- les trois états du son : musique, effets seuls, silence
+function Icones.musique(f)
+	f(0.3, 0.76, 0.32, 0.24, ORANGE, 1, -18)
+	f(0.76, 0.68, 0.32, 0.24, ORANGE, 1, -18)
+	f(0.42, 0.47, 0.08, 0.58, ORANGE)
+	f(0.88, 0.39, 0.08, 0.58, ORANGE)
+	f(0.65, 0.17, 0.54, 0.16, ORANGE, 0.1, -10)
+end
+function Icones.son(f)
+	f(0.2, 0.5, 0.26, 0.34, METAL, 0.2)
+	f(0.36, 0.5, 0.2, 0.56, METAL, 0.2)
+	f(0.46, 0.5, 0.14, 0.78, METAL, 0.3)
+	f(0.68, 0.5, 0.09, 0.34, ORANGE, 1)
+	f(0.86, 0.5, 0.09, 0.6, ORANGE, 1)
+end
+function Icones.muet(f)
+	f(0.28, 0.5, 0.26, 0.34, METAL, 0.2)
+	f(0.44, 0.5, 0.2, 0.56, METAL, 0.2)
+	f(0.54, 0.5, 0.14, 0.78, METAL, 0.3)
+	f(0.5, 0.5, 0.12, 1.05, ROUGE, 1, 45)
+end
+
 -- Pose une icône carrée. cote = pixels
 function Kit.icone(parent, nom: string, position: UDim2, cote: number)
 	local zone = creer("Frame", { Name = "Icone", Position = position, Size = UDim2.fromOffset(cote, cote), BackgroundTransparency = 1, ZIndex = 4 }, parent)
