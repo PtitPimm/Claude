@@ -92,6 +92,27 @@ def voisins(I, P, A, R=10):
                 if s > .6: break
             if s > 0: J[i, j, 0], J[i, j, 1], J[i, j, 2] = a / s, b / s, c / s
     return J
+@njit(cache=True, fastmath=True, parallel=True)
+def lisser(I, J, A):
+    """Entre deux pièces : chaque pixel mélange ses quatre sous-pixels, chacun avec la couleur de sa pièce (l'équivalent du MSAA d'un jeu)."""
+    H, W = A.shape; S = I.copy()
+    for i in prange(H):
+        for j in range(W):
+            m = J[0, i, j]
+            if J[1, i, j] == m and J[2, i, j] == m and J[3, i, j] == m: continue
+            r = g = b = 0.; n = 0
+            for k in range(4):
+                a = J[k, i, j]
+                if a < 0: continue
+                c0 = c1 = c2 = p = 0.
+                if a == A[i, j]: c0, c1, c2, p = I[i, j, 0], I[i, j, 1], I[i, j, 2], 1.
+                else:
+                    for x in range(max(0, i - 1), min(H, i + 2)):
+                        for y in range(max(0, j - 1), min(W, j + 2)):
+                            if A[x, y] == a: c0 += I[x, y, 0]; c1 += I[x, y, 1]; c2 += I[x, y, 2]; p += 1.
+                if p > 0: r += c0 / p; g += c1 / p; b += c2 / p; n += 1
+            if n > 0: S[i, j, 0], S[i, j, 1], S[i, j, 2] = r / n, g / n, b / n
+    return S
 
 def vue(o, avant, ech, w, h):
     f = np.asarray(avant, float) / np.linalg.norm(avant); d = np.cross(f, [0, 0, 1] if abs(f[2]) < .99 else [0, 1, 0]); d /= np.linalg.norm(d); return np.r_[o, d, np.cross(d, f), f, ech, w / 2, h / 2]
@@ -115,7 +136,7 @@ class Acteurs:
         inv = np.zeros_like(E); inv[vu] = np.linalg.inv(E[vu])
         for k, w in U:
             c, ZK, IK, CK = s.lire(k); K = np.zeros_like(E); K[:, 3, 3] = 1; K[:, :3] = s.M[k]; R = (K @ inv)[:, :3]; relire(Z, I, C, R, CK, IK, ZK, mu, mv, ok); r = cv2.remap(c, mu, mv, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); q = w * (cv2.blur(ok, (3, 3)) * ok + 1e-4); som += np.clip(r, 0, 4) * q[..., None]; pds += q
-        som /= pds[..., None] + 1e-9; som = voisins(som, pds, I); return som, al, Z.astype(np.float32), I
+        som /= pds[..., None] + 1e-9; som = lisser(voisins(som, pds, I), J, I); return som, al, Z.astype(np.float32), I
 
 # ------------------------------------------------------------------ lumière du jeu
 @njit(cache=True, fastmath=True, parallel=True)
