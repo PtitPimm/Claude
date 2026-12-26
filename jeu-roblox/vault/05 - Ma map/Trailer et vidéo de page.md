@@ -11,7 +11,7 @@ date: 2026-12-26
 
 ## Le trailer fourni
 
-`jeu-roblox/trailer/Trailer-Iles-du-Phare.mp4` : une demi-minute, 1920 × 1080, 24 images par seconde.
+`jeu-roblox/trailer/Trailer-Iles-du-Phare.mp4` : 34 secondes, 1920 × 1080, **60 images par seconde**.
 
 - Il montre la **vraie map** : mêmes objets, même relief, mêmes textures.
 - Les images sont calculées dans **Blender**, pas dans Roblox. C'est écrit à la fin de la vidéo.
@@ -19,6 +19,13 @@ date: 2026-12-26
 
 > [!warning] Ne l'envoie pas comme vidéo de page Roblox
 > Il risque fort d'être refusé 🧭 : Roblox demande une vidéo **authentique**, dont les images correspondent au rendu du jeu, avec très peu de texte. Un refus compte dans le quota de **3 envois par mois**. 🟢 [Thumbnails](https://create.roblox.com/docs/production/publishing/thumbnails#videos)
+
+## Le court vertical pour TikTok et YouTube Shorts
+
+`jeu-roblox/viral/In-This-Town.mp4` : 27 secondes, 1080 × 1920, 60 images par seconde. Une histoire au format « In this town… », en anglais, dans le décor de la map.
+
+- Le titre, la description, les mots-clés, le commentaire à épingler et les conseils sont dans `jeu-roblox/viral/Posting-kit.md`.
+- Même limite que le trailer : ce sont des images de Blender. Ne l'envoie pas comme vidéo de page Roblox.
 
 ## Ce que Roblox accepte sur la page du jeu
 
