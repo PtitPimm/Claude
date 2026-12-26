@@ -11,7 +11,7 @@ TEX = Path(__file__).resolve().parent.parent / 'textures'
 TEINTES = dict(Tuiles_Rouge=('Tuiles', (226, 104, 84)), Tuiles_Bleu=('Tuiles', (92, 142, 204)), Tuiles_Vert=('Tuiles', (104, 170, 132)), Tuiles_Ocre=('Tuiles', (232, 168, 96)),
                Crepi_Rouge=('Crepi', (232, 96, 82)), Crepi_Creme=('Crepi', (255, 232, 196)), Pierre_Claire=('Roche', (255, 236, 204)), Feuillage=('Feuillage', (158, 222, 96)), Palmes=('Palmes', (160, 220, 96)))
 ALPHA = dict(Feuillage='MASK', Palmes='MASK', Eau='BLEND', Ecume='BLEND', Brume='BLEND')
-TAILLES = dict(Peinture=(512, 256, 256), Chute=(512, 512, 256), Eau=(512, 32, 32), Ecume=(256, 32, 32), Brume=(256, 32, 32))           # couleur, normales, rugosité ; sinon : 1024, 1024, 512
+TAILLES = dict(Plantes=(256, 32, 32), Herbe=(512, 512, 128), SolForet=(512, 512, 128), Sable=(512, 512, 128), Sentier=(512, 512, 128), Ecorce=(512, 512, 128), Feuillage=(512, 256, 128), Palmes=(512, 256, 128), Roche=(1024, 1024, 256), Peinture=(512, 256, 256), Chute=(512, 512, 256), Eau=(512, 32, 32), Ecume=(256, 32, 32), Brume=(256, 32, 32))           # couleur, normales, rugosité ; sinon : 1024, 1024, 512
 base = lambda mat: TEINTES.get(mat, (mat,))[0]
 
 def pieces(nom):
@@ -20,10 +20,10 @@ def pieces(nom):
     for mat, faces in kit.construire(nom).f.items():
         T = []
         for p, uv, n, l in faces:
-            d = np.c_[p, n, uv, l]; T.append(d[[0, 1, 2]])
+            d = np.c_[p, n, uv, np.broadcast_to(np.reshape(l, (len(p), -1)), (len(p), 3))]; T.append(d[[0, 1, 2]])
             if len(p) == 4: T.append(d[[0, 2, 3]])
         T = np.array(T); a = np.linalg.norm(np.cross(T[:, 1, :3] - T[:, 0, :3], T[:, 2, :3] - T[:, 0, :3]), axis=1); T = T[a > 1e-5]      # triangles écrasés retirés
-        T[..., 3:6] = nrm(T[..., 3:6]); q, i = np.unique(np.round(T.reshape(-1, 9), 4), axis=0, return_inverse=True); out[mat] = (q[:, :3], q[:, 3:6], q[:, 6:8], q[:, 8], i.reshape(-1, 3))
+        T[..., 3:6] = nrm(T[..., 3:6]); q, i = np.unique(np.round(T.reshape(-1, 11), 4), axis=0, return_inverse=True); out[mat] = (q[:, :3], q[:, 3:6], q[:, 6:8], q[:, 8:], i.reshape(-1, 3))
     return out
 
 def disposition(P):
@@ -57,7 +57,7 @@ def ecrire(chemin):
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(4) as ex: P = dict(zip(kit.KIT, ex.map(pieces, kit.KIT)))
     for n, d in temoins().items():
-        for m, (V, N, uv, _, F) in d.items(): i = np.arange(F.size).reshape(-1, 3); P[n] = {m: (V[F].reshape(-1, 3), N[F].reshape(-1, 3), uv, np.ones(F.size), i)}
+        for m, (V, N, uv, _, F) in d.items(): i = np.arange(F.size).reshape(-1, 3); P[n] = {m: (V[F].reshape(-1, 3), N[F].reshape(-1, 3), uv, np.ones((F.size, 3)), i)}
     ordre = [n for n in P if n.startswith('Echantillon')] + [n for n in P if not n.startswith('Echantillon')]; P = {n: P[n] for n in ordre}; pos = disposition(P)
     g = dict(asset=dict(version='2.0', generator='Iles du Phare'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name='KitIlesDuPhare', children=[])], meshes=[], materials=[], textures=[], images=[], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)], accessors=[], bufferViews=[], buffers=[])
     B = bytearray(); vues = {}; mats = {}
@@ -80,7 +80,7 @@ def ecrire(chemin):
         fiche[n] = dict(pos=np.round(pos[n], 3).tolist(), pieces={}, collision=kit.KIT[n]['collision'] if n in kit.KIT else 'Non')
         for m, (V, N, uv, l, F) in d.items():
             at = dict(POSITION=acc(V.astype('<f4'), 'VEC3', 5126, 34962, bornes=True), NORMAL=acc(N.astype('<f4'), 'VEC3', 5126, 34962), TEXCOORD_0=acc((uv * [1, -1] + [0, 1]).astype('<f4'), 'VEC2', 5126, 34962))
-            if m == 'Feuillage': c = np.round(l * 255).astype(np.uint8); at['COLOR_0'] = acc(np.c_[c, c, c, np.full_like(c, 255)], 'VEC4', 5121, 34962, True)
+            if m in ('Feuillage', 'Roche'): c = np.round(l * 255).astype(np.uint8); at['COLOR_0'] = acc(np.c_[c, np.full(len(c), 255, np.uint8)], 'VEC4', 5121, 34962, True)      # ombre des creux et mousse
             idx = acc(F.reshape(-1).astype('<u2' if len(V) < 65535 else '<u4'), 'SCALAR', 5123 if len(V) < 65535 else 5125, 34963)
             nom = f'{n}__{m}'; g['meshes'].append(dict(name=nom, primitives=[dict(attributes=at, indices=idx, material=materiau(m))])); g['nodes'].append(dict(name=nom, mesh=len(g['meshes']) - 1, translation=np.round(pos[n], 3).tolist())); g['nodes'][0]['children'].append(len(g['nodes']) - 1)
             lo, hi = V.min(0), V.max(0); fiche[n]['pieces'][m] = dict(c=np.round((lo + hi) / 2, 3).tolist(), t=np.round(hi - lo, 3).tolist(), tri=len(F))

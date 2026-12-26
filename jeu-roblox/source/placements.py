@@ -3,8 +3,8 @@
 import numpy as np, json, sys
 from plan import *
 
-VERTS = [(158, 222, 96), (142, 212, 92), (178, 230, 104), (150, 216, 112)]; SOMBRES = [(104, 178, 112), (92, 166, 108), (116, 188, 108)]
-CERISIER = [(255, 176, 206), (255, 194, 218), (250, 160, 196)]; AUTOMNE = [(255, 196, 84), (250, 164, 76), (236, 206, 92)]; GIVRE = [(206, 236, 248), (226, 244, 252)]
+VERTS = [(222, 240, 130), (204, 232, 128), (244, 246, 138), (212, 236, 150)]; SOMBRES = [(182, 226, 158), (168, 214, 154), (202, 236, 152)]
+CERISIER = [(255, 176, 206), (255, 194, 218), (250, 160, 196)]; AUTOMNE = [(236, 178, 78), (226, 142, 66), (214, 186, 84)]; GIVRE = [(206, 236, 248), (226, 244, 252)]
 vers = lambda dx, dz: float(np.degrees(np.arctan2(-dx, -dz)))          # lacet pour que la façade (-Z) regarde (dx, dz)
 
 class Lieu:
@@ -30,7 +30,7 @@ def lieux(s):
     P = s.pose; rad = np.radians
     # --- repères
     P('Phare', 0, -190, 41.4, 180, pris=20, zone='Phare'); x, z = REPERES['Moulin']; P('Moulin', x, z, 15, -90, pris=21, zone='Moulin'); P('Moulin_Ailes', x + 12.2, z, 41, -90, tourne=1)
-    x, z = REPERES['ArbreGeant']; P('Arbre_Geant', x, z, dy=-.6, yaw=vers(1, .35), pris=18, teinte=(132, 206, 96)); x, z = REPERES['Arche']; P('Arche_Ruine', x, z, 17.6, vers(8, -26), pris=16); x, z = REPERES['Voilier']; P('Voilier', x, z, -2.3, 0, pris=26)
+    x, z = REPERES['ArbreGeant']; P('Arbre_Geant', x, z, dy=-.6, yaw=vers(1, .35), pris=18, teinte=(214, 242, 134)); x, z = REPERES['Arche']; P('Arche_Ruine', x, z, 17.6, vers(8, -26), pris=16); x, z = REPERES['Voilier']; P('Voilier', x, z, -2.3, 0, pris=26)
     P('Portail', 1.5, 141, dy=-.3, yaw=0, pris=18)
     # --- place centrale
     P('Fontaine', 0, 0, 10, pris=12)
@@ -125,13 +125,63 @@ def semis(s):
             if s.pente[s.i(u, v)] < 1.1 and all(e is d or np.hypot(e['p'][0] - u, e['p'][2] - v) > 13 for e in au_volcan): d['p'] = [round(float(u), 2), round(float(s.sol(u, v) + d['s']), 2), round(float(v), 2)]; break
     return C
 
+ROCS = dict(Paroi_A=(20, 16.5, 11, 2.7), Paroi_B=(13, 22, 9, 2.7), Paroi_C=(16.5, 9.2, 10, 2.9), Falaise=(28, 26, 15, 5.6), Affleurement=(12.6, 4.6, 8, 1.8), Rocher_A=(7.2, 5.3, 7, .9))      # largeur, hauteur, profondeur, part enterrée
+INTERDITS = ((-6.5, 10.5, -140, -98), (177, 199, -86, -61), (147, 167, 119, 143))                   # les deux chutes et le pont cassé : (x0, x1, z0, z1)
+def pentes(s):
+    """Habille les pentes raides de vraies roches : on tire un point de roche nue, on y pose un modèle à la taille de la pente, face au vide,
+    et on recommence jusqu'à ce que tout soit couvert. Six modèles suffisent : tournés, étirés, chevauchés, ils ne se répètent pas à l'œil."""
+    r = np.random.default_rng(77); hg = nd.gaussian_filter(s.h, 2.5); gz, gx = np.gradient(hg, PAS); reste = (s.m == ROCHE) & (s.z['ilot'] == 0) & (s.h > -1.5) & (np.abs(X) < 285) & (np.abs(Z) < 300); Q = np.argwhere(reste); n = 0
+    gene = [(d['p'][0], d['p'][2], 4. if d['o'].startswith(('Arbre', 'Sapin', 'Palmier')) else 3.) for d in s.L if d['o'].startswith(('Arbre', 'Sapin', 'Palmier', 'Colonne', 'Lanterne', 'Banc', 'Coffre', 'Phare', 'Arche', 'Mur'))]
+    for i, j in Q[r.permutation(len(Q))]:
+        if not reste[i, j]: continue
+        g = np.array([gx[i, j], gz[i, j]]); g = g / max(np.hypot(*g), 1e-6); x, z = X[i, j], Z[i, j]                          # g : vers le haut de la pente
+        T = np.arange(-16, 17, 2.); P_ = np.array([s.sol(x + g[0] * t, z + g[1] * t) for t in T]); raide = np.clip(np.diff(P_) / 2 - .7, 0, 3) * (np.abs(T[:-1] + 1) < 13); t0 = float(np.clip((raide * (T[:-1] + 1)).sum() / max(raide.sum(), 1e-6), -8, 8)); x, z = x + g[0] * t0, z + g[1] * t0
+        P_ = np.array([s.sol(x + g[0] * t, z + g[1] * t) for t in T]); haut, bas = P_[8:14].max(), max(P_[3:9].min(), -3.5); H = haut - bas; hors = True
+        essais = (['Falaise', 'Paroi_B'] if H > 17 else ['Paroi_A', 'Paroi_B'] if H > 10.5 else ['Paroi_C', 'Paroi_A'] if H > 5.5 else ['Affleurement', 'Paroi_C']); r.shuffle(essais); essais += ['Paroi_B', 'Paroi_B', 'Rocher_A'] if H > 9 else ['Affleurement', 'Rocher_A']
+        for k, nom in enumerate(essais):
+            la, ho, pr, en = ROCS[nom]; ey = float(np.clip((H + 2.6) / ho, .6, 1.8)); eh = float(np.clip(ey, .7, 1.25)) * (r.uniform(.9, 1.08) if k < 3 else .7); a = vers(-g[0], -g[1]) + r.normal(0, 8); t = np.radians(a); u, v = np.array([np.cos(t), -np.sin(t)]), np.array([np.sin(t), np.cos(t)])
+            c0 = np.array([x, z]) + g * pr * eh * .06; coins = [c0 + u * la * eh * q * .25 + v * pr * eh * w * .46 for q in (-2, -1, 0, 1, 2) for w in (-1, 0, 1)]
+            if any(x0 < c[0] < x1 and z0 < c[1] < z1 for c in coins for x0, x1, z0, z1 in INTERDITS) or min(s.z['chemin'][s.i(*c)] for c in coins) < 1. or any(np.hypot(c0[0] - a_, c0[1] - b_) < c_ + la * eh * .32 for a_, b_, c_ in gene) or not s.libre(*c0, pr * eh * .3): continue
+            y = min(haut + r.uniform(.2, 1.6) - (ho - en) * ey, bas + en * ey - .8); w = slice(max(0, i - 24), i + 25), slice(max(0, j - 24), j + 25); dx, dz = X[w] - c0[0], Z[w] - c0[1]
+            neuf = (((dx * u[0] + dz * u[1]) / (la * eh * .46))**4 + ((dx * v[0] + dz * v[1]) / (pr * eh * .46))**4 < 1) & (s.h[w] < y + (ho - en) * ey * .9)
+            if not (neuf & reste[w]).sum() * PAS**2 > (24 if k < 3 else 10): continue
+            s.pose(nom, *c0, y, a, (eh * r.uniform(.96, 1.06), ey, eh * r.uniform(.96, 1.1))); reste[w] &= ~neuf; n += 1; hors = False; break
+        if hors: reste[max(0, i - 1):i + 2, max(0, j - 1):j + 2] = False
+    return n
+
+def tapis(s):
+    """Les petites plantes : massifs d'une même espèce (la nature pousse en taches), affleurements dans les prés, et variété parmi les hautes herbes."""
+    r = np.random.default_rng(78); C = dict(massifs=0, affleurements=0); s.L = [d for d in s.L if not (d['o'].startswith('Arbre_') and np.hypot(d['p'][0] + 189, d['p'][2] - 11) < 6)]      # la vue sur le moulin reste libre
+    for d in s.L:                                                    # une partie des hautes herbes laisse la place à d'autres espèces
+        if d['o'] != 'Herbe_Haute': continue
+        q = s.i(d['p'][0], d['p'][2]); d.pop('t', None); noms = ('Herbe_Haute', 'Fougere', 'Grandes_Feuilles', 'Trefles') if s.m[q] == FORET else ('Herbe_Haute', 'Herbe_Haute', 'Marguerites', 'Trefles', 'Grandes_Feuilles', 'Coquelicots', 'Lavande'); d['o'] = noms[r.integers(len(noms))]
+    for d in s.L:
+        if d['o'] == 'Fougere': d.pop('t', None)
+    def ok(x, z, marge=1.6, sols=(HERBE, FORET)): q = s.i(x, z); return s.m[q] in sols and s.z['chemin'][q] > marge and s.pente[q] < .85 and s.eau[q] < s.h[q] and s.libre(x, z, .6)
+    for nom, x, z, R, nb in (('Lavande', -196, 26, 13, 16), ('Lavande', -196, -24, 12, 14), ('Coquelicots', -26, 128, 13, 15), ('Coquelicots', 34, 78, 14, 15), ('Marguerites', 20, 118, 13, 15), ('Marguerites', -60, 62, 14, 14), ('Fleurs_Bleues', 88, 62, 13, 13), ('Fleurs_Roses', 40, -56, 11, 11),
+                             ('Coquelicots', 118, 112, 12, 12), ('Lavande', 26, 58, 9, 9), ('Fougere', -30, -112, 10, 10), ('Fougere', 34, -112, 10, 10), ('Fougere', -150, -108, 15, 16), ('Grandes_Feuilles', -34, -84, 10, 9), ('Grandes_Feuilles', 44, -98, 9, 8), ('Marguerites', 150, -104, 10, 10), ('Trefles', -40, 40, 12, 12), ('Trefles', 84, -40, 11, 10)):
+        P = []
+        for _ in range(nb * 30):
+            if len(P) >= nb: break
+            a, q = r.uniform(0, 6.283), R * np.sqrt(r.random()); u, v = x + np.cos(a) * q, z + np.sin(a) * q * .75
+            if ok(u, v) and all((u - b)**2 + (v - c)**2 > 4.4 for b, c in P): P.append((u, v)); s.pose(nom, u, v, yaw=r.uniform(0, 360), ech=r.uniform(.9, 1.35), dy=-.05); C['massifs'] += 1
+    for _ in range(3000):                                            # des dos de pierre affleurent dans les prés en pente
+        if C['affleurements'] >= 26: break
+        x, z = r.uniform(-240, 200), r.uniform(-230, 190); q = s.i(x, z)
+        if s.m[q] in (HERBE, FORET) and .12 < s.pente[q] < .9 and s.z['chemin'][q] > 9 and s.eau[q] < s.h[q] and s.libre(x, z, 7) and np.hypot(x, z) > 60 and not (abs(x) < 20 and -150 < z < 150):
+            g = np.array([s.sol(x + 3, z) - s.sol(x - 3, z), s.sol(x, z + 3) - s.sol(x, z - 3)]); s.pose('Affleurement' if r.random() < .6 else 'Rocher_Plat', x, z, yaw=vers(-g[0], -g[1]) + r.normal(0, 14), ech=r.uniform(.65, 1.1), dy=-.5, pris=6); C['affleurements'] += 1
+    for x, z, y, a, e in ((172, -130, 0, -80, 1.), (112, -146, 0, 96, 1.)):                          # du lierre sur les murs en ruine
+        t = np.radians(a)
+        for k in (-4.4, 1.2): s.pose('Lierre', x + k * np.cos(t) - np.sin(t) * 1.15, z - k * np.sin(t) - np.cos(t) * 1.15, s.sol(x, z) + 7.2, a, e)
+    return C
+
 def eau_vive(s):
     """Posé en dernier, pour ne rien déplacer : l'écume des rives et les rochers qui tiennent la cascade."""
     import rives
     for n, (_, (x, y, z), phase) in rives.toutes().items(): s.pose(n, x, z, y, vague=phase)
     for n, x, z, y, r, e in (('Rocher_A', -6.4, -117.6, 37.6, 20, .8), ('Rocher_B', 10.6, -118.2, 37.4, 130, .62), ('Rocher_C', -5.2, -115.2, 36.6, 70, 1.), ('Rocher_B', -9.2, -109.6, 6.2, 200, .72), ('Rocher_A', 13.2, -109, 6.4, 75, .85), ('Rocher_C', -12.6, -105.4, 6.9, 10, 1.1), ('Rocher_Plat', 16.4, -103.6, 7.1, 40, .8), ('Rocher_A', 185.6, -62.4, 6, 40, .9), ('Rocher_B', 186, -84, 4.4, 110, .75), ('Rocher_C', 190.4, -61.8, -.2, 200, 1.2), ('Rocher_A', 190.6, -84.6, -1, 300, .8)): s.pose(n, x, z, y, r, e)
 def tout():
-    h, eau, z = relief(); m, p = matieres(h, eau, z); s = Lieu(h, eau, z, m, p); lieux(s); C = semis(s); eau_vive(s); return s, C
+    h, eau, z = relief(); m, p = matieres(h, eau, z); s = Lieu(h, eau, z, m, p); lieux(s); C = semis(s); C['pentes'] = pentes(s); C.update(tapis(s)); eau_vive(s); return s, C
 # Les effets d'eau, en nombres simples : le constructeur Roblox et les aperçus Blender lisent les mêmes. Peu de particules, courtes, et coupées de loin.
 EFFETS = dict(
     ronds=dict(image='Ecume', taille=[[0, 7], [1, 21]], transp=[[0, 1], [.18, .25], [.6, .5], [1, 1]], duree=[2.2, 2.8], debit=1.2, vitesse=[.01, .02], ecart=0, acc=[0, 0, 0], frein=0, tourne=6, plat=True, portee=220),

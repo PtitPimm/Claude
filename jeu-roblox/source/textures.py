@@ -147,35 +147,35 @@ def crepi(n=512):
     ecrire('Crepi', rampe(t, (0, (228, 215, 194)), (.5, (243, 233, 214)), (1, (252, 246, 232))), .5 + (g - .5) * .35 + (g2 - .5) * .2, 3, .9)
 
 def ecorce(n=512):
-    """Longues plaques verticales séparées par des sillons doux."""
-    yy, xx = np.mgrid[0:n, 0:n] + .5; r = np.random.default_rng(53); nb = 34
-    p = np.c_[r.random(nb) * n, r.random(nb) * n]; w = (bruit(n, 2, 51) - .5) * 70; best = np.full((n, n), 1e9); sec = best.copy(); ids = np.zeros((n, n), int)
+    """Longues plaques verticales crevassées, gris-brun, un peu de mousse dans les creux."""
+    yy, xx = np.mgrid[0:n, 0:n] + .5; r = np.random.default_rng(53); nb = 60
+    p = np.c_[r.random(nb) * n, r.random(nb) * n]; w = (bruit(n, 1.8, 51) - .5) * 80; best = np.full((n, n), 1e9); sec = best.copy(); ids = np.zeros((n, n), int)
     for i, (py, px) in enumerate(p):                              # voronoï étiré en hauteur
-        dy = np.abs((yy - py + n / 2) % n - n / 2) * .2; dx = np.abs((xx + w - px + n / 2) % n - n / 2); d = np.hypot(dx, dy)
+        dy = np.abs((yy - py + n / 2) % n - n / 2) * .24; dx = np.abs((xx + w - px + n / 2) % n - n / 2); d = np.hypot(dx, dy)
         q = d < best; sec = np.where(q, best, np.minimum(sec, d)); ids = np.where(q, i, ids); best = np.where(q, d, best)
-    d = (sec - best) / 2; g = pinceau(lire(bruit(n, 1.3, 52, (5, 1)), yy, (xx + w * .5) % n), 5); h = lisse(0, 11, d + (g - .5) * 7) * (.7 + .2 * r.random(nb)[ids]) + (g - .5) * .3
-    c = rampe(np.clip(h * .62 + g * .42, 0, 1), (.12, (92, 62, 50)), (.5, (142, 102, 76)), (.95, (184, 142, 106)))
-    ecrire('Ecorce', varier(c, ids, 54, .08, .015), np.clip(h, 0, 1), 6, .92, creux=.35)
+    d = (sec - best) / 2; fil = lire(bruit(n, .95, 52, (6, 1)), yy, (xx + w * .6) % n); g = pinceau(fil, 2); h = lisse(-1, 9, d + (g - .5) * 8) * (.6 + .2 * r.random(nb)[ids]) + (fil - .5) * .5
+    c = rampe(np.clip(h * .6 + (fil - .5) * .7 + .2, 0, 1), (.08, (66, 52, 42)), (.45, (106, 87, 70)), (.8, (136, 116, 95)), (1, (164, 144, 120)))
+    mo = lisse(.56, .7, bruit(n, 1.7, 55)) * lisse(.75, .3, h); c = c * (1 - .5 * mo)[..., None] + np.array([92, 108, 52]) / 255 * (.5 * mo)[..., None]
+    ecrire('Ecorce', varier(c, ids, 54, .07, .01), np.clip(h, 0, 1), 7, .94, creux=.4, arete=.3)
 
-def roche(n=1024, nom='Roche', clair=(214, 204, 192), moyen=(172, 160, 154), sombre=(118, 108, 114)):
-    """Grandes facettes adoucies, comme taillées puis usées."""
-    e = n / 1024; w = [(bruit(n, 2, 60 + i) - .5) * 150 * e for i in range(2)]; yy, xx = np.mgrid[0:n, 0:n] + .5
-    h = np.zeros((n, n)); tot = 0
-    for nb, p, gr in ((9, 1., 61), (34, .45, 62), (120, .16, 63)):
-        ids, d1, d2, pts = voronoi(n, nb, gr, 3); r = np.random.default_rng(gr); dirs = r.normal(size=(nb, 2)); ini = r.random(nb)
-        oy = (yy - pts[ids, 0] + n / 2) % n - n / 2; ox = (xx - pts[ids, 1] + n / 2) % n - n / 2; t = n / np.sqrt(nb)
-        f = .5 * ini[ids] + .3 * (oy * dirs[ids, 0] + ox * dirs[ids, 1]) / t + .25 * lisse(0, .22 * t, d2 - d1)
-        h += p * lire(G(f, 3.5 * e), (yy + w[0]) % n, (xx + w[1]) % n); tot += p
-    h = (h - h.min()) / (h.max() - h.min()); g = pinceau(bruit(n, 1.35, 66), 7)
-    lx = np.roll(G(h, 3 * e), -3, 0) - np.roll(G(h, 3 * e), 3, 0)      # faces tournées vers le haut : plus claires
-    t = np.clip(.5 + (h - .5) * .7 + (g - .5) * .7 + np.clip(lx * 9 / e**0, -.3, .3), 0, 1)
-    ecrire(nom, rampe(t, (.05, sombre), (.5, moyen), (.95, clair)), h, 9, .9, arete=.7)
+def roche(n=1024):
+    """Pierre naturelle : strates discrètes, éclats, fines fissures, grain et lichens. Les grandes formes viennent des modèles sculptés, pas d'ici."""
+    e = n / 1024; yy, xx = np.mgrid[0:n, 0:n] + .5; w = [(bruit(n, 2.3, 60 + i) - .5) * 60 * e for i in range(2)]
+    gros = bruit(n, 1.7, 62); lits = lire(bruit(n, 1.15, 63, (1, 3)), (yy + w[0]) % n, (xx + w[1]) % n); grain = bruit(n, .75, 64); ec = np.zeros((n, n))
+    for nb, p, gr in ((46, .6, 65), (170, .4, 66)):                                                       # éclats : petites facettes inclinées
+        ids, d1, d2, pts = voronoi(n, nb, gr, 2); r = np.random.default_rng(gr); dirs = r.normal(size=(nb, 2)); t = n / np.sqrt(nb); oy = (yy - pts[ids, 0] + n / 2) % n - n / 2; ox = (xx - pts[ids, 1] + n / 2) % n - n / 2
+        ec += p * lire(G(.5 + .28 * (oy * dirs[ids, 0] + ox * dirs[ids, 1]) / t + .3 * (r.random(nb)[ids] - .5), 1.5 * e), (yy + w[0] * .8) % n, (xx + w[1] * .8) % n)
+    ids, d1, d2, _ = voronoi(n, 15, 67, 1); f = lire(d2 - d1, (yy + w[1] * 1.3 + (bruit(n, 1.5, 71) - .5) * 60 * e) % n, (xx + w[0] * 1.3) % n); fiss = np.exp(-(f / (5.5 * e))**2) * lisse(.42, .56, bruit(n, 1.6, 68))
+    h = np.clip(.5 + (lits - .5) * .3 + (ec - .5) * 1.25 + (gros - .5) * .3 + (grain - .5) * .16 - .1 * fiss, 0, 1); t = np.clip(.54 + (h - .5) * .62 + (pinceau(grain, 4) - .5) * .5 + (gros - .5) * .45, 0, 1)
+    c = rampe(t, (.08, (84, 78, 74)), (.35, (128, 120, 112)), (.6, (160, 152, 141)), (.95, (202, 194, 180))); oc = lisse(.52, .72, bruit(n, 1.8, 69))[..., None] * .4; c = c * (1 - oc) + c * np.array([1.12, .97, .76]) * oc
+    li = lisse(.61, .66, bruit(n, 1.25, 70) * .75 + gros * .25)[..., None] * .6; c = c * (1 - li) + li * (np.array([172, 174, 142]) / 255 * (.7 + .5 * (grain[..., None] - .2))); c = c * (1 - .5 * fiss)[..., None]
+    ecrire('Roche', c, h, 6, .92, arete=.3, creux=.25)
 
 # ---------------------------------------------------------------- feuillages (avec transparence)
 def feuille(img, z, cx, cy, ang, L, larg, coul, prof, n):
     """Dessine une feuille arrondie avec nervure ; z = profondeur pour l'empilement."""
     R = int(L * 1.1) + 2; ys = np.arange(int(cy) - R, int(cy) + R); xs = np.arange(int(cx) - R, int(cx) + R)
-    ys = ys[(ys >= 0) & (ys < n)]; xs = xs[(xs >= 0) & (xs < n)]
+    ys = ys[(ys >= 0) & (ys < img.shape[0])]; xs = xs[(xs >= 0) & (xs < img.shape[1])]
     if not len(ys) or not len(xs): return
     Y, X = np.meshgrid(ys, xs, indexing='ij'); a, b = np.cos(ang), np.sin(ang)
     u = ((X - cx) * a + (Y - cy) * b) / L; v = (-(X - cx) * b + (Y - cy) * a) / larg
@@ -186,56 +186,60 @@ def feuille(img, z, cx, cy, ang, L, larg, coul, prof, n):
     sl = np.ix_(ys, xs); s = img[sl]; s[ok] = np.c_[(coul * t[ok][:, None]), np.ones(ok.sum())]; img[sl] = s
     zz = z[sl]; zz[ok] = prof + d[ok] * .12; z[sl] = zz
 
-def feuillage(n=1024):
-    """Moitié gauche : feuillage dense opaque (cœur des arbres). Moitié droite : 2 touffes découpées.
+def feuillage(n=512):
+    """Moitié gauche : feuillage dense opaque (cœur des arbres). Moitié droite : 2 rameaux découpés, à petites feuilles.
     Gris clair volontaire : la teinte (vert, rose, orange) se choisit dans Roblox."""
-    r = np.random.default_rng(70); m = n // 2; img = np.zeros((n, n, 4)); z = np.zeros((n, n))
-    def paquet(x0, y0, t, nb, dense):
-        im = np.zeros((t * 2, m, 4)) + (np.array([.34, .35, .33, 1]) if dense else 0) if dense else np.zeros((t, t, 4)); zz = np.zeros(im.shape[:2]); H, W = zz.shape
-        for i in range(nb):
-            f = i / nb; val = .52 + .46 * f + r.uniform(-.06, .06); c = np.array([val * 1.0, val, val * .93])
-            if dense:
-                x, y, a = r.random() * W, r.random() * H, r.random() * 7
-                for ddx in (-W, 0, W):
-                    for ddy in (-H, 0, H): feuille_rect(im, zz, x + ddx, y + ddy, a, r.uniform(.12, .16) * W, .055 * W, c, f * .8)
-            else:
-                a = r.random() * 2 * np.pi; rad = (1 - f)**.55 * .3 * t * r.uniform(.35, 1.05)
-                feuille_rect(im, zz, W / 2 + np.cos(a) * rad, H / 2 + np.sin(a) * rad, a * .45 + .55 * (np.pi / 2 if np.sin(a) > -.3 else a) + r.normal(0, .8), r.uniform(.15, .21) * t, .07 * t, c, f * .8)
-        img[y0:y0 + H, x0:x0 + W] = im; z[y0:y0 + H, x0:x0 + W] = zz
+    r = np.random.default_rng(70); n2 = n * 2; m = n2 // 2; img = np.zeros((n2, n2, 4)); z = np.zeros((n2, n2))
     def feuille_rect(im, zz, cx, cy, ang, L, larg, coul, prof):
         H, W = zz.shape; R = int(L * 1.1) + 2; ys = np.arange(max(0, int(cy) - R), min(H, int(cy) + R)); xs = np.arange(max(0, int(cx) - R), min(W, int(cx) + R))
         if not len(ys) or not len(xs): return
-        Y, X = np.meshgrid(ys, xs, indexing='ij'); a, b = np.cos(ang), np.sin(ang)
-        u = ((X - cx) * a + (Y - cy) * b) / L; v = (-(X - cx) * b + (Y - cy) * a) / larg
-        w = np.clip(u, 0, 1)**.5 * np.clip(1 - u, 0, 1)**.5 * 1.9; d = w - np.abs(v); ok = (u > 0) & (u < 1) & (d > 0)
+        Y, X = np.meshgrid(ys, xs, indexing='ij'); a, b = np.cos(ang), np.sin(ang); u = ((X - cx) * a + (Y - cy) * b) / L; v = (-(X - cx) * b + (Y - cy) * a) / larg
+        w = np.clip(u, 0, 1)**.55 * np.clip(1 - u, 0, 1)**.8 * 1.95; d = w - np.abs(v); ok = (u > 0) & (u < 1) & (d > 0)
         if not ok.any(): return
-        t = .72 + .3 * u + np.where(v > 0, .07, -.05) - .16 * np.exp(-(v / .07)**2) + .1 * lisse(.0, .3, d)
-        sl = np.ix_(ys, xs); s = im[sl]; s[ok] = np.c_[np.clip(coul * t[ok][:, None], 0, 1), np.ones(ok.sum())]; im[sl] = s
-        q = zz[sl]; q[ok] = prof + lisse(0, .5, d[ok]) * .16; zz[sl] = q
-    paquet(0, 0, m, 900, True); paquet(m, 0, m, 120, False); paquet(m, m, m, 104, False)
-    a = img[..., 3]; c = img[..., :3]
-    trou = a < .5; idx = nd.distance_transform_edt(trou, return_distances=False, return_indices=True); c = c[idx[0], idx[1]]   # déborde la couleur : pas de liseré noir
-    ecrire('Feuillage', c, z, 3.2, .8, alpha=a, creux=.35, arete=.2)
+        t = .7 + .3 * u + np.where(v > 0, .08, -.07) - .12 * np.exp(-(v / .1)**2); sl = np.ix_(ys, xs); s = im[sl]; s[ok] = np.c_[np.clip(coul * t[ok][:, None], 0, 1), np.ones(ok.sum())]; im[sl] = s; q = zz[sl]; q[ok] = prof + lisse(0, .5, d[ok]) * .14; zz[sl] = q
+    ton = lambda f: (lambda v: np.array([v * r.uniform(.94, 1.06), v, v * r.uniform(.8, .95)]))(.4 + .58 * f + r.uniform(-.09, .09))
+    im = np.zeros((n2, m, 4)) + [.27, .28, .25, 1]; zz = np.zeros((n2, m))                                  # dense
+    for i in range(2600):
+        f = i / 2600; x, y, a, c, L = r.random() * m, r.random() * n2, r.random() * 7, ton(f), r.uniform(.075, .105) * m
+        for dx in (-m, 0, m):
+            for dy in (-n2, 0, n2): feuille_rect(im, zz, x + dx, y + dy, a, L, L * .3, c, f * .8)
+    img[:, :m] = im; z[:, :m] = zz
+    for y0, g in ((0, 71), (m, 72)):                                                                       # rameaux : des tiges en étoile, garnies de feuilles
+        r2 = np.random.default_rng(g); im = np.zeros((m, m, 4)); zz = np.zeros((m, m)); F = []
+        for k in range(15):
+            a = k * 2 * np.pi / 15 + r2.normal(0, .16); L = m * r2.uniform(.3, .43); cr = r2.normal(0, .5)
+            for j in range(14): t = (j + 1) / 14; b = a + cr * t * .5; F.append((t, m / 2 + np.cos(b) * L * t, m / 2 + np.sin(b) * L * t, b + (1 if j % 2 else -1) * r2.uniform(.5, 1.1) * (1.1 - t * .6)))
+        F += [(r2.uniform(-.3, .1), m / 2 + r2.normal(0, .1) * m, m / 2 + r2.normal(0, .1) * m, r2.random() * 7) for _ in range(46)]
+        for t, x, y, a in sorted(F, key=lambda q: -q[0] + r2.normal(0, .12)): L = m * r2.uniform(.088, .125) * (1.08 - .3 * max(t, 0)); feuille_rect(im, zz, x, y, a, L, L * .3, ton(np.clip(1.02 - .6 * max(t, 0) + r2.normal(0, .12), 0, 1)), np.clip(.8 - .6 * t, 0, .85))
+        img[y0:y0 + m, m:] = im; z[y0:y0 + m, m:] = zz
+    red = lambda a: a.reshape(n, 2, n, 2, -1).mean((1, 3)); a = red(img[..., 3:])[..., 0]; idx = nd.distance_transform_edt(img[..., 3] < .5, return_distances=False, return_indices=True); c = red(img[..., :3][idx[0], idx[1]]); z = red(z[..., None])[..., 0]      # la couleur déborde : pas de liseré noir
+    ecrire('Feuillage', c, z, 2.6, .85, alpha=lisse(.3, .7, a), creux=.3, arete=.1)
 
 def palmes(n=512):
-    """Haut : une palme. Bas gauche : brins d'herbe. Bas droite : fougère/fleurs."""
-    img = np.zeros((n, n, 4)); z = np.zeros((n, n)); m = n // 2
-    for s in range(2):                                            # palme : folioles de part et d'autre d'une nervure
-        for i in range(34):
-            f = i / 33; x = 10 + f * (n - 60); L = (m * .47) * np.sin(np.pi * (f * .8 + .16))**.8; a = (1.15 - .75 * f) * (1 if s else -1)
-            val = .72 + .2 * ((i * 7) % 5) / 4; feuille(img, z, x, m / 2, a, L, L * .14 + 3, np.array([val, val, val * .85]), .4, n)
-    img[m // 2 - 4:m // 2 + 4, 8:n - 40] = [.95, .92, .72, 1]; z[m // 2 - 4:m // 2 + 4, 8:n - 40] = .8
-    r = np.random.default_rng(80)
-    for i in range(46):                                           # touffe d'herbe
-        f = i / 46; x = m * (.5 + r.uniform(-.3, .3)); a = -np.pi / 2 + (x / m - .5) * 1.5 + r.normal(0, .12); val = .6 + .38 * f
-        sub = img[m:, :m]; sz = z[m:, :m]; feuille(sub, sz, x, m - 3, a, m * r.uniform(.6, .95), 9, np.array([val, val, val * .8]), f * .7, m)
-    for i in range(5):                                            # fougère en éventail
-        a0 = -np.pi / 2 + (i - 2) * .52; sub = img[m:, m:]; sz = z[m:, m:]
-        for j in range(16):
-            f = j / 15; px = m / 2 + np.cos(a0) * f * m * .82; py = m - 6 + np.sin(a0) * f * m * .82; L = m * .17 * (1.05 - f)
-            for s in (-1, 1): feuille(sub, sz, px, py, a0 + s * 1.05, L + 5, 7, np.array([1, 1, .82]) * (.66 + .3 * f), .4 + .05 * i, m)
-    a = img[..., 3]; idx = nd.distance_transform_edt(a < .5, return_distances=False, return_indices=True)
-    ecrire('Palmes', img[..., :3][idx[0], idx[1]], z, 2.4, .8, alpha=a, creux=.2, arete=.1)
+    """Deux palmes : une fournie en haut, une plus sèche et ajourée en bas."""
+    img = np.zeros((n, n, 4)); z = np.zeros((n, n)); m = n // 2; r = np.random.default_rng(81)
+    for q, (nb, fin, bas) in enumerate(((46, .085, .62), (36, .08, .55))):
+        sub, sz = img[q * m:(q + 1) * m], z[q * m:(q + 1) * m]
+        for s in range(2):
+            for i in range(nb):
+                f = i / (nb - 1); x = 10 + f * (n - 46); L = (m * .5) * np.sin(np.pi * (f * .8 + .16))**.7 * r.uniform(.86, 1.02); a = (1.12 - .8 * f + r.normal(0, .06 + .05 * q)) * (1 if s else -1); val = bas + .3 * r.random(); feuille(sub, sz, x, m / 2, a, L, L * fin + 2, np.array([val, val * (1 - .04 * q), val * (.8 - .12 * q)]), .3 + .3 * r.random(), n)
+        sub[m // 2 - 3:m // 2 + 3, 8:n - 34] = [.86, .8, .56, 1]; sz[m // 2 - 3:m // 2 + 3, 8:n - 34] = .9
+    a = img[..., 3]; idx = nd.distance_transform_edt(a < .5, return_distances=False, return_indices=True); ecrire('Palmes', img[..., :3][idx[0], idx[1]], z, 2.4, .8, alpha=a, creux=.2, arete=.1)
+
+PLANTES = [  # l'image unique de toutes les herbes et petites plantes : 16 x 2 bandes, sombre au pied (en bas), claire à la pointe
+    ('vert', (40, 56, 20), (104, 131, 45), (172, 183, 84)), ('vif', (44, 64, 22), (120, 154, 52), (189, 207, 97)), ('olive', (48, 56, 20), (124, 129, 47), (200, 189, 95)), ('sec', (70, 66, 28), (167, 149, 70), (233, 209, 128)),
+    ('bleute', (34, 54, 28), (84, 120, 61), (141, 167, 95)), ('foret', (26, 42, 18), (66, 97, 41), (117, 143, 64)), ('foret2', (32, 42, 18), (86, 99, 41), (150, 150, 70)), ('paille', (98, 82, 42), (208, 179, 102), (255, 233, 165)),
+    ('fougere', (32, 52, 20), (88, 129, 43), (156, 185, 77)), ('fougere2', (40, 50, 20), (113, 133, 47), (187, 189, 86)), ('large', (32, 60, 28), (81, 127, 54), (134, 169, 84)), ('large2', (40, 62, 26), (104, 140, 54), (165, 187, 90)),
+    ('tige', (54, 70, 30), (95, 120, 50), (119, 141, 62)), ('lierre', (24, 46, 22), (56, 95, 41), (101, 134, 62)), ('trefle', (30, 58, 24), (75, 124, 50), (132, 172, 84)), ('brun', (58, 36, 22), (96, 62, 38), (136, 96, 60)),
+    ('blanc', (226, 214, 176), (246, 242, 230), (252, 250, 244)), ('jaune', (206, 132, 30), (240, 190, 56), (252, 220, 104)), ('coquelicot', (70, 18, 22), (204, 52, 38), (232, 92, 62)), ('bleuet', (58, 62, 138), (86, 110, 204), (140, 166, 232)),
+    ('lavande', (88, 70, 140), (136, 112, 194), (184, 164, 226)), ('rose', (190, 92, 124), (232, 146, 172), (248, 198, 212)), ('orange', (184, 78, 26), (236, 134, 48), (250, 184, 96)), ('coeur', (150, 92, 20), (222, 160, 40), (244, 200, 80)),
+    ('mauve', (120, 60, 120), (176, 104, 172), (220, 164, 214)), ('creme', (190, 180, 120), (232, 224, 176), (246, 242, 214)), ('ocre', (120, 74, 30), (186, 124, 54), (226, 172, 96)), ('terre', (48, 38, 28), (86, 68, 48), (120, 98, 70)),
+    ('gris', (92, 90, 84), (142, 138, 128), (184, 180, 168)), ('mousse', (40, 56, 20), (84, 104, 38), (132, 146, 62)), ('nuit', (30, 34, 40), (52, 60, 70), (82, 92, 100)), ('neige', (214, 224, 236), (236, 242, 248), (252, 253, 255))]
+def plantes(n=256):
+    c = np.zeros((n, n, 3)); l = n // 16; H = n // 2; u = (np.arange(l) + .5) / l; t = 1 - (np.arange(H) + .5) / H
+    for i, (_, pied, milieu, pointe) in enumerate(PLANTES):
+        b = rampe(t, (0, pied), (.48, milieu), (1, pointe)); nerv = 1 - .13 * np.exp(-((u - .5) / .09)**2) + .07 * (u > .5) - .03; c[(i // 16) * H:(i // 16 + 1) * H, (i % 16) * l:(i % 16 + 1) * l] = b[:, None] * nerv[None, :, None]
+    ecrire('Plantes', np.clip(c, 0, 1), np.full((n, n), .5), 1, .88, creux=0, arete=0)
 
 COULEURS = [  # palette « Peinture » : 8 x 4 pastilles en dégradé (sombre en bas, clair en haut) ; (couleur, métal, rugosité)
     ((250, 246, 236), 0, .7), ((226, 74, 66), 0, .6), ((247, 164, 74), 0, .6), ((252, 212, 92), 0, .6), ((108, 184, 92), 0, .7), ((66, 178, 176), 0, .6), ((72, 134, 214), 0, .6), ((146, 104, 204), 0, .6),
@@ -264,21 +268,29 @@ def touches(n, nb, graine, L, larg, ang, f_ang):
         s = h[q]; s[ok] = .25 + .6 * f + (1 - np.abs(v[ok])) * .15; h[q] = s
     return np.clip(val, 0, 1), h
 
-def herbe(n=1024, nom='Herbe', g=100, cles=((.2, (74, 132, 58)), (.55, (116, 178, 72)), (.95, (172, 214, 98)))):
-    v, h = touches(n, 5200, g, 64 * n / 1024, 9 * n / 1024, -np.pi / 2, .5); m = bruit(n, 2, g + 1)
-    ecrire(nom, rampe(np.clip(v * .8 + (m - .5) * .55 + .12, 0, 1), *cles), h, 4, .92, creux=.35, arete=.25)
+def brindilles(n, nb, graine, L, larg):
+    """Brins fins couchés dans tous les sens : renvoie (valeur, hauteur)."""
+    return touches(n, nb, graine, L, larg, 0, 9)
 
-def sol_foret(n=1024):
-    v, h = touches(n, 2600, 110, 52, 20, 0, 3); m = bruit(n, 1.8, 111); t = np.clip(v * .8 + (m - .5) * .8 + .1, 0, 1)
-    c = rampe(t, (.15, (62, 92, 52)), (.5, (94, 134, 66)), (.8, (142, 160, 82)), (1, (186, 168, 96)))
-    ecrire('SolForet', c, h, 4.5, .95, creux=.4, arete=.2)
+def herbe(n=512):
+    """Le dessous de la prairie : terre sombre, brins couchés, touffes. Volontairement calme : les vrais brins sont en 3D par-dessus."""
+    v, h = brindilles(n, 5200, 100, 34, 2.6); m = bruit(n, 1.9, 101); s = bruit(n, 1.6, 102); t = np.clip(v * .72 + (m - .5) * .5 + .1, 0, 1)
+    c = rampe(t, (.1, (52, 62, 26)), (.45, (94, 112, 44)), (.75, (134, 148, 62)), (1, (172, 174, 88))); k = lisse(.52, .72, s)[..., None] * .55; c = c * (1 - k) + c * np.array([1.2, 1.02, .82]) * k
+    ecrire('Herbe', c, h, 3, .95, creux=.3, arete=.12)
 
-def sable(n=1024):
-    yy, xx = np.mgrid[0:n, 0:n] / n; w = bruit(n, 2.1, 120); o = np.sin((yy * 9 + (w - .5) * 2.6) * 2 * np.pi) * .5 + .5; g = pinceau(bruit(n, 1.3, 121), 5)
-    grain = (np.random.default_rng(1).random((n, n)) > .9975).astype(float); grain = np.clip(G(grain, 1.6) * 14, 0, 1)
-    h = o**1.5 * .22 + g * .35; t = np.clip(.42 + o * .12 + (g - .5) * .7 + (bruit(n, 2, 122) - .5) * .4, 0, 1)
-    c = rampe(t, (0, (224, 188, 132)), (.5, (244, 216, 164)), (1, (255, 238, 200))); c = c * (1 - .22 * grain)[..., None]
-    ecrire('Sable', c, h + grain * .12, 3.2, .95, creux=.25, arete=.25)
+def sol_foret(n=512):
+    """Humus brun, aiguilles, feuilles mortes et plaques de mousse."""
+    v, h = brindilles(n, 3000, 110, 26, 1.7); m = bruit(n, 1.7, 111); g = bruit(n, 1., 112); t = np.clip(v * .6 + (g - .5) * .7 + .14, 0, 1); c = rampe(t, (.1, (46, 36, 26)), (.45, (92, 70, 46)), (.75, (134, 104, 66)), (1, (176, 142, 92)))
+    vf, hf = touches(n, 90, 113, 17, 6, 0, 9); f = hf > .2; h = np.where(f, .55 + hf * .35, h * .6); cf = rampe(np.clip(hf, 0, 1), (.2, (128, 74, 34)), (.6, (170, 112, 48)), (1, (146, 134, 60))); c = np.where(f[..., None], cf * (.62 + .5 * vf)[..., None], c)
+    mo = lisse(.5, .62, m + (g - .5) * .3); vm, hm = brindilles(n, 3600, 114, 11, 2.4); cm = rampe(np.clip(vm * .9 + (g - .5) * .5, 0, 1), (.15, (52, 64, 26)), (.55, (96, 110, 46)), (1, (146, 152, 72))); c = c * (1 - mo)[..., None] + cm * mo[..., None]; h = h * (1 - mo) + (.45 + hm * .45) * mo
+    ecrire('SolForet', c, h, 4, .95, creux=.35, arete=.15)
+
+def sable(n=512):
+    """Sable fin : rides de vent serrées et irrégulières, grains sombres, éclats de coquillage."""
+    yy, xx = np.mgrid[0:n, 0:n] / n; w = bruit(n, 2.1, 120); amp = lisse(.36, .62, bruit(n, 1.9, 123)); o = np.sin((yy * 15 + (w - .5) * 5.2) * 2 * np.pi) * .5 + .5; o = o**1.6 * amp; g = bruit(n, .7, 121); gm = bruit(n, 1.7, 122); r = np.random.default_rng(1)
+    grain = np.clip(G((r.random((n, n)) > .994).astype(float), .7) * 5, 0, 1); coq = np.clip(G((r.random((n, n)) > .9996).astype(float), 1.4) * 12, 0, 1)
+    t = np.clip(.42 + o * .22 + (g - .5) * .6 + (gm - .5) * .6, 0, 1); c = rampe(t, (0, (176, 148, 108)), (.45, (212, 186, 144)), (1, (240, 222, 188))); c = c * (1 - .3 * grain)[..., None]; c = c * (1 - .7 * coq)[..., None] + np.array([.97, .93, .88]) * (.7 * coq)[..., None]
+    ecrire('Sable', c, o * .4 + g * .3 + coq * .3, 3, .96, creux=.2, arete=.15)
 
 def paves(n=1024, nom='Paves', nb=62, g=130, joint=(176, 150, 108), cles=((.15, (188, 164, 142)), (.5, (222, 202, 172)), (.9, (246, 230, 200))), larg=7, seuil=1.):
     ids, d1, d2, _ = voronoi(n, nb, g, 5); e = n / 1024; r = np.random.default_rng(g); m = ids.max() + 1
@@ -288,8 +300,13 @@ def paves(n=1024, nom='Paves', nb=62, g=130, joint=(176, 150, 108), cles=((.15, 
     cj = rampe(terre, (.2, tuple(int(v * .84) for v in joint)), (.8, tuple(min(255, int(v * 1.14)) for v in joint)))
     k = lisse(-2 * e, 9 * e, d)[..., None]; ecrire(nom, cj * (1 - k) + c * k, h + (gr - .5) * .08 + terre * .12 * (1 - k[..., 0]), 8, .9)
 
-def sentier(n=1024):
-    paves(n, 'Sentier', 150, 140, (206, 164, 112), ((.15, (184, 156, 126)), (.5, (212, 186, 152)), (.9, (236, 214, 180))), 20, .3)
+def sentier(n=512):
+    """Terre battue : gravier de toutes tailles à demi enfoncé, traces sèches, brins d'herbe couchés."""
+    g = bruit(n, 1., 140); m = bruit(n, 1.8, 141); t = np.clip(.45 + (g - .5) * 1. + (m - .5) * .8, 0, 1); c = rampe(t, (.05, (92, 72, 50)), (.5, (142, 114, 80)), (1, (188, 160, 118))); h = .3 + (g - .5) * .35 + (m - .5) * .2
+    for nb, garde, e, gr in ((900, .3, .8, 142), (240, .26, .72, 143), (90, .14, .66, 144)):              # trois tailles de cailloux
+        ids, d1, d2, _ = voronoi(n, nb, gr, 1); r = np.random.default_rng(gr); ta = n / np.sqrt(nb); d = (d2 - d1) / 2 - ta * .16 + (bruit(n, 1.3, gr + 9) - .5) * ta * .3; k = lisse(0, ta * .13, d) * (r.random(nb)[ids] < garde); to = rampe(np.clip(r.random(nb) * .8 + .1, 0, 1), (0, (112, 100, 90)), (.5, (152, 138, 122)), (1, (190, 178, 160)))[ids] * (.86 + .3 * (g - .3))[..., None]
+        c = c * (1 - k)[..., None] + to * k[..., None]; h = h * (1 - k) + (.45 + .35 * lisse(0, ta * .3, d) * e) * k; b = np.clip(lisse(-ta * .14, 0, d) * (r.random(nb)[ids] < garde) - k, 0, 1); c = c * (1 - .0 * b)[..., None]
+    v, hb = touches(n, 60, 145, 20, 1.6, 0, 9); f = (hb > .2)[..., None]; c = np.where(f, np.array([164, 146, 84]) / 255 * (.7 + .5 * v)[..., None], c); ecrire('Sentier', c, h + f[..., 0] * .1, 6, .95, creux=.45, arete=.2)
 
 def gouttes(n, nb, graine, larg, long, ond=10, tete=1.7):
     """Longues mèches d'eau en forme de goutte, peintes une à une, répétables dans les deux sens. Renvoie 0..1 (1 : cœur de la mèche)."""
@@ -325,7 +342,7 @@ def brume(n=256):
     for x, y, s in ((-.22, .16, .5), (.26, .1, .46), (.02, -.24, .5)): f = f + np.exp(-((xx - x)**2 + (yy - y)**2) / (s * .62)**2)
     al = lisse(.3, 1.5, f + b * .6 * lisse(.1, .8, f)) * (1 - lisse(.72, 1, np.hypot(xx, yy))); ecrire('Brume', np.ones((n, n, 3)) * .97, xx * 0 + .5, 1, .9, alpha=al, creux=0, arete=0)
 
-TOUT = dict(chute=chute, eau=eau, ecume=ecume, brume=brume, pierre=pierre, bois=bois, tuiles=tuiles, crepi=crepi, ecorce=ecorce, roche=roche, feuillage=feuillage, palmes=palmes, peinture=peinture,
+TOUT = dict(chute=chute, eau=eau, ecume=ecume, brume=brume, pierre=pierre, bois=bois, tuiles=tuiles, crepi=crepi, ecorce=ecorce, roche=roche, feuillage=feuillage, palmes=palmes, plantes=plantes, peinture=peinture,
             herbe=herbe, solforet=sol_foret, sable=sable, paves=paves, sentier=sentier)
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor

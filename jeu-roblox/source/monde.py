@@ -3,7 +3,8 @@ import sys, json, bpy, numpy as np
 from skimage.measure import marching_cubes
 from scipy import ndimage as nd
 from apercu import *
-import kit, effets
+import kit, effets, prairie
+from pathlib import Path
 
 SOLS = {2: ('Herbe', None, 18), 19: ('SolForet', None, 18), 6: ('Sable', None, 20), 8: ('Roche', None, 24), 14: ('Sentier', None, 14), 17: ('Paves', None, 16), 13: ('Roche', (112, 104, 120), 24), 15: ('Roche', (255, 120, 50), 20), 10: ('Sable', (248, 252, 255), 24), 11: ('Roche', (255, 190, 130), 26)}
 TEINTE_SOL = {}
@@ -57,14 +58,16 @@ def brume(k=1 / 4200, couleur=(196, 226, 246), debut=60):
         else: nt.links.new(em.outputs[0], mx.inputs[2])
         nt.links.new(mx.outputs[0], out.inputs[0])
 
-VUES = dict(aerienne=((-250, 215, 420), (-6, 6, -20), 38), arrivee=((0, 33.5, 181), (0, 42, -190), 26), place=((-33, 27, 50), (7, 14, -14), 24), parcelles=((-74, 26, 6), (-160, 10, -2), 24), port=((104, 30, 66), (196, 8, -6), 28), foret=((-126, 23.5, -103), (-172, 35, -121), 19), ruines=((118, 24, -100), (146, 27, -142), 24),
+VUES = dict(prairie=((-88, 19.5, 88), (-30, 24, -40), 24), colline=((96, 21, 96), (170, 26, 150), 24), pente=((-44, 17, -78), (-14, 24, -122), 22), pre=((-196, 21, 52), (-150, 18, -10), 24), aerienne=((-250, 215, 420), (-6, 6, -20), 38), arrivee=((0, 33.5, 181), (0, 42, -190), 26), place=((-33, 27, 50), (7, 14, -14), 24), parcelles=((-74, 26, 6), (-160, 10, -2), 24), port=((104, 30, 66), (196, 8, -6), 28), foret=((-126, 23.5, -103), (-172, 35, -121), 19), ruines=((118, 24, -100), (146, 27, -142), 24),
             phare=((22, 50, -138), (-2, 74, -192), 21), crique=((-176, 26, 196), (-96, 10, 84), 30), panorama=((26, 62, -172), (-30, 0, 60), 22), cascade=((26, 24, -66), (2, 24, -116), 20), chute=((-15, 13, -84), (3, 21, -114), 24), rive=((-60, 11, 218), (-150, 0, 176), 28), levre=((-12, 47, -134), (2, 38, -114), 26), embouchure=((222, 12, -50), (186, 3, -76), 28), plan=((0, 760, 1), (0, 0, 0), 45), moulin=((-150, 26, 40), (-212, 28, -4), 26), flanc_est=((30, 40, -92), (6, 30, -114), 34), flanc_ouest=((-26, 38, -92), (-3, 30, -114), 34), flanc_bas=((206, 9, -94), (190, 5, -76), 30), rivage=((250, 40, 120), (120, 20, -60), 30), pont=((96, 19, -52), (60, 11, -84), 26))
 def monter(b, terrain, chemin_glb, placements):
-    vider(); d = np.load(terrain); d = {k: d[k] for k in ('M', 'O', 'h', 'eau')}; K = charger(chemin_glb)
+    vider(); d = np.load(terrain); d = {k: d[k] for k in ('M', 'O', 'h', 'eau', 'm')}; K = charger(chemin_glb)
     sol_voxels(d, (-300, 300, -320, 300)); [sol_voxels(d, (x - r - 60, x + r + 60, z - r - 60, z + r + 60), n) for n, (x, z, r, _) in dict(Volcan=(470, -420, 92, 0), Neige=(-430, -470, 96, 0), Sakura=(-560, 60, 84, 0), Desert=(500, 190, 80, 0)).items() if b]
     nappe_eau(d, (-1536, 1536, -1536, 1536), 0, 12); nappe_eau(d, (-60, 200, -120, -40), 8, 2, lambda f, X, Z: f(d['eau']) == 8, 'Riviere'); nappe_eau(d, (-30, 40, -170, -116), 40, 2, lambda f, X, Z: (f(d['eau']) == 40) & ((Z < -122) | (X > -6) & (X < 10)), 'Source')
     fx = effets.Effets(placements)
     for p in json.load(open(placements)): poser(K, p['o'], p['p'], p['r'], 1. if 'e' not in p else p['e'], tuple(p['t']) if 't' in p else None)
+    pr = prairie.Prairie(d, json.load(open(placements)), json.load(open(Path(terrain).parent / 'kit.json'))); regler = fx.regler
+    fx.regler = lambda t, oeil: (regler(t, oeil), pr.regler(K, oeil))                          # l'herbe pousse autour de la caméra, comme dans le jeu
     return fx
 if __name__ == '__main__':
     _, terrain, chemin_glb, pl, sortie, ech, larg, *noms = sys.argv; fx = monter(True, terrain, chemin_glb, pl); ciel((36, 214 - 0), 3.6, (74, 152, 226), (212, 234, 246), (255, 232, 196), .95); brume(); larg = int(larg)

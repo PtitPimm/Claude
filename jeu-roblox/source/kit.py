@@ -1,6 +1,7 @@
 """LE KIT : une fonction par objet. Origine = le sol, au centre. La façade regarde -Z (l'avant, chez Roblox)."""
 import numpy as np
 from formes import *
+import plantes, roches
 
 KIT = {}
 def objet(collision='Coque', graine=0, **info):
@@ -39,14 +40,11 @@ def chapeau(m, r, h, y, mat='Tuiles', n=28, pli=.0, boule_='or', deb=.8):
 def herbes_pied(m, r, nb, y=0.):
     for a in np.linspace(0, 360, nb, endpoint=False) + m.r.uniform(-15, 15, nb):
         with m.pose((np.sin(np.radians(a)) * r, y, np.cos(np.radians(a)) * r), rot(0, a)): touffe(m, 1.6 * m.r.uniform(.7, 1.2), 2)
-def touffe(m, h, nb=3, reg=(0, 0), larg=1.15):
-    for i in range(nb):
-        a = i * np.pi / nb + m.r.uniform(-.2, .2); u = np.array([np.cos(a), 0, np.sin(a)]) * h * larg / 2; w = np.array([-u[2], 0, u[0]]) * m.r.uniform(-.25, .25); x0, y0 = reg
-        carte(m, np.array([-u, u, u * 1.05 + [0, h, 0] + w, -u * 1.05 + [0, h, 0] + w]), [[x0 + .01, y0 + .008], [x0 + .49, y0 + .008], [x0 + .49, y0 + .49], [x0 + .01, y0 + .49]], 'Palmes', [0, 1, 0])
+def touffe(m, h, nb=3): plantes.bouquet(m, 6 * nb, (h * .75, h * 1.2), (.05 * h + .08, .07 * h + .12), h * .24)
 
 # ------------------------------------------------------------------ arbres et plantes
 def tronc(m, h, r, courbe_=1., racines=4, mat='Ecorce', bras=0):
-    dx, dz = m.r.normal(0, .5, 2) * courbe_; pts = [(0, -.8, 0), (0, h * .1, 0), (dx, h * .45, dz), (dx * .6, h * .8, dz * 1.4), (dx * .9, h, dz * 1.2)]; tube(m, pts, [r * 1.7, r * 1.12, r * .82, r * .66, r * .4], mat, n=9, k=3)
+    dx, dz = m.r.normal(0, .5, 2) * courbe_; pts = [(0, -.8, 0), (0, h * .1, 0), (dx, h * .45, dz), (dx * .6, h * .8, dz * 1.4), (dx * .9, h, dz * 1.2)]; tube(m, pts, [r * 1.7, r * 1.12, r * .82, r * .66, r * .4], mat, n=8, k=2)
     for i in range(racines): a = i * 2 * np.pi / racines + m.r.uniform(-.3, .3); d = np.array([np.cos(a), 0, np.sin(a)]); tube(m, [d * r * .3 + [0, r * 1.5, 0], d * r * 1.35 + [0, r * .5, 0], d * r * 2.5 + [0, -r * .35, 0]], [r * .55, r * .42, r * .1], mat, n=6, k=3, bouts=False)
     return np.array(pts[-1])
 def branche(m, a, b, r, mat='Ecorce'): a, b = np.array(a, float), np.array(b, float); tube(m, [a, (a + b) / 2 + [0, -.12 * np.linalg.norm(b - a), 0], b], [r, r * .7, r * .35], mat, n=6, k=3, bouts=False)
@@ -67,7 +65,7 @@ def sapin(m, h, r, et):
     for i in range(et):
         f = i / (et - 1); R = r * (1 - f)**.85 + r * .16; y = h * (.2 + .68 * f); H = h * .3 * (1 - .35 * f); n = 16; ph = m.r.random() * 6
         def fn(u, v): a = u * 2 * np.pi; k = (1 - v); rr = R * k**.8 * (1 + .1 * np.cos(a * 6 + ph) * k) + .05; return np.sin(a) * rr, y + H * v**1.15 - R * .16 * k**3 * (1 + .5 * np.cos(a * 6 + ph)), np.cos(a) * rr
-        c = np.array([0, y, 0]); nappe(m, fn, n, 3, 'Feuillage', uv=lambda u, v: (.02 + .46 * u, .04 + .7 * v), N=lambda V: nrm((V - c) * [1, .4, 1] + [0, R * .55, 0]), dos=True)
+        c = np.array([0, y, 0]); nappe(m, fn, n, 2, 'Feuillage', uv=lambda u, v: (.02 + .46 * u, .04 + .7 * v), N=lambda V: nrm((V - c) * [1, .4, 1] + [0, R * .55, 0]), dos=True)
         nb = int(7 + 6 * (1 - f)); L = r * .5 * (1 - f * .45)
         for a in np.arange(nb) * 2 * np.pi / nb + ph:                # touffes tombantes sur le bord
             d = np.array([np.sin(a), 0, np.cos(a)]); u = np.array([d[2], 0, -d[0]]) * L * .62; p = d * R * .98 + [0, y - R * .1, 0]; q = d * R * .5 + [0, y + H * .52, 0]; ex = (p - q) * .3; hb = m.r.integers(2) * .5
@@ -82,7 +80,7 @@ def Palmier(m):
     for i in range(10):
         a = i * 2.399 + .3; L = 9.2 - (i % 3) * 1.1; mo = .95 if i < 6 else .45; d = np.array([np.cos(a), 0, np.sin(a)]); e = np.array([-d[2], 0, d[0]])
         def fn(u, v): t = u; w = (v - .5) * 2; r = L * t; return [s[k] + d[k] * r * (1 - .2 * t**2) + e[k] * w * L * .2 + (0, 1, 0)[k] * (L * (mo * .55 * t - .85 * t**2.1) - abs(w) * L * .07) for k in range(3)]
-        nappe(m, fn, 6, 2, 'Palmes', uv=lambda u, v: (.015 + .94 * u, .515 + .47 * v), N=lambda V: nrm((V - s) * [.6, .3, .6] + [0, 4, 0]))
+        nappe(m, fn, 6, 2, 'Palmes', uv=lambda u, v, b=.5 * (i % 2 == 0): (.015 + .94 * u, b + .015 + .47 * v), N=lambda V: nrm((V - s) * [.6, .3, .6] + [0, 4, 0]))
     for a in range(4): boule(m, s + [np.cos(a * 1.6) * .8, -.6, np.sin(a * 1.6) * .8], (1.2, 1.3, 1.2), P('brun'), det=1)
 @objet('Non', 7)
 def Arbre_Geant(m):
@@ -99,33 +97,54 @@ def lampion(m, p, l=3.): p = np.array(p, float); tube(m, [p + [0, l, 0], p + [0,
 def Buisson(m): houppier(m, [(0, 1.2, 0, 2.1), (1.9, .9, .5, 1.5), (-1.7, .9, -.5, 1.6)], dens=1.6, bas=-.05)
 @objet('Non', 9)
 def Buisson_Haut(m): houppier(m, [(0, 1.6, 0, 2.3), (.3, 3.7, .2, 1.7), (1.8, 1.1, -1., 1.5)], dens=1.5, bas=-.05)
-def fleurs(m, coul, coeur):
-    for i in range(6):
-        a = i * 2.4; r = .35 + .32 * i; x, z = np.cos(a) * r, np.sin(a) * r; h = m.r.uniform(1.1, 2.); tube(m, [(x * .5, -.2, z * .5), (x, h, z)], .06, P('feuille'), n=3, k=1, bouts=False)
-        T = rot(m.r.uniform(-25, 25), m.r.uniform(0, 360), m.r.uniform(-25, 25))
-        with m.pose((x, h, z), T, .8):
-            for k in range(6):
-                with m.pose((0, 0, 0), rot(0, k * 60)): nappe(m, lambda u, v: ((v - .5) * .62 * np.sin(np.pi * (u * .82 + .1)), .28 * u - .22 * u**2, .1 + .72 * u), 2, 1, P(coul), lisse=80)
-            boule(m, (0, .1, 0), (.42, .3, .42), P(coeur), det=0)
-    touffe(m, 1.3, 2)
 @objet('Non', 10)
-def Fleurs_Roses(m): fleurs(m, 'rose', 'jaune')
+def Fleurs_Roses(m): plantes.fleurs(m, 8, ('rose', 'mauve', 'rose'), 'coeur', .56, 5)
 @objet('Non', 11)
-def Fleurs_Jaunes(m): fleurs(m, 'jaune', 'orange')
+def Fleurs_Jaunes(m): plantes.fleurs(m, 9, 'jaune', 'ocre', .44, 6)
 @objet('Non', 12)
-def Fleurs_Bleues(m): fleurs(m, 'ciel', 'blanc')
+def Fleurs_Bleues(m): plantes.fleurs(m, 9, 'bleuet', 'blanc', .46, 6)
+@objet('Non', 40)
+def Marguerites(m): plantes.fleurs(m, 8, 'blanc', 'coeur', .5, 7, (.9, 1.7), creux=.08)
+@objet('Non', 41)
+def Coquelicots(m): plantes.fleurs(m, 7, 'coquelicot', 'nuit', .62, 5, (1.2, 2.), creux=.42)
+@objet('Non', 42)
+def Lavande(m): plantes.lavande(m)
+@objet('Non', 43)
+def Trefles(m): plantes.trefles(m)
+@objet('Non', 44)
+def Grandes_Feuilles(m): plantes.grandes_feuilles(m)
+@objet('Non', 45)
+def Lierre(m): plantes.lierre(m)
 @objet('Non', 13)
-def Herbe_Haute(m): touffe(m, 2.6, 4)
+def Herbe_Haute(m): plantes.gazon(m, 2.1, 30, h=(1.9, 3.1), w=(.2, .32), touffes=3, epis=5)
 @objet('Non', 14)
-def Fougere(m):
-    for i in range(6): 
-        a = i * np.pi / 3 + m.r.uniform(-.2, .2); d = np.array([np.cos(a), 0, np.sin(a)]); u = np.array([-d[2], 0, d[0]]) * 1.35
-        carte(m, np.array([-u, u, d * 2.1 + u + [0, 1.9, 0], d * 2.1 - u + [0, 1.9, 0]]), [[.51, .01], [.99, .01], [.99, .47], [.51, .47]], 'Palmes', nrm(np.array([0, 1, 0]) + d * .3))
+def Fougere(m): plantes.fougere(m)
+
+# ------------------------------------------------------------------ la prairie : carrés de brins, semés autour du joueur par « Nature »
+@objet('Non', 50, semis=True)
+def Gazon_A(m): plantes.gazon(m, 8.4, 330, fond=210)
+@objet('Non', 51, semis=True)
+def Gazon_B(m): plantes.gazon(m, 8.4, 300, fond=200, epis=9, fleurs=(('blanc', 'coeur', 5, 6, .27), ('jaune', 'ocre', 4, 5, .23)), feuilles=3)
+@objet('Non', 52, semis=True)
+def Gazon_Petit(m): plantes.gazon(m, 4.3, 86, touffes=5, fond=54)
+@objet('Non', 57, semis=True)
+def Gazon_Bord(m): plantes.gazon(m, 4.4, 60, h=(1.1, 2.), w=(.26, .4), seg=1, touffes=4)
+@objet('Non', 58, semis=True)
+def Foret_Bord(m): plantes.gazon(m, 4.4, 32, plantes.FORET, (.7, 1.5), (.24, .38), seg=1, touffes=4)
+@objet('Non', 53, semis=True)
+def Gazon_Loin(m): plantes.gazon(m, 8.6, 230, h=(1.1, 2.), w=(.26, .4), seg=1)
+@objet('Non', 54, semis=True)
+def Foret_A(m): plantes.gazon(m, 8.4, 170, plantes.FORET, (.7, 1.6), touffes=11, feuilles=6, fond=90)
+@objet('Non', 55, semis=True)
+def Foret_Petit(m): plantes.gazon(m, 4.3, 44, plantes.FORET, (.7, 1.6), touffes=4, feuilles=1, fond=24)
+@objet('Non', 56, semis=True)
+def Foret_Loin(m): plantes.gazon(m, 8.6, 120, plantes.FORET, (.7, 1.5), (.24, .38), seg=1)
+
 @objet('Coque', 15)
 def Champignon(m):
     for x, z, e in ((0, 0, 1.), (1.9, .9, .55), (-1.4, 1.3, .4)):
         with m.pose((x, 0, z), rot(m.r.uniform(-7, 7), 0, m.r.uniform(-7, 7)), e):
-            tour(m, [(.95, -.4), (.72, .6), (.55, 2.2), (.7, 3.)], P('ivoire'), n=9, lisse=80); tour(m, [(.6, 3.), (2.1, 2.75), (2.35, 3.)], P('creme'), n=14); tour(m, [(2.35, 3.), (2.25, 3.6), (1.65, 4.4), (.8, 4.85), (0, 4.95)], P('corail'), n=14, lisse=80)
+            tour(m, [(.95, -.4), (.72, .6), (.55, 2.2), (.7, 3.)], P('ivoire'), n=7, lisse=80); tour(m, [(.6, 3.), (2.1, 2.75), (2.35, 3.)], P('creme'), n=10); tour(m, [(2.35, 3.), (2.25, 3.6), (1.65, 4.4), (.8, 4.85), (0, 4.95)], P('corail'), n=10, lisse=80)
             for k in range(7): a = k * 2.4; q = .5 + .22 * k; y = 4.9 - .30 * q**2; boule(m, (np.cos(a) * q, y, np.sin(a) * q), (.62, .3, .62), P('ivoire'), det=0)
 @objet('Non', 16)
 def Nenuphars(m):
@@ -136,9 +155,7 @@ def Nenuphars(m):
             for k in range(n):
                 with m.pose((0, 0, 0), rot(0, k * 360 / n)): nappe(m, lambda u, v: ((v - .5) * .6 * t * np.sin(np.pi * (u * .85 + .1)), h * u**1.3, .15 + .8 * t * u), 2, 2, P(c), lisse=80)
 @objet('Non', 17)
-def Roseaux(m):
-    for i in range(7): a = i * 2.4; r = .3 * i**.7; x, z = np.cos(a) * r, np.sin(a) * r; h = m.r.uniform(4, 6.2); tube(m, [(x, -1.5, z), (x * 1.3, h, z * 1.3)], .08, P('feuille'), n=4, k=1, bouts=False); tour(m, [(.08, 0), (.27, .15), (.27, 1.3), (.06, 1.5)], P('brun'), n=7, c=(x * 1.27, h - 1.1, z * 1.27), lisse=80)
-    touffe(m, 4.2, 3, larg=.8)
+def Roseaux(m): plantes.roseaux(m)
 @objet('Coque', 18)
 def Souche(m):
     tour(m, [(2.1, -.5), (1.6, .5), (1.4, 1.9), (1.3, 2.1)], 'Ecorce', n=14, lisse=80); tour(m, [(1.3, 2.1), (1.15, 2.2), (0, 2.16)], P('ivoire'), n=14)
@@ -147,22 +164,14 @@ def Souche(m):
     for q in champi: boule(m, q, (.9, .35, .9), P('orange'), det=1)
 
 # ------------------------------------------------------------------ rochers
-@objet('Coque', 20)
-def Rocher_A(m): galet(m, (0, 1.6, 0), (7, 5, 6), 'Roche', 3, 13, 14, 20)
-@objet('Coque', 21)
-def Rocher_B(m): galet(m, (0, 3, 0), (7, 9.5, 6.5), 'Roche', 3, 15, 14, 21); galet(m, (3.6, .8, 1.6), (4, 3.4, 3.6), 'Roche', 2, 12, 12, 22)
-@objet('Coque', 23)
-def Rocher_C(m): galet(m, (0, .55, 0), (3.6, 2.4, 3), 'Roche', 2, 12, 12, 23)
-@objet('Coque', 24)
-def Rocher_Plat(m): galet(m, (0, .35, 0), (5.6, 1.5, 4.6), 'Roche', 2, 16, 14, 24)
-@objet('Coque', 25)
-def Falaise(m):
-    for c, t, g in (((0, 7, 0), (17, 24, 13), 25), ((8.5, 3, 2), (12, 16, 11), 26), ((-8, 2, 1.5), (11, 13, 10), 27)): galet(m, c, t, 'Roche', 3, 16, 16, g)
+def _roches():
+    for n, k in roches.MODELES.items(): KIT[n] = dict(f=lambda m, k=k: roches.pose(m, **k), collision='Coque', graine=0)
+_roches()
 @objet('Coque', 28)
 def Cristal(m):
     for i, (x, z, h, r, ax, az) in enumerate(((0, 0, 7, 1.25, 4, 3), (1.7, .5, 4.6, .9, 10, -22), (-1.5, .7, 5, .9, -6, 20), (.4, -1.6, 3.6, .75, -24, 0), (-.5, 1.8, 3., .7, 26, 6))):
         with m.pose((x, -.4, z), rot(ax, i * 23, az)): tour(m, [(r * .75, 0), (r, h * .3), (r * .92, h * .74), (r * .35, h * .95), (0, h)], P('cristal'), n=6, lisse=28)
-    galet(m, (0, .2, 0), (5.4, 1.6, 5), 'Roche', 2, 12, 12, 29)
+    roches.pose(m, (6.4, 2.4, 6), 29, 240, bas=1., strate=.7, saillie=.3, bloc=2.6, fissure=.2)
 
 # ------------------------------------------------------------------ bâtiments
 @objet('Precis', 30)
@@ -246,7 +255,7 @@ def etal(m, coul):
     for i in range(n):
         a, b = -6.3 + 12.6 * i / n, -6.3 + 12.6 * (i + 1) / n
         def fn(u, v): z = 4.4 - 9.4 * v; y = 10.6 - 2.1 * v - 1.5 * np.clip((v - .8) / .2, 0, 1)**1.6 - .35 * np.sin(np.pi * v) + .16 * np.sin(np.pi * u); return a + (b - a) * u, y - .55 * np.clip((v - .86) / .14, 0, 1) * np.sin(np.pi * u), np.where(v > .8, 4.4 - 9.4 * .8 - 1.5 * np.sin(np.clip((v - .8) / .2, 0, 1) * 1.3), z)
-        nappe(m, lambda u, v: fn(1 - u, 1 - v), 4, 8, P(coul if i % 2 == 0 else 'ivoire'), ep=.1, lisse=70)
+        nappe(m, lambda u, v: fn(1 - u, 1 - v), 2, 6, P(coul if i % 2 == 0 else 'ivoire'), ep=.1, lisse=70)
 def panier(m, c, coul, r=1.):
     c = np.array(c, float); tour(m, [(r * .75, 0), (r, .75), (r * 1.06, .85), (r * .9, .8)], P('corde'), n=12, c=c)
     for i in range(7): a = i * 2.4; q = r * .24 * i**.5 * 1.1; boule(m, c + [np.cos(a) * q, .95 - i * .03, np.sin(a) * q], (.62, .62, .62), P(coul), det=1)
@@ -282,7 +291,7 @@ def Pont_Pierre(m):
     nappe(m, lambda u, v: ((.5 - v) * w, A((u - .5) * L), (u - .5) * L), 28, 1, 'Pierre', dos=False)
     for s in (-1, 1):
         for i, z in enumerate(np.linspace(-15.6, 15.6, 13)): boite(m, (s * (w / 2 - .25), Y(z) + 1.1, z), (1.5, 2.7 if i % 6 else 4.2, 2.72), 'Pierre', r=.42, fil=1, R=rot(np.degrees(np.arctan(2 * 3.4 * z / (L / 2)**2))))
-        for z in (-15.6, 0, 15.6): boule(m, (s * (w / 2 - .25), Y(z) + 3.9, z), (1.5, 1.5, 1.5), 'Pierre', det=2)
+        for z in (-15.6, 0, 15.6): boule(m, (s * (w / 2 - .25), Y(z) + 3.9, z), (1.5, 1.5, 1.5), 'Pierre', det=1)
         for i in range(11): a = np.pi * (i + .5) / 11; boite(m, (s * (w / 2 + .05), -5 + 7. * np.sin(a), 11.1 * np.cos(a)), (.9, 1.7, 2.7), 'Pierre', r=.3, R=rot(np.degrees(np.arctan2(np.cos(a) * 7, np.sin(a) * 11.1))))
 def planche(m, z, w, dz=2., t=0., y=0., R=None): boite(m, (m.r.normal(0, .12), y + m.r.normal(0, .05), z), (w + m.r.uniform(-.5, .5), .55, dz * .93), 'Bois', r=.18, fil=0, R=R if R is not None else rot(0, m.r.normal(0, 1.2), t))
 @objet('Precis', 51)
@@ -333,7 +342,7 @@ def Voilier(m):
 def bloc(m, c, t, R=None):
     """Pierre taillée puis usée par le vent : arêtes très rondes, faces un peu bombées."""
     def usure(V): q = V / (np.array(t) / 2); return V * (1 + .05 * (1 - np.roll(q, 1, 1)**2) * (1 - np.roll(q, 2, 1)**2)) + .06 * np.sin(V[:, [1, 2, 0]] * 1.7 + np.array(c))
-    boite(m, c, t, 'Pierre_Claire', r=min(t) * .34, seg=2, R=R, forme=usure)
+    boite(m, c, t, 'Pierre_Claire', r=min(t) * .34, seg=1, R=R, forme=usure)
 @objet('Precis', 60)
 def Arche_Ruine(m):
     r = m.r; R = 12.
@@ -378,7 +387,7 @@ def Cloture(m):
     for x in (-3.8, 0): tube(m, [(x, -.8, 0), (x, 3.7, 0)], [.48, .4], 'Ecorce', n=8, k=1); boule(m, (x, 3.75, 0), (.95, .6, .95), P('ivoire'), det=1)
 @objet('Coque', 72)
 def Lanterne(m):
-    tour(m, [(1.05, -.6), (.95, .4), (.6, .8)], 'Pierre', n=12); tube(m, [(0, .4, 0), (0, 5, 0), (.1, 8.4, 0), (.9, 9.8, 0), (2.1, 9.7, 0)], [.36, .27, .24, .2, .12], 'Bois', n=7, k=4); c = np.array([2.1, 7.7, 0])
+    tour(m, [(1.05, -.6), (.95, .4), (.6, .8)], 'Pierre', n=12); tube(m, [(0, .4, 0), (0, 5, 0), (.1, 8.4, 0), (.9, 9.8, 0), (2.1, 9.7, 0)], [.36, .27, .24, .2, .12], 'Bois', n=6, k=3); c = np.array([2.1, 7.7, 0])
     tube(m, [c + [0, 2, 0], c + [0, 1.2, 0]], .07, P('fer'), n=4, k=1, bouts=False); tour(m, [(.95, 1.), (.5, 1.35), (.12, 1.6)], P('fer'), n=10, c=c); tour(m, [(.5, -.75), (.72, -.3), (.72, .5), (.6, 1.)], P('lueur'), n=10, c=c, lisse=80); tour(m, [(0, -.95), (.62, -.85), (.6, -.65)], P('fer'), n=10, c=c)
 @objet('Coque', 73)
 def Banc(m):

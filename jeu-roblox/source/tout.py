@@ -15,3 +15,4 @@ if __name__ == '__main__':
     t = sp.Popen([*py, 'terrain.py', B / 'terrain.bin', B / 'terrain.npz'], cwd=ICI); t.wait() and sys.exit(1)      # le relief d'abord : l'écume des rives en suit la ligne d'eau
     va(*py, 'glb.py', MAP / 'KitIlesDuPhare.glb', B / 'kit.json'); va(*py, 'placements.py', B / 'kit.json', B)
     attendu(); va(LUNE, 'run', 'construire', B / 'terrain.bin', B / 'donnees.json', B / 'lieux.json', MAP / 'IlesDuPhare.rbxl'); va(LUNE, 'run', 'essai', MAP / 'IlesDuPhare.rbxl', B / 'donnees.json', B / 'attendu.json')
+    va(*py, 'prairie.py', B, B / 'prairie.json'); va(LUNE, 'run', 'essai_prairie', MAP / 'IlesDuPhare.rbxl', B / 'prairie.json')

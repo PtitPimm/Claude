@@ -68,7 +68,8 @@ end
 
 ----------------------------------------------------------------------- 3. gabarits
 local COLLISION = { Boite = "Box", Coque = "Hull", Precis = "PreciseConvexDecomposition", Tronc = "Default" }
-local SANS_OMBRE = { Herbe_Haute = true, Fougere = true, Fleurs_Roses = true, Fleurs_Jaunes = true, Fleurs_Bleues = true, Guirlande = true, Nenuphars = true, Nuage_Ecume = true, Cascade = true, Cascade_Basse = true, Roseaux = true }     -- et l'écume des rives (Rive_…)
+local SANS_OMBRE = { "Herbe_Haute", "Fougere", "Fleurs_", "Marguerites", "Coquelicots", "Lavande", "Trefles", "Grandes_Feuilles", "Lierre", "Roseaux", "Gazon_", "Foret_", "Guirlande", "Nenuphars", "Nuage_Ecume", "Cascade", "Rive_" }     -- plantes, brins et écume : trop fins pour que leur ombre vaille son prix
+local function commence(nom, liste) for _, d in liste do if string.sub(nom, 1, #d) == d then return true end end; return false end
 local function gabarits(pieces, R, s)
 	local G, sansPBR = {}, 0
 	for c, src in pieces do
@@ -79,7 +80,7 @@ local function gabarits(pieces, R, s)
 		p.Name = matiere
 		p.Anchored, p.CanTouch, p.Massless = true, false, true
 		p.Color, p.Transparency = Color3.new(1, 1, 1), 0
-		p.CastShadow = not SANS_OMBRE[objet] and string.sub(objet, 1, 5) ~= "Rive_"
+		p.CastShadow = not commence(objet, SANS_OMBRE)
 		local arbre = string.find(objet, "^Arbre") or string.find(objet, "^Sapin") or objet == "Palmier"
 		local coll = if arbre then (if matiere == "Ecorce" then "Tronc" else "Non") else f.collision
 		if matiere == "Feuillage" or matiere == "Palmes" then coll = "Non" end
@@ -148,7 +149,7 @@ local function collisionsTerrain()
 end
 
 ----------------------------------------------------------------------- 5. poser
-local RAYON = { Reperes = { "Phare", "Moulin", "Moulin_Ailes", "Arbre_Geant", "Arche_Ruine", "Voilier", "Portail" }, Batiments = { "Maison", "Etal", "Fontaine", "Puits" }, Ouvrages = { "Pont", "Cascade", "Nuage", "Rive_" }, Rochers = { "Rocher", "Falaise", "Cristal" }, Nature = { "Arbre", "Sapin", "Palmier", "Buisson", "Fleurs", "Herbe", "Fougere", "Champignon", "Nenuphars", "Roseaux", "Souche" } }
+local RAYON = { Reperes = { "Phare", "Moulin", "Moulin_Ailes", "Arbre_Geant", "Arche_Ruine", "Voilier", "Portail" }, Batiments = { "Maison", "Etal", "Fontaine", "Puits" }, Ouvrages = { "Pont", "Cascade", "Nuage", "Rive_" }, Rochers = { "Rocher", "Falaise", "Paroi", "Affleurement", "Cristal" }, Nature = { "Arbre", "Sapin", "Palmier", "Buisson", "Fleurs", "Herbe", "Fougere", "Champignon", "Nenuphars", "Roseaux", "Souche", "Marguerites", "Coquelicots", "Lavande", "Trefles", "Grandes_Feuilles", "Lierre" } }
 local function dossierDe(objet)
 	for _, d in { "Reperes", "Batiments", "Ouvrages", "Rochers", "Nature" } do
 		for _, debut in RAYON[d] do if string.sub(objet, 1, #debut) == debut then return d end end
@@ -210,7 +211,7 @@ local function poser(G, racine, solOK, texVoile)
 			if e.t and (k.matiere == "Feuillage" or k.matiere == "Palmes") then
 				local sa = p:FindFirstChildOfClass("SurfaceAppearance"); if sa then sa.Color = c3(e.t) else p.Color = c3(e.t) end
 			end
-			if e.tourne then p.Anchored = true; p:SetAttribute("Axe", base.LookVector); p:SetAttribute("Centre", pos); p:AddTag("Tourne") end
+			if e.tourne then p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p:SetAttribute("Axe", base.LookVector); p:SetAttribute("Centre", pos); p:AddTag("Tourne") end
 			if seul then p.Name = e.o; p.Parent = dossiers[dossierDe(e.o)] else p.Parent = modele end
 			premier = premier or p
 			n += 1
@@ -222,6 +223,26 @@ local function poser(G, racine, solOK, texVoile)
 		if D.voiles[e.o] and texVoile then voile(premier, base, ech, texVoile, D.voiles[e.o]) end
 	end
 	return n, recales, manquants
+end
+
+----------------------------------------------------------------------- 5 bis. la prairie : ses modèles attendent dans ReplicatedStorage, le script « Nature » les sème autour du joueur
+local function preparerPrairie(G)
+	local ou = game:GetService("ReplicatedStorage")
+	local ancien = ou:FindFirstChild("Prairie"); if ancien then ancien:Destroy() end
+	local f = Instance.new("Folder"); f.Name = "Prairie"
+	local n = 0
+	for objet, g in G do
+		if commence(objet, { "Gazon_", "Foret_" }) then
+			local k = g[1]; local p = k.p:Clone(); p.Name = objet
+			p.Size = k.taille
+			p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+			pcall(function() p.RenderFidelity = Enum.RenderFidelity.Precise end)          -- déjà léger : inutile que Roblox le simplifie encore
+			p:SetAttribute("Centre", k.c); p:SetAttribute("Rotation", k.rot); p:SetAttribute("Haut", abs(k.rot:Inverse():VectorToWorldSpace(V3(0, 1, 0))))
+			p.Parent = f; n += 1
+		end
+	end
+	f.Parent = ou
+	return n
 end
 
 ----------------------------------------------------------------------- 6. le soleil, au bon endroit
@@ -260,6 +281,7 @@ return function()
 	local solOK = collisionsTerrain()
 	local racine = Instance.new("Folder"); racine.Name = NOM
 	local poses, recales, manquants = poser(G, racine, solOK, image(pieces, "Eau"))
+	local brins = preparerPrairie(G)
 	for _, em in workspace:GetDescendants() do             -- les particules d'eau reçoivent les images peintes
 		if em:IsA("ParticleEmitter") and em:GetAttribute("Image") then local id = image(pieces, em:GetAttribute("Image")); if id then em.Texture = id end end
 	end
@@ -270,10 +292,10 @@ return function()
 	local haut = kit; while haut.Parent and haut.Parent ~= workspace and haut.Parent ~= game:GetService("ServerStorage") do haut = haut.Parent end
 	if haut.Parent == workspace then haut.Name = "KitIlesDuPhare"; haut.Parent = game:GetService("ServerStorage") end
 	pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("Assembleur : îles du Phare") end)
-	print(string.format("✅ %d pièces posées (%d calées sur le relief), %d/6 textures de sol, échelle d'import ×%.3f, soleil %.2f h / %d°, en %.1f s", poses, recales, sols, s, heure, lat, os.clock() - t))
+	print(string.format("✅ %d pièces posées (%d calées sur le relief), %d/6 textures de sol, %d modèles d'herbe, échelle d'import ×%.3f, soleil %.2f h / %d°, en %.1f s", poses, recales, sols, brins, s, heure, lat, os.clock() - t))
 	if n < #cles then warn(string.format("⚠️ %d pièces du kit manquent sur %d", #cles - n, #cles)) end
 	for o in manquants do warn("⚠️ objet absent du kit : " .. o) end
 	if sansPBR > 0 then warn(string.format("⚠️ %d pièces sans texture : l'envoi des images n'est peut-être pas fini. Attends une minute, puis réimporte.", sansPBR)) end
 	if not solOK then warn("⚠️ le terrain ne répond pas aux rayons : les objets sont posés aux hauteurs calculées.") end
-	return { poses = poses, recales = recales, echelle = s, ecart = pire, sols = sols, sansPBR = sansPBR }
+	return { poses = poses, brins = brins, recales = recales, echelle = s, ecart = pire, sols = sols, sansPBR = sansPBR }
 end

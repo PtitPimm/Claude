@@ -21,20 +21,24 @@ def matiere(m, teinte=None):
     if (m, teinte) in _mt: return _mt[m, teinte]
     t = bpy.data.materials[m].copy(); nt = t.node_tree; bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); e = bsdf.inputs['Base Color']; tex = next(n for n in nt.nodes if n.type == 'TEX_IMAGE' and '_couleur' in n.image.name); c = teinte or glb.TEINTES.get(m, (0, (255, 255, 255)))[1]
     mul = nt.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs[0].default_value = 1; nt.links.new(tex.outputs[0], mul.inputs[6]); mul.inputs[7].default_value = (*lin(c), 1); s = mul.outputs[2]
-    if glb.base(m) == 'Feuillage':
+    if m in ('Feuillage', 'Roche'):
         a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Color'; k = nt.nodes.new('ShaderNodeMix'); k.data_type = 'RGBA'; k.blend_type = 'MULTIPLY'; k.inputs[0].default_value = 1; nt.links.new(s, k.inputs[6]); nt.links.new(a.outputs[0], k.inputs[7]); s = k.outputs[2]
     nt.links.new(s, e)
     if m in ('Feuillage', 'Palmes'):                          # découpe
         al = bsdf.inputs['Alpha']; [nt.links.remove(l) for l in list(al.links)]
         q = nt.nodes.new('ShaderNodeMath'); q.operation = 'GREATER_THAN'; q.inputs[1].default_value = .5; nt.links.new(tex.outputs[1], q.inputs[0]); nt.links.new(q.outputs[0], al)
-    if glb.base(m) == 'Peinture': pass
+    if m == 'Plantes':                                         # un brin n'est visible que d'un côté, comme dans Roblox
+        g = nt.nodes.new('ShaderNodeNewGeometry'); q = nt.nodes.new('ShaderNodeMath'); q.operation = 'SUBTRACT'; q.inputs[0].default_value = 1; nt.links.new(g.outputs['Backfacing'], q.inputs[1]); nt.links.new(q.outputs[0], bsdf.inputs['Alpha'])
     _mt[m, teinte] = t; return t
 _me = {}
+SANS_OMBRE = ('Gazon', 'Foret_', 'Herbe', 'Foug', 'Fleurs', 'Marg', 'Coqu', 'Lava', 'Tref', 'Grandes_F', 'Lierre', 'Guirlande', 'Nenu', 'Nuage', 'Cascade', 'Roseaux', 'Rive_')      # comme l'Assembleur
 def poser(K, nom, pos, yaw=0., ech=1., teinte=None, R=None):
+    L = []
     for m, me in K[nom]:
         tt = teinte if m in ('Feuillage', 'Palmes', 'Roche') else None; k = (nom, m, tt)
         if k not in _me: d = me.copy(); d.materials.clear(); d.materials.append(matiere(m, tt)); _me[k] = d
-        o = bpy.data.objects.new(f'{nom}_{m}', _me[k]); r = Matrix.Rotation(math.radians(yaw), 4, 'Z') if R is None else R; e = (ech,) * 3 if np.isscalar(ech) else ech; o.matrix_world = Matrix.Translation(B(pos)) @ r @ Matrix.Diagonal((e[0], e[2], e[1], 1)); bpy.context.scene.collection.objects.link(o)
+        o = bpy.data.objects.new(f'{nom}_{m}', _me[k]); o.visible_shadow = not nom.startswith(SANS_OMBRE); r = Matrix.Rotation(math.radians(yaw), 4, 'Z') if R is None else R; e = (ech,) * 3 if np.isscalar(ech) else ech; o.matrix_world = Matrix.Translation(B(pos)) @ r @ Matrix.Diagonal((e[0], e[2], e[1], 1)); bpy.context.scene.collection.objects.link(o); L.append(o)
+    return L
 
 def ciel(soleil=(42, -38), force=3.2, haut=(92, 168, 232), bas=(214, 234, 246), couleur=(255, 238, 208), dif=1.):
     """Soleil (hauteur, azimut) et dégradé de ciel, proches des réglages de la map."""
@@ -42,7 +46,7 @@ def ciel(soleil=(42, -38), force=3.2, haut=(92, 168, 232), bas=(214, 234, 246), 
     w = bpy.data.worlds.new('Ciel'); sc.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes['Background']; g = nt.nodes.new('ShaderNodeTexGradient'); mp = nt.nodes.new('ShaderNodeMapping'); tc = nt.nodes.new('ShaderNodeTexCoord'); r = nt.nodes.new('ShaderNodeValToRGB')
     mp.inputs['Rotation'].default_value = (0, math.radians(90), 0); mp.inputs['Location'].default_value = (.0, 0, 0); nt.links.new(tc.outputs['Generated'], mp.inputs[0]); nt.links.new(mp.outputs[0], g.inputs[0]); nt.links.new(g.outputs[0], r.inputs[0]); r.color_ramp.elements[0].position = .0; r.color_ramp.elements[0].color = (*lin(bas), 1); r.color_ramp.elements[1].position = .55; r.color_ramp.elements[1].color = (*lin(haut), 1)
     nt.links.new(r.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = dif; return d
-def rendu(fichier, oeil, cible, focale=35., taille=(1600, 900), ech=24, transparent=8, cadre=None):
+def rendu(fichier, oeil, cible, focale=35., taille=(1600, 900), ech=24, transparent=24, cadre=None):
     sc = bpy.context.scene; c = bpy.data.cameras.new('C'); c.lens = focale; c.clip_end = 6000; o = bpy.data.objects.new('C', c); o.location = B(oeil); o.rotation_euler = (B(cible) - B(oeil)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o); sc.camera = o
     if cadre is not None: sc.render.resolution_x, sc.render.resolution_y = taille; bpy.context.view_layer.update(); p, _ = o.camera_fit_coords(bpy.context.evaluated_depsgraph_get(), [v for q in cadre for v in B(q)]); o.location = p
     r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = taille; r.resolution_percentage = 100; cy = sc.cycles; cy.device = 'CPU'; cy.samples = ech; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .06; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.max_bounces = 3; cy.diffuse_bounces = 2; cy.glossy_bounces = 2; cy.transmission_bounces = 2; cy.transparent_max_bounces = transparent; cy.caustics_reflective = cy.caustics_refractive = False

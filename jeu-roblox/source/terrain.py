@@ -8,7 +8,7 @@ V, YB, NY = 4, -8, 40                              # taille d'un voxel, premier 
 SOUS = {BASALTE: BASALTE, LAVE: BASALTE, NEIGE: ROCHE, GRES: GRES}      # matière sous la surface (sinon : roche)
 
 def colonnes():
-    h, eau, z = relief(); m, pente = matieres(h, eau, z); f = lambda a, g=np.mean: g(np.stack([a[0::2, 0::2], a[1::2, 0::2], a[0::2, 1::2], a[1::2, 1::2]]), 0)
+    h, eau, z = relief(); m, pente = matieres(h, eau, z); m = nuances(m, h, eau, z, pente); f = lambda a, g=np.mean: g(np.stack([a[0::2, 0::2], a[1::2, 0::2], a[0::2, 1::2], a[1::2, 1::2]]), 0)
     return dict(h=f(h), eau=f(eau, np.max), m=m[1::2, 1::2], pente=f(pente), h2=h, eau2=eau, m2=m, pente2=pente, z=z)
 
 def voxels(c):

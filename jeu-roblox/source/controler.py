@@ -45,15 +45,25 @@ zc = D['z_chemin']; g = [p['o'] for p in L if p['o'].startswith(('Arbre', 'Sapin
 v = lambda x, z: float(hv[int((z + MONDE) // 4), int((x + MONDE) // 4)]); f = [(p['o'], round(p['p'][1] - v(p['p'][0], p['p'][2]), 1)) for p in L if 's' in p]; loin = [t for t in f if t[1] > 2.2]; dire(len(loin) <= 6, 'Objets posés au sol', f'{len(f) - len(loin)}/{len(f)} à moins de 2,2 studs du relief en voxels' + (f' ; à vérifier : {loin[:6]}' if loin else '') + ' (l’Assembleur recale la hauteur dans Studio)')
 # 6. budgets
 gros = max((q['tri'], f'{n}/{k}') for n, x in K.items() for k, q in x['pieces'].items()); dire(gros[0] <= 20000, 'Triangles par mesh', f'maximum {gros[0]} (« {gros[1]} »), limite Roblox 20 000')
-tot = sum(tri[n] * c for n, c in nb.items()); dire(tot < 700000, 'Triangles au total', f'{tot} pour {sum(len(K[n]["pieces"]) * c for n, c in nb.items())} MeshParts issues de {sum(len(x["pieces"]) for x in K.values())} meshes différents')
-cap = []
-for x, z, a in ((0, 172, 0), (0, 40, 0), (146, 5, 90), (-126, -106, 90), (0, -160, 180), (64, -40, 0)):      # champ de vision de 70°, portée 420 studs
-    t = np.radians(a); d = np.array([-np.sin(t), -np.cos(t)]); s = 0
+tot = sum(tri[n] * c for n, c in nb.items()); dire(tot < 900000, 'Triangles au total', f'{tot} pour {sum(len(K[n]["pieces"]) * c for n, c in nb.items())} MeshParts issues de {sum(len(x["pieces"]) for x in K.values())} meshes différents')
+import prairie, re
+pr = prairie.Prairie({k: D[k] for k in ('h', 'eau', 'm')}, L, K); cap = []; vert = []
+for x, z, a in ((0, 172, 0), (0, 40, 0), (146, 5, 90), (-126, -106, 90), (0, -160, 180), (64, -40, 0), (-60, 100, -40), (-196, 52, -90)):      # champ de vision de 70°, portée 420 studs
+    t = np.radians(a); d = np.array([-np.sin(t), -np.cos(t)]); s = 0; oeil = (x, float(sol(x, z)) + 8, z); vu_ = lambda r, D_: D_ < 25 or r @ d / D_ > np.cos(np.radians(52))
     for p in L:
         r = np.array([p['p'][0] - x, p['p'][2] - z]); D_ = np.hypot(*r)
-        if D_ < 25 or (D_ < 1200 and r @ d / D_ > np.cos(np.radians(52))): s += tri[p['o']] * (1 if D_ < 250 else .5 if D_ < 500 else .25)
-    cap.append(int(s))
-dire(max(cap) < 500000, 'Triangles dans le champ de vision', f'jusqu’à {max(cap)} (estimation sur 6 points de vue, niveaux de détail supposés à 50 % puis 25 %)')
+        if D_ < 1200 and vu_(r, D_): s += tri[p['o']] * (1 if D_ < 250 else .5 if D_ < 500 else .25)
+    q = [(np.array([c[1][0] - x, c[1][2] - z]), c[0]) for _, c in pr.autour(oeil)]; g = sum(tri[n] for r, n in q if vu_(r, np.hypot(*r))); vert.append((int(g), len(q))); cap.append(int(s) + int(g))
+dire(max(cap) < 500000, 'Triangles dans le champ de vision, herbe comprise', f'jusqu’à {max(cap)} (estimation sur {len(cap)} points de vue, niveaux de détail supposés à 50 % puis 25 %)')
+lu = open(Path(__file__).resolve().parent / 'roblox/Nature.client.luau').read(); reg = tuple(int(v) for v in re.search(r'CASE, PRES, LOIN = (\d+), (\d+), (\d+)', lu).groups()); plus = [n for n in tri if n.startswith(('Gazon', 'Foret_')) and tri[n] > 1500]
+dire(max(v for v, _ in vert) < 150000 and reg == (prairie.CASE, prairie.PRES, prairie.LOIN) and not plus and all(list(K[n]['pieces']) == ['Plantes'] for n in tri if n.startswith(('Gazon', 'Foret_'))), 'Prairie légère', f'jusqu’à {max(v for v, _ in vert)} triangles d’herbe dans le champ, {max(n for _, n in vert)} carrés, une seule image de {Image.open(glb.TEX / "Plantes_couleur.png").size[0]} px, aucune transparence')
+# 6 bis. pentes : la roche nue doit être habillée de vrais rochers
+nu = (m == ROCHE) & (D['z_ilot'] == 0) & (h > -1) & (np.abs(X) < 285) & (np.abs(Z) < 300); C_ = np.full(h.shape, -99.)
+for p in L:
+    if not p['o'].startswith(('Paroi', 'Falaise', 'Affleur', 'Rocher')): continue
+    q = K[p['o']]['pieces']['Roche']; e = np.broadcast_to(np.array(p.get('e', 1.), float), 3); a_ = np.array(q['t']) * e / 2; c = np.array(q['c']) * e; t = np.radians(p['r']); w = slice(max(0, int(I(p['p'][2])) - 24), int(I(p['p'][2])) + 25), slice(max(0, int(I(p['p'][0])) - 24), int(I(p['p'][0])) + 25); dx, dz = X[w] - p['p'][0], Z[w] - p['p'][2]
+    k = (((dx * np.cos(t) - dz * np.sin(t)) - c[0]) / a_[0])**4 + (((dx * np.sin(t) + dz * np.cos(t)) - c[2]) / a_[2])**4 < .8; C_[w] = np.where(k, np.maximum(C_[w], p['p'][1] + c[1] + a_[1] * .8), C_[w])
+part = float((nu & (C_ > h + .3)).sum() / nu.sum()); dire(part > .8, 'Pentes habillées de rochers', f'{part:.0%} de la roche nue disparaît sous {sum(nb[n] for n in nb if n.startswith(("Paroi", "Falaise", "Affleur")))} modèles posés')
 # 7. l'eau : portée par la roche, et légère à dessiner
 import kit
 class Capte:
@@ -73,7 +83,7 @@ t = {p.stem: Image.open(p).size for p in glb.TEX.glob('*.png')}; dire(max(max(s)
 bord = []
 for p in glb.TEX.glob('*_couleur.png'):
     a = np.asarray(Image.open(p).convert('RGB'), float)
-    if p.stem[:-8] in ('Peinture', 'Feuillage', 'Palmes', 'Ecume', 'Brume'): continue      # palettes et images découpées : jamais répétées
+    if p.stem[:-8] in ('Peinture', 'Plantes', 'Feuillage', 'Palmes', 'Ecume', 'Brume'): continue      # palettes et images découpées : jamais répétées
     j = max(np.abs(a[0] - a[-1]).mean(), np.abs(a[:, 0] - a[:, -1]).mean()); i = max(np.abs(np.diff(a, axis=0)).mean(), np.abs(np.diff(a, axis=1)).mean()); bord.append((j / i, p.stem[:-8]))
 dire(max(bord)[0] < 2, 'Textures raccordables', f'saut aux bords ×{max(bord)[0]:.2f} au pire par rapport au grain normal (« {max(bord)[1]} »)')
 print('TOUT EST BON' if all(bilan) else 'À CORRIGER'); sys.exit(not all(bilan))

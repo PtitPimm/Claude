@@ -163,6 +163,12 @@ def matieres(h, eau, z):
     for x, zz, r, y in ROCHERS_MER: m[(np.hypot(X - x, Z - zz) < r * 1.6) & (h > -3)] = ROCHE; m[(np.hypot(X - x, Z - zz) < r * .7) & (h > y * .74) & (pente < 1.4)] = HERBE
     return m, pente
 
+def nuances(m, h, eau, z, pente):
+    """Adoucit les passages d'une matière à l'autre : un ourlet de terre au pied des roches, de l'humus en plaques dans l'herbe.
+    Appliqué au terrain seulement, après le semis : aucun objet ne bouge."""
+    m = m.copy(); g2, g3 = bruit(34, 31), bruit(8, 32); pied = nd.binary_dilation(m == ROCHE, iterations=3); q = (m == HERBE) & (z['ilot'] == 0) & (h > 3)
+    m[q & pied & (g3 > .15)] = TERRE; m[q & (g2 + .35 * g3 > 1.45) & (z['chemin'] > 7) & (pente < .8)] = FORET; return m
+
 if __name__ == '__main__':
     import time, sys; t = time.time(); h, eau, z = relief(); m, p = matieres(h, eau, z); print('relief', round(time.time() - t, 1), 's')
     from PIL import Image

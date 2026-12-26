@@ -18,9 +18,9 @@ local sp = jeu:GetService("StarterPlayer"); sp.CharacterWalkSpeed, sp.CharacterU
 
 -- Terrain lisse
 local t = New("Terrain"); t.Name = "Terrain"; t.SmoothGrid = fs.readFile(fTerrain)
-t.Decoration, t.GrassLength = true, 0.35
+t.Decoration, t.GrassLength = true, 0.3                           -- l'herbe intégrée sert de duvet entre nos brins
 t.WaterColor, t.WaterReflectance, t.WaterTransparency, t.WaterWaveSize, t.WaterWaveSpeed = rgb(38, 150, 178), 0.35, 0.55, 0.16, 9
-for m, c in { Grass = { 112, 178, 82 }, LeafyGrass = { 86, 132, 74 }, Sand = { 240, 216, 168 }, Rock = { 168, 160, 156 }, Ground = { 188, 148, 104 }, Pavement = { 206, 190, 166 }, Snow = { 240, 246, 255 }, Basalt = { 74, 70, 84 }, Sandstone = { 214, 158, 112 } } do t:SetMaterialColor(Enum.Material[m], rgb(table.unpack(c))) end
+for m, c in { Grass = { 122, 134, 58 }, LeafyGrass = { 92, 96, 52 }, Sand = { 240, 216, 168 }, Rock = { 168, 160, 156 }, Ground = { 188, 148, 104 }, Pavement = { 206, 190, 166 }, Snow = { 240, 246, 255 }, Basalt = { 74, 70, 84 }, Sandstone = { 214, 158, 112 } } do t:SetMaterialColor(Enum.Material[m], rgb(table.unpack(c))) end
 t.Parent = ws
 creer("Clouds", { Cover = 0.52, Density = 0.55, Color = rgb(255, 250, 244), Enabled = true }, t)
 
@@ -81,7 +81,8 @@ end
 local ss = jeu:GetService("ServerStorage")
 local m = creer("ModuleScript", { Name = "Assembleur", Source = fs.readFile("roblox/Assembleur.luau") }, ss)
 creer("StringValue", { Name = "Donnees", Value = fs.readFile(fDonnees) }, m)
-creer("LocalScript", { Name = "Ambiance", Source = fs.readFile("roblox/Ambiance.client.luau") }, sp:FindFirstChildOfClass("StarterPlayerScripts") or creer("StarterPlayerScripts", {}, sp))
+local sps = sp:FindFirstChildOfClass("StarterPlayerScripts") or creer("StarterPlayerScripts", {}, sp)
+for _, nom in { "Ambiance", "Nature" } do creer("LocalScript", { Name = nom, Source = fs.readFile(`roblox/{nom}.client.luau`) }, sps) end
 
 fs.writeFile(sortie, roblox.serializePlace(jeu))
 local r = roblox.deserializePlace(fs.readFile(sortie)); local rt = r:GetService("Workspace"):FindFirstChildOfClass("Terrain")
