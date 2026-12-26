@@ -302,7 +302,7 @@ def brume_lointaine(I, D, force): k = (force * (1 - np.exp(-np.maximum(D - 120, 
 
 for _n, _m in META.items():                                                      # deuxième partie : réglages du plan modèle, ou les siens
     REGLAGES[_n] = dict(REGLAGES[_m['comme']]) if 'comme' in _m and _m['comme'] in REGLAGES else dict(net=None, flou=9 if not _m.get('nuit') else 7, rayons=0, halo=.95 if _m.get('nuit') else .5)
-for _n, _k in dict(lundi=dict(net=150., flou=4), mardi=dict(net=150., flou=4), mercredi=dict(net=95., flou=4), droit=dict(flou=6), cligne=dict(flou=0), foule2=dict(flou=4), saut=dict(flou=3), final=dict(flou=3), vol=dict(flou=4), fin=dict(net=36., flou=4, rayons=0), deux=dict(flou=16), sourire=dict(rayons=.20), zero=dict(halo=.9)).items(): REGLAGES[_n].update(_k)
+for _n, _k in dict(lundi=dict(net=150., flou=4), mardi=dict(net=150., flou=4), mercredi=dict(net=95., flou=4), droit=dict(flou=6), cligne=dict(flou=0), foule2=dict(flou=4), saut=dict(flou=3), final=dict(flou=3), vol=dict(flou=4), fin=dict(net=36., flou=4, rayons=0, expo=1.6), traces=dict(expo=1.9), deux=dict(flou=16), sourire=dict(rayons=.20), zero=dict(halo=.9)).items(): REGLAGES[_n].update(_k)
 def eclabousser(I, D, C, c, u):
     """Le plongeon : une gerbe de fines gouttes étirées par leur vitesse, et des ronds d'écume sur l'eau. Repère Blender ; u : secondes depuis l'entrée dans l'eau."""
     if u <= 0 or u > 1.25: return I
@@ -330,7 +330,7 @@ class Scene:
         n = s.p['nom']; nuit = s.p.get('nuit'); I = lin(s.f.image(i)); D = s.f.DT.astype(np.float32); C = tm.camera(s.p, i, W, H); t = i / IPS; act = None if s.a.vide else s.a.image(i); net = s.r['net']
         if n == 'plage': I, D = maree(I, D, C, -.1 + 7.4 * (max(0, t - .12) / 1.1) ** 1.5, t)
         if nuit:
-            I = I * 1.18; etoiles(I, D, C, t_abs)
+            I = I * s.r.get('expo', 1.18); etoiles(I, D, C, t_abs)
             if s.a.lampes is not None and s.a.lampes[i, :, 3].any(): eclairer(I, D, C, (s.a.lampes[i] * np.array([1, 1, 1, .42 / 1.4])).astype(np.float64), np.array([1., .62, .26]))
         if act is not None:
             o = ombres(s.a, i, D.astype(np.float64), C)
