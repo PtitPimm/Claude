@@ -56,6 +56,7 @@ C'est la partie la plus instructive.
 | Un tas de sable bouchait la rivière | Vue aérienne | Embouchure redessinée |
 | La porte de l'arbre géant flottait devant le tronc | Vue de la forêt | Porte encastrée, racines écartées |
 | Des étals tournaient le dos à l'arrivée | Vue du joueur | Étals pivotés |
+| Un rocher en équilibre au sommet du volcan | Vue du port | Rochers descendus au pied |
 
 > [!tip] La leçon
 > **Aucun** de ces défauts n'apparaissait dans les chiffres. Regarde ton monde à hauteur de joueur, souvent.
