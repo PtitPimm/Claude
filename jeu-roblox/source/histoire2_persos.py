@@ -58,6 +58,8 @@ class Bebe:
         o = leve if sort is None else sort; s.cou.location = (0, -1.2 - 9.4 * o, -1.55 + 1.75 * o); s.cou.rotation_euler = (tete[0], tete[1], tete[2])
         for r in s.yeux: r.rotation_euler = (regard[1], 0, regard[0])
         for hb in s.paup: hb[0].rotation_euler = (-.95 + 1.02 * clin, 0, 0); hb[1].rotation_euler = (.85 - .72 * clin, 0, 0)
+        for o in s.objets:
+            if o.name.startswith('eclat'): o.hide_render = o.hide_render or clin > .5
         for v in s.volets: v.scale = (1, 1, max(.02, volets) * 2.02)
         for o_, vu in [(x, allume) for x in s.jours] + [(x, not allume) for x in s.nuits]: o_.hide_render = o_.hide_render or not vu
         s.queue.rotation_euler = (.15, 0, .35 * math.sin(6 * (marche or 0))); s.lueur.data.energy = lueur

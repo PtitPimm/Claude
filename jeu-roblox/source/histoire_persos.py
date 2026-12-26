@@ -205,6 +205,8 @@ class Tortue:
         """centre : (x, y) Blender de la tête ; clin : 0 ouvert, 1 fermé ; regard : (côté, haut)."""
         E = s.E; s.cou.location = (centre[0], centre[1], (-1.35 + 1.95 * monte) * E + 1.2 * math.sin(temps * 1.6)); s.cou.rotation_euler = (pique, 0, cap)
         for r in s.yeux: r.rotation_euler = (regard[1], 0, regard[0])
+        for o in s.objets:
+            if o.name.startswith('eclat'): o.hide_render = o.hide_render or clin > .5                    # paupière baissée : plus de reflet
         for g, (h, b) in zip((-1, 1), s.paup): h.rotation_euler = (-.75 + 1.02 * clin, 0, 0); b.rotation_euler = (.62 - .4 * clin, 0, 0)
         for i, o in enumerate(s.ecume): k = 1 + .03 * math.sin(temps * 2.2 + i); o.location = (centre[0], centre[1] + 28, .5 + .1 * i); o.scale = (E * .95 * k * (.55 + .45 * min(1, monte * 1.6)),) * 3; o.hide_render = o.hide_render or monte <= .12
         for g, o in zip((-1, 1), s.nage): o.location = (ile[0] + g * (rayon[0] + 62), ile[1] - rayon[1] * .52, -9 + 17 * monte + 3 * math.sin(temps * 1.3 + g)); o.rotation_euler = (.1, -g * (.02 + .1 * math.sin(temps * 1.3)), g * -.45)

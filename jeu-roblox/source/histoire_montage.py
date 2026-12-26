@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import trailer_montage as tm
-from histoire import secousse
+from histoire import secousse; from histoire2 import META
 
 IPS = 60; W, H = SORTIE = (1080, 1920); tm.CLE = tm.IPS = IPS; ICI = Path(__file__).resolve().parent; POLICE = str(ICI.parent / 'trailer/police/Fredoka-Bold.ttf')
 SOLEIL = np.array([math.sin(math.radians(214)) * math.cos(math.radians(36)), math.cos(math.radians(214)) * math.cos(math.radians(36)), math.sin(math.radians(36))])       # vers le soleil, repère Blender
@@ -119,7 +119,7 @@ def vue(o, avant, ech, w, h):
 class Acteurs:
     """Les personnages d'un plan : images calculées une fois sur trois, le reste recalé pièce par pièce."""
     def __init__(s, dossier, p, G):
-        z = np.load(dossier / f"poses_{p['nom']}.npz"); s.M, s.O, s.ids, s.cles = z['M'].astype(np.float64), z['O'], z['ids'].astype(np.int64), z['cles'].tolist(); s.p, s.d, s.G = p, dossier, G; s.vide = len(s.ids) == 0; s.lire = lru_cache(6)(s._lire); s.P = np.zeros((len(G['V']), 3)); s.petit = ~G['tortue'][s.ids] if not s.vide else None
+        z = np.load(dossier / f"poses_{p['nom']}.npz"); s.M, s.O, s.ids, s.cles = z['M'].astype(np.float64), z['O'], z['ids'].astype(np.int64), z['cles'].tolist(); s.p, s.d, s.G = p, dossier, G; s.vide = len(s.ids) == 0; s.lire = lru_cache(6)(s._lire); s.P = np.zeros((len(G['V']), 3)); s.petit = ~G['tortue'][s.ids] if not s.vide else None; s.lampes = z['lampes'] if 'lampes' in z else None; s.secs = z['secs'] if 'secs' in z else None
     def geo(s, i): mondes(s.G['V'], s.G['dv'], s.ids, s.M[i], s.O[i], s.P); return s.P
     def tampon(s, i, C, w, h, ortho=False, vu=None): Z = np.full((h, w), 1e9); I = np.full((h, w), -1, np.int32); dessiner(s.P, s.G['F'], s.G['df'], s.ids, s.O[i] if vu is None else vu, C, ortho, Z, I); return Z, I
     def _lire(s, k):
@@ -220,6 +220,45 @@ def rayons(I, D, C, force):
 def halo(I, force):
     p = cv2.resize(np.clip(I - .68, 0, 3), (W // 4, H // 4), interpolation=cv2.INTER_AREA); s = sum(k * cv2.GaussianBlur(p, (0, 0), e) for e, k in ((3, .5), (9, .32), (26, .28))); return I + force * cv2.resize(s, (W, H), interpolation=cv2.INTER_LINEAR) * np.array([1.05, 1., .9], np.float32)
 _y, _x = np.mgrid[-1:1:H * 1j, -1:1:W * 1j]; VIGNETTE = (1 - .24 * np.clip((_x ** 2 * .7 + _y ** 2) / 1.7, 0, 1) ** 1.7)[..., None].astype(np.float32)
+@njit(cache=True, fastmath=True, parallel=True)
+def eclairer(I, D, C, L, coul):
+    """Lampes portées par les personnages : le décor autour d'elles s'éclaire (plus fort de face que de loin)."""
+    H, W = D.shape
+    for i in prange(H):
+        for j in range(W):
+            d = D[i, j]
+            if d > 400: continue
+            x = (j + .5 - C[13]) / C[12] * d; y = -(i + .5 - C[14]) / C[12] * d; X = C[0] + C[3] * x + C[6] * y + C[9] * d; Y = C[1] + C[4] * x + C[7] * y + C[10] * d; Z = C[2] + C[5] * x + C[8] * y + C[11] * d; k = 0.
+            for a in range(L.shape[0]):
+                if L[a, 3] > 0: q = (X - L[a, 0]) ** 2 + (Y - L[a, 1]) ** 2 + (Z - L[a, 2]) ** 2; k += L[a, 3] / (18. + 4.2 * q)
+            for c in range(3): I[i, j, c] *= 1. + k * coul[c]
+@njit(cache=True, fastmath=True, parallel=True)
+def etoiles(I, D, C, t):
+    """Ciel de nuit : une étoile au hasard dans chaque petite case du ciel, qui scintille."""
+    H, W = D.shape
+    for i in prange(H):
+        for j in range(W):
+            if D[i, j] < 3000: continue
+            x = (j + .5 - C[13]) / C[12]; y = -(i + .5 - C[14]) / C[12]; a = C[3] * x + C[6] * y + C[9]; b = C[4] * x + C[7] * y + C[10]; c = C[5] * x + C[8] * y + C[11]; r = math.sqrt(a * a + b * b + c * c); el = c / r
+            if el < .02: continue
+            u = math.atan2(b, a) * 26. * 57.3 / 60.; v = math.asin(el) * 26. * 57.3 / 60.; m, n = math.floor(u), math.floor(v); h = math.sin(m * 127.1 + n * 311.7) * 43758.5453; h -= math.floor(h); g = math.sin(m * 269.5 + n * 183.3) * 43758.5453; g -= math.floor(g); f = math.sin(m * 419.2 + n * 371.9) * 43758.5453; f -= math.floor(f)
+            if f < .35: continue
+            d2 = (u - m - .1 - .8 * h) ** 2 + (v - n - .1 - .8 * g) ** 2; e = (f - .3) ** 3 * 9. * (1. + .35 * math.sin(t * (2 + 5 * g) + 40 * h)) * math.exp(-d2 / (.0007 + .0012 * f)) * min(1., (el - .02) * 6.)
+            I[i, j, 0] += e * (.85 + .15 * h); I[i, j, 1] += e * .92; I[i, j, 2] += e * (1.1 - .15 * h)
+@njit(cache=True, fastmath=True, parallel=True)
+def faisceau(I, D, C, L, a, force):
+    """Le rayon du phare tourne : pour chaque pixel, distance entre le regard et l'axe du rayon, si rien ne le cache."""
+    H, W = D.shape; bx, by, bz = math.cos(a), math.sin(a), -.045
+    for i in prange(H):
+        for j in range(W):
+            x = (j + .5 - C[13]) / C[12]; y = -(i + .5 - C[14]) / C[12]; p, q, r = C[3] * x + C[6] * y + C[9], C[4] * x + C[7] * y + C[10], C[5] * x + C[8] * y + C[11]; n = math.sqrt(p * p + q * q + r * r); p /= n; q /= n; r /= n; ox, oy, oz = C[0] - L[0], C[1] - L[1], C[2] - L[2]; prof = D[i, j] * n; e = 0.
+            for g in (1., -1.):
+                ux, uy = bx * g, by * g; b = p * ux + q * uy + r * bz; d1 = p * ox + q * oy + r * oz; d2 = ux * ox + uy * oy + bz * oz; den = 1 - b * b
+                if den < 1e-5: continue
+                t = (b * d2 - d1) / den; s = (d2 - b * d1) / den
+                if t < .5 or s < 0 or t > prof: continue
+                X, Y, Z = ox + p * t - ux * s, oy + q * t - uy * s, oz + r * t - bz * s; l = 1.6 + .055 * s; e += math.exp(-(X * X + Y * Y + Z * Z) / (l * l)) * math.exp(-s / 190.) * min(3., 1.6 / math.sqrt(den) / (1 + .02 * s))
+            I[i, j, 0] += force * e * 1.; I[i, j, 1] += force * e * .86; I[i, j, 2] += force * e * .58
 def etalonner(I, chaud=1.):
     """Linéaire -> écran : contraste filmique doux, ombres froides, lumières chaudes, couleurs franches."""
     J = tm.srgb(np.clip(I, 0, 8) / (1 + np.clip(I - .8, 0, 8) * .55)); J = J + .16 * (J * J * (3 - 2 * J) - J) * 2; g = (J @ np.array([.3, .59, .11], np.float32))[..., None]; J = g + (J - g) * 1.17; J = J + (1 - g) ** 3 * np.array([-.012, .004, .026], np.float32) + chaud * g ** 1.5 * np.array([.034, .012, -.03], np.float32); return np.clip(J, 0, 1) * VIGNETTE
@@ -261,33 +300,45 @@ def decouper(L, D, plans):
 REGLAGES = {n: dict(net=n_, flou=f, rayons=r, halo=h) for n, n_, f, r, h in (('place', 17., 9, 0, .5), ('sauf', None, 17, 0, .5), ('boulanger', None, 9, 0, .5), ('pecheur', None, 10, 0, .55), ('poule', None, 13, 0, .5), ('question', None, 14, 0, .5), ('ancien', None, 17, 0, .5), ('midi', None, 7, 0, .5), ('regards', 13., 12, 0, .5), ('tremble', None, 15, 0, .5), ('plage', 40., 3, 0, .6), ('course', None, 9, 0, .55), ('choc', None, 14, 0, .5), ('tete', 400., 7, .55, .8), ('ile', 500., 0, 0, .7), ('oeil', None, 0, .35, .8), ('saute', None, 9, 0, .5), ('boucle', None, 14, 0, .5))}
 def brume_lointaine(I, D, force): k = (force * (1 - np.exp(-np.maximum(D - 120, 0) / 1400)) * (D < 4000))[..., None].astype(np.float32); return I * (1 - k) + np.array([.62, .78, .92], np.float32) * k
 
+for _n, _m in META.items():                                                      # deuxième partie : réglages du plan modèle, ou les siens
+    REGLAGES[_n] = dict(REGLAGES[_m['comme']]) if 'comme' in _m and _m['comme'] in REGLAGES else dict(net=None, flou=9 if not _m.get('nuit') else 7, rayons=0, halo=.95 if _m.get('nuit') else .5)
+for _n, _k in dict(lundi=dict(net=150., flou=4), mardi=dict(net=150., flou=4), mercredi=dict(net=95., flou=4), droit=dict(flou=6), cligne=dict(flou=0), foule2=dict(flou=4), saut=dict(flou=3), final=dict(flou=3), vol=dict(flou=4), fin=dict(net=36., flou=4, rayons=0), deux=dict(flou=16), sourire=dict(rayons=.45), zero=dict(halo=.9)).items(): REGLAGES[_n].update(_k)
 class Scene:
     def __init__(s, dossier, p, G): s.p, s.a, s.f = p, Acteurs(dossier, p, G), tm.Plan(dossier / 'fonds', p, 0); s.r = REGLAGES[p['nom']]; s.i0 = None
     def image(s, i, t_abs):
-        n = s.p['nom']; I = lin(s.f.image(i)); D = s.f.DT.astype(np.float32); C = tm.camera(s.p, i, W, H); t = i / IPS; act = None if s.a.vide else s.a.image(i); net = s.r['net']
+        n = s.p['nom']; nuit = s.p.get('nuit'); I = lin(s.f.image(i)); D = s.f.DT.astype(np.float32); C = tm.camera(s.p, i, W, H); t = i / IPS; act = None if s.a.vide else s.a.image(i); net = s.r['net']
         if n == 'plage': I, D = maree(I, D, C, -.1 + 7.4 * (max(0, t - .12) / 1.1) ** 1.5, t)
+        if nuit:
+            I = I * 1.18; etoiles(I, D, C, t_abs)
+            if s.a.lampes is not None and s.a.lampes[i, :, 3].any(): eclairer(I, D, C, (s.a.lampes[i] * np.array([1, 1, 1, .42 / 1.4])).astype(np.float64), np.array([1., .62, .26]))
         if act is not None:
             o = ombres(s.a, i, D.astype(np.float64), C)
-            if o: g = (o[0] * 1)[..., None]; I = I * (g + (1 - g) * np.array([.22, .29, .43], np.float32)) * o[1][..., None]
+            if o: g = (o[0] * 1)[..., None]; I = I * (g + (1 - g) * np.array([.34, .42, .58] if nuit else [.22, .29, .43], np.float32)) * o[1][..., None]
             c, al, Z, ids = act; dev = np.clip((D * 1.004 + .05 - Z) / (.02 * np.maximum(Z, 1)) * .5 + .5, 0, 1).astype(np.float32); al = al * (cv2.GaussianBlur(dev, (0, 0), .7) if (dev < 1).any() else 1)
             if net is None: m = al > .5; net = s.net(i)
-            if n in ('tete', 'ile'): u = s.a.G['tortue'][s.a.ids][np.maximum(ids, 0)] & (ids >= 0); k = (u * (.20 if n == 'tete' else .10)).astype(np.float32)[..., None]; c = c * (1 - k) + np.array([.62, .78, .92], np.float32) * k          # la tortue est loin : un peu d'air entre elle et nous
+            if n in ('tete', 'ile', 'sourire', 'fin'): u = s.a.G['tortue'][s.a.ids][np.maximum(ids, 0)] & (ids >= 0); k = (u * dict(ile=.10, fin=.35).get(n, .20)).astype(np.float32)[..., None]; c = c * (1 - k) + np.array([.05, .09, .20] if nuit else [.62, .78, .92], np.float32) * k          # la tortue est loin : un peu d'air entre elle et nous
             I = I * (1 - al[..., None]) + c * al[..., None]; D = np.where(al > .5, Z, D)
+        if nuit: faisceau(I, D.astype(np.float64), C, np.array([0., 190., 97.]), 1.9 + t_abs * .85, .17)
         if s.r['flou']: I = flou(I, D, net, s.r['flou'])
         if s.r['rayons']: I = rayons(I, D, C, s.r['rayons'])
-        return etalonner(halo(I, s.r['halo']))
+        return etalonner(halo(I, s.r['halo']), .15 if nuit else 1.6 if s.p.get('aube') else 1.)
     def net(s, i):
         """Distance du héros du plan (celui qui est le plus près du centre et le plus proche)."""
         C = tm.camera(s.p, i, W, H); q = s.a.M[i][s.a.O[i] & s.a.petit][:, :3, 3] - C[:3]; z = q @ C[9:12]; return float(np.percentile(z[z > 1], 25)) if len(z) else 20.
 
-def finir(I, p, i, t_abs, mots, total):
+ZOOMS = dict(lundi=(1.45, 2.6, 1.22, .40, .36), mardi=(.0, 1.2, 1.18, .24, .50), mercredi=(.55, 1.0, 1.30, .45, .40), droit=(1.35, 1.6, 1.12, .5, .33), montre=(0, 1.5, 1.04, .5, .5), essai1=(0, 1.3, 1.06, .5, .5), essai2=(.9, 1.2, 1.12, .5, .5), essai91=(0, 2.2, 1.08, .5, .55), aube=(0, 1.7, 1.06, .5, .5), un=(0, .9, 1.25, .5, .42), saut=(1.72, 1.8, 1.06, .5, .5))      # début, fin, grossissement, point visé
+VERT = (120, 236, 130)
+def finir(I, p, i, t_abs, mots, total, secs=None):
     """Secousse, sous-titres, petits gags et éclair d'impact."""
-    n, t = p['nom'], i / IPS; f = {'tremble': 26 * min(1, max(0, (t - .3) / .2)), 'tete': 13 * (1 - .5 * t / 1.7), 'plage': 5, 'oeil': 7 * math.exp(-max(0, t - .1) * 5)}.get(n, 0); ch = 14 * math.exp(-t * 11) if n in ('ile', 'choc') else 0; f += ch
+    n, t = p['nom'], i / IPS; f = {'tremble': 26 * min(1, max(0, (t - .3) / .2)), 'tete': 13 * (1 - .5 * t / 1.7), 'plage': 5, 'oeil': 7 * math.exp(-max(0, t - .1) * 5)}.get(n, 0) if secs is None or n in ('tremble', 'tete', 'plage', 'oeil') else min(62, 47 * float(secs[i])); ch = 14 * math.exp(-t * 11) if n in ('ile', 'choc') else 0; f += ch
+    if n in ZOOMS: a, b, q, cx, cy = ZOOMS[n]; u = min(1, max(0, (t - a) / (b - a))); z = 1 + (q - 1) * u * u * (3 - 2 * u); I = cv2.warpAffine(I, np.float32([[z, 0, W * cx * (1 - z)], [0, z, H * cy * (1 - z)]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
     if f > .2: dx, dy = secousse(t_abs, f); z = 1 + f / 300; I = cv2.warpAffine(I, np.float32([[z, 0, W / 2 * (1 - z) + dx], [0, z, H / 2 * (1 - z) + dy]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     if n in ('ile', 'choc', 'oeil') and t < .16: I = I + (1 - I) * .5 * (1 - t / .16) ** 2
+    if n == 'saut' and 0 <= t - 1.73 < .14: I = I + (1 - I) * .55 * (1 - (t - 1.73) / .14) ** 2
     if n == 'regards' and t > .42: k = .22 * min(1, (t - .42) / .1); g = I.mean(-1, keepdims=True); I = I * (1 - k * 2) + g * k * 2 * .92
     I = np.ascontiguousarray(np.clip(I, 0, 1).astype(np.float32))
-    if n == 'oeil' and t > .95: u = t - .95; S, _, _ = mot('MISSED: 1', 92, ROUGE); coller(I, S, W / 2, 470, 1 + .6 * math.exp(-u * 14) * math.cos(u * 22))
+    for q, a, b, texte, c in (('oeil', .95, 9, 'MISSED: 2', ROUGE), ('compte', .62, 9, 'MISSED: 1', ROUGE), ('zero', .35, 2.12, 'MISSED: 1', ROUGE), ('zero', 2.12, 9, 'MISSED: 0', VERT)):
+        if n == q and a < t <= b: u = t - a; S, _, _ = mot(texte, 92, c); coller(I, S, W / 2, 470, 1 + .6 * math.exp(-u * 14) * math.cos(u * 22))
     return sous_titres(I, t_abs, mots)
 
 def pieces(dossier): z = np.load(dossier / 'pieces.npz'); G = {k: z[k] for k in z}; G['V'] = G['V'].astype(np.float64); G['F'] = G['F'].astype(np.int64) + np.repeat(G['dv'][:-1], np.diff(G['df']))[:, None]; return G      # triangles numérotés sur l'ensemble des pièces
@@ -298,7 +349,7 @@ if __name__ == '__main__':
         if choix and p['nom'] not in choix: continue
         s = Scene(dossier, p, G)
         for i in range(0, p['n'], pas or 1):
-            J = finir(s.image(i, (p['debut'] + i) / IPS), p, i, (p['debut'] + i) / IPS, mots, total); B = tm.octets(np.ascontiguousarray(J).astype(np.float32), tm.GRAIN, i)
+            J = finir(s.image(i, (p['debut'] + i) / IPS), p, i, (p['debut'] + i) / IPS, mots, total, s.a.secs); B = tm.octets(np.ascontiguousarray(J).astype(np.float32), tm.GRAIN, i)
             if ff: ff.stdin.write(B.tobytes())
             else: Image.fromarray(B).save(f"{sortie}/r_{p['nom']}_{i:03d}.jpg", quality=92)
         print(p['nom'], p['n'], flush=True)
