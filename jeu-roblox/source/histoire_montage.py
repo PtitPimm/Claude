@@ -273,7 +273,7 @@ def coller(I, S, cx, cy, ech):
     h, w = S.shape[:2]; A = np.float32([[ech, 0, cx - w * ech / 2], [0, ech, cy - h * ech / 2]]); x0, x1, y0, y1 = max(0, int(cx - w * ech / 2) - 1), min(W, int(cx + w * ech / 2) + 2), max(0, int(cy - h * ech / 2) - 1), min(H, int(cy + h * ech / 2) + 2)
     if x1 <= x0 or y1 <= y0: return
     A[0, 2] -= x0; A[1, 2] -= y0; q = cv2.warpAffine(S, A, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR); I[y0:y1, x0:x1] = I[y0:y1, x0:x1] * (1 - q[..., 3:]) + q[..., :3]
-JAUNE, BLANC, ROUGE = (255, 214, 52), (255, 255, 255), (255, 92, 70); CLES = {'JUMPS': JAUNE, 'NOON': JAUNE, 'ME': JAUNE, 'NEW': JAUNE, 'BAKER': JAUNE, 'FISHERMAN': JAUNE, 'CHICKEN': JAUNE, 'WHY': JAUNE, 'NEVER': ROUGE, 'STILL': JAUNE, 'TURNED': ROUGE, 'MOVED': ROUGE, 'GONE': ROUGE, 'LIGHTHOUSE': JAUNE, 'SAW': JAUNE, 'TURTLE': JAUNE, 'COUNTS': ROUGE, 'JUMPED': JAUNE, 'TWICE': JAUNE}
+JAUNE, BLANC, ROUGE = (255, 214, 52), (255, 255, 255), (255, 92, 70); CLES = {'JUMPS': JAUNE, 'NOON': JAUNE, 'ME': JAUNE, 'NEW': JAUNE, 'BAKER': JAUNE, 'FISHERMAN': JAUNE, 'CHICKEN': JAUNE, 'WHY': JAUNE, 'NEVER': ROUGE, 'STILL': JAUNE, 'TURNED': ROUGE, 'MOVED': ROUGE, 'GONE': ROUGE, 'LIGHTHOUSE': JAUNE, 'SAW': JAUNE, 'TURTLE': JAUNE, 'COUNTS': ROUGE, 'JUMPED': JAUNE, 'TWICE': JAUNE}; CLES |= {m: JAUNE for m in 'HOUSE MONDAY TUESDAY WEDNESDAY JUMPING BABY TRACKS FOUNTAIN SMILED THREE TWO ONE TABLE BREAD SUN'.split()} | {m: ROUGE for m in 'MISSING STOPPED STARED LONG LOOKS BREATHED BLINKED STOOD FLYING BACK'.split()}
 def sous_titres(I, t, mots, y=1270, taille=104):
     """Deux ou trois mots à la fois, chacun arrive quand la voix le dit."""
     for bloc in mots:

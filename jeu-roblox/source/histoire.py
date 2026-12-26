@@ -175,15 +175,17 @@ if __name__ == '__main__':
         if mode == 'poses':
             V, F, dv, df = [], [], [0], [0]
             for o in pieces: me = o.data; me.calc_loop_triangles(); v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); t = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', t); V.append(v.reshape(-1, 3)); F.append(t.reshape(-1, 3)); dv.append(dv[-1] + len(V[-1])); df.append(df[-1] + len(F[-1]))
-            np.savez(sortie / 'pieces.npz', V=np.concatenate(V), F=np.concatenate(F), dv=dv, df=df, tortue=[o in T.t.objets for o in pieces])
+            np.savez(sortie / f'_pieces{os.getpid()}.npz', V=np.concatenate(V), F=np.concatenate(F), dv=dv, df=df, tortue=[o in T.t.objets for o in pieces]); os.replace(sortie / f'_pieces{os.getpid()}.npz', sortie / 'pieces.npz')
             for p in L:
                 if reste and p['nom'] not in reste: continue
-                vus = [jouer(p, i) for i in range(p['n'] + 1)]; ids = sorted(set().union(*vus)); M = np.zeros((p['n'] + 1, len(ids), 3, 4), np.float32); O = np.zeros((p['n'] + 1, len(ids)), bool); lampes = np.zeros((p['n'] + 1, 2, 4), np.float32); secs = np.zeros(p['n'] + 1, np.float32); rang = {k: j for j, k in enumerate(ids)}
-                for i in range(p['n'] + 1):
-                    for k in jouer(p, i): M[i, rang[k]] = np.array(pieces[k].matrix_world)[:3]; O[i, rang[k]] = True
-                    secs[i] = T.sec
+                N = p['n'] + 1; vus, mats, lampes, secs = [], [], np.zeros((N, 2, 4), np.float32), np.zeros(N, np.float32)
+                for i in range(N):
+                    vus.append(jouer(p, i)); mats.append([np.array(pieces[k].matrix_world, np.float32)[:3] for k in vus[-1]]); secs[i] = T.sec
                     for j, l in enumerate((T.o.l, T.b.lueur)):
                         if not l.hide_render: lampes[i, j] = (*l.matrix_world.translation, l.data.energy)
+                ids = sorted(set().union(*vus)); rang = {k: j for j, k in enumerate(ids)}; M = np.zeros((N, len(ids), 3, 4), np.float32); O = np.zeros((N, len(ids)), bool)
+                for i in range(N):
+                    for k, m in zip(vus[i], mats[i]): M[i, rang[k]] = m; O[i, rang[k]] = True
                 cles = choisir(M, O, p['n'], [j for i in range(1, p['n']) if vus[i] != vus[i - 1] for j in (i - 1, i)]); np.savez(sortie / f"poses_{p['nom']}.npz", M=M, O=O, ids=ids, cles=cles, lampes=lampes, secs=secs); print(p['nom'], len(ids), 'pièces', len(cles), 'images', flush=True)
             sys.exit()
         q, m = map(int, reste[0].split('/')); noms = reste[1:]; (sortie / 'persos').mkdir(exist_ok=True); sols_y = dict(pecheur=4.8, poule=10.3, course=41., choc=41., tete=41., oeil=41., saute=41., boucle=41., ile=-.1)
