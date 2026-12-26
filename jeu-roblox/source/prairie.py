@@ -5,6 +5,7 @@ from plan import HERBE, FORET, MONDE
 
 CASE, PRES, LOIN = 8, 56, 136                                     # studs : côté d'une case, rayon des brins fins, rayon des brins larges
 SORTES = {1: dict(pres=('Gazon_A', 'Gazon_B'), petit='Gazon_Petit', bord='Gazon_Bord', loin='Gazon_Loin'), 2: dict(pres=('Foret_A', 'Foret_A'), petit='Foret_Petit', bord='Foret_Bord', loin='Foret_Loin')}
+VENT = 40                                                          # rayon où l'herbe ondule
 COINS = ((0, 0), (-2, -2), (2, -2), (-2, 2), (2, 2))
 def hasard(i, k, c): v = np.sin(i * 127.1 + k * 311.7 + c * 74.7) * 43758.5453; return v - np.floor(v)
 def ampleur(x, z): return np.clip(1 + .3 * np.sin(x / 19 + 2) * np.cos(z / 15) + .12 * np.sin(x / 7 + z / 9), .68, 1.35)      # de grandes vagues de hauteur : herbe haute ici, rase là
@@ -51,7 +52,7 @@ class Prairie:
                     D = np.linalg.norm(np.subtract(q[1], oeil))
                     if D < (pres if q[5] else loin): yield (i, k, n), q
     # --- pour Blender
-    def regler(s, K, oeil, pres=PRES, loin=LOIN):
+    def regler(s, K, oeil, pres=PRES, loin=LOIN, temps=None, vent=(9, -5)):
         import math; from mathutils import Vector, Matrix; from apercu import poser, B
         vus = set()
         for cle, (nom, p, n, yaw, a, _) in s.autour(oeil, pres, loin):
@@ -59,6 +60,15 @@ class Prairie:
             if cle not in s.objets: s.objets[cle] = poser(K, nom, p, R=Vector((0, 0, 1)).rotation_difference(B(n).normalized()).to_matrix().to_4x4() @ Matrix.Rotation(math.radians(yaw), 4, 'Z'), ech=(1, a, 1))
         for cle, L in s.objets.items():
             for o in L: o.hide_render = cle not in vus
+        if temps is not None:                                      # les mêmes vagues de vent que le script du jeu
+            F = np.hypot(*vent); sx, sz = np.array(vent) / F; force = min(F / 10, 1.5); axe = B((sz, 0, -sx))
+            for cle in vus:
+                nom, p, n, _, _, proche = s.cases[cle[0], cle[1]][cle[2]]; x, z = (cle[0] + .5) * CASE, (cle[1] + .5) * CASE
+                if not proche or np.hypot(x - oeil[0], z - oeil[2]) > VENT + CASE: continue
+                q = (x * sx + z * sz) * .16; f = force * (.45 + np.sin(temps * 1.5 - q) + .45 * np.sin(temps * 3.3 - q * 2.1 + z * .2))
+                for o in s.objets[cle]:
+                    if 'repos' not in o: o['repos'] = [v for r in o.matrix_world for v in r]
+                    M = Matrix([o['repos'][k:k + 4] for k in range(0, 16, 4)]); c = M.translation.copy(); o.matrix_world = Matrix.Translation(c + B((sx * f * .05, 0, sz * f * .05))) @ Matrix.Rotation(f * .02, 4, axe) @ Matrix.Translation(-c) @ M
         return vus
 
 def exporter(B, sortie, oeils=((0, 24, 150), (-126, 26, -96), (60, 30, 100), (-190, 24, 40))):

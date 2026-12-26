@@ -67,7 +67,7 @@ def monter(b, terrain, chemin_glb, placements):
     fx = effets.Effets(placements)
     for p in json.load(open(placements)): poser(K, p['o'], p['p'], p['r'], 1. if 'e' not in p else p['e'], tuple(p['t']) if 't' in p else None)
     pr = prairie.Prairie(d, json.load(open(placements)), json.load(open(Path(terrain).parent / 'kit.json'))); regler = fx.regler
-    fx.regler = lambda t, oeil: (regler(t, oeil), pr.regler(K, oeil))                          # l'herbe pousse autour de la caméra, comme dans le jeu
+    fx.regler = lambda t, oeil: (regler(t, oeil), pr.regler(K, oeil, temps=t))                          # l'herbe pousse autour de la caméra, comme dans le jeu
     return fx
 if __name__ == '__main__':
     _, terrain, chemin_glb, pl, sortie, ech, larg, *noms = sys.argv; fx = monter(True, terrain, chemin_glb, pl); ciel((36, 214 - 0), 3.6, (74, 152, 226), (212, 234, 246), (255, 232, 196), .95); brume(); larg = int(larg)

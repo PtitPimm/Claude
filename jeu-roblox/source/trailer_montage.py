@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 IPS, SORTIE = 24, (1920, 1080); FIN = 60                      # FIN : images tenues après le dernier plan
-TITRES = {'mer': "Cap sur l'île", 'place': 'Une place pour se retrouver', 'moulin': 'Six parcelles, un moulin', 'port': 'Un port au bord du monde', 'foret': 'Une forêt profonde', 'ruines': 'Des ruines oubliées', 'crique': 'Une crique secrète', 'cascade': 'Et tout là-haut, le phare'}
+TITRES = {'mer': "Cap sur l'île", 'place': 'Une place pour se retrouver', 'moulin': 'Six parcelles, un moulin', 'port': 'Un port au bord du monde', 'pre': 'Des prés en fleurs', 'foret': 'Une forêt profonde', 'ruines': 'Des ruines oubliées', 'cascade': 'Et tout là-haut, le phare'}
 AILES = np.array([-199.8, 0., 41.])                                   # axe du moulin, repère Blender (x, -z, y)
 
 def srgb(x): x = np.clip(x, 0, 1); return np.where(x <= .0031308, 12.92 * x, 1.055 * x ** (1 / 2.4) - .055).astype(np.float32)

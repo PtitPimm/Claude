@@ -55,7 +55,9 @@ def rendu(fichier, oeil, cible, focale=35., taille=(1600, 900), ech=24, transpar
 def sol(y=0., coul=(150, 196, 108), t=900):
     bpy.ops.mesh.primitive_plane_add(size=t, location=(0, 0, y)); o = bpy.context.object; m = bpy.data.materials.new('Sol'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*lin(coul), 1); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .95; o.data.materials.append(m)
 PLANCHES = {
-    'nature': (['Arbre_Rond', 'Arbre_Large', 'Arbre_Haut', 'Sapin', 'Sapin_Petit', 'Palmier', 'Buisson', 'Buisson_Haut', 'Fleurs_Roses', 'Fleurs_Jaunes', 'Fleurs_Bleues', 'Herbe_Haute', 'Fougere', 'Champignon', 'Nenuphars', 'Roseaux', 'Souche', 'Rocher_A', 'Rocher_B', 'Rocher_C', 'Rocher_Plat', 'Falaise', 'Cristal'], 100),
+    'nature': (['Arbre_Rond', 'Arbre_Large', 'Arbre_Haut', 'Sapin', 'Sapin_Petit', 'Palmier', 'Buisson', 'Buisson_Haut', 'Champignon', 'Nenuphars', 'Souche', 'Cristal'], 100),
+    'roches': (['Falaise', 'Paroi_A', 'Paroi_B', 'Paroi_C', 'Affleurement', 'Rocher_A', 'Rocher_B', 'Rocher_C', 'Rocher_Plat'], 92),
+    'plantes': (['Gazon_A', 'Gazon_B', 'Gazon_Loin', 'Foret_A', 'Herbe_Haute', 'Fougere', 'Grandes_Feuilles', 'Lavande', 'Marguerites', 'Coquelicots', 'Fleurs_Roses', 'Fleurs_Jaunes', 'Fleurs_Bleues', 'Trefles', 'Roseaux', 'Lierre'], 46),
     'batiments': (['Phare', 'Moulin', 'Arbre_Geant', 'Maison_A', 'Maison_B', 'Voilier', 'Arche_Ruine', 'Portail'], 170),
     'ouvrages': (['Fontaine', 'Pont_Pierre', 'Pont_Casse', 'Ponton', 'Mur_Ruine', 'Colonne', 'Colonne_Cassee', 'Etal_Rouge', 'Etal_Violet'], 95),
     'mobilier': (['Barque', 'Puits', 'Cloture_Ronde', 'Cloture', 'Lanterne', 'Banc', 'Panneau', 'Tonneau', 'Caisse', 'Coffre', 'Guirlande', 'Mat_Fanions', 'Pot_Fleurs', 'Nuage_Ecume'], 105)}
@@ -67,7 +69,7 @@ if __name__ == '__main__':
         for n in L:
             A = np.array([[np.array(p['c']) - np.array(p['t']) / 2, np.array(p['c']) + np.array(p['t']) / 2] for p in F[n]['pieces'].values()]); lo, hi = A[:, 0].min(0), A[:, 1].max(0); w = hi[0] - lo[0]
             if x + w > larg and x: x, z, prof = 0., z - prof - 5, 0.
-            poser(K, n, (x - lo[0], 0 if n not in ('Guirlande', 'Ponton') else 5, z - hi[2]), 0); x += w + 3; prof = max(prof, hi[2] - lo[2]); mx = max(mx, x); boites += [np.array([x - w - 3, 0, z - hi[2] + lo[2]]) + np.array([a, b, c]) * (hi - lo) for a in (0, 1) for b in (0, 1) for c in (0, 1)]
+            poser(K, n, (x - lo[0], 0 if n not in ('Guirlande', 'Ponton', 'Lierre') else 5, z - hi[2]), 0); x += w + 3; prof = max(prof, hi[2] - lo[2]); mx = max(mx, x); boites += [np.array([x - w - 3, 0, z - hi[2] + lo[2]]) + np.array([a, b, c]) * (hi - lo) for a in (0, 1) for b in (0, 1) for c in (0, 1)]
         prof_t = -z + prof; c = np.array([mx / 2, 5, -prof_t / 2])
         # la façade regarde -Z : la caméra se place côté -Z
         d = max(mx, prof_t * 1.3) * (1.25 if pl in PLANCHES else 1.5); rendu(f'{sortie}/{pl}.jpg', c + [d * .28, d * (.62 if pl != 'batiments' else .45), -d * .85], c, 40, (1280, 800), 16, cadre=boites)

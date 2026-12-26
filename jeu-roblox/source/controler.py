@@ -79,6 +79,14 @@ for v_ in lx['vie']:
     q = lx['effets'].get(v_['style'])
     if q: c_ = par.setdefault(tuple(np.round(np.array(v_['p'])[[0, 2]])), [0, 0, 0]); viv = q['debit'] * np.mean(q['duree']); c_[0] += q['debit']; c_[1] += viv; c_[2] += viv * surf(q['taille']) * v_['ech']**2
 dire(all(c_[0] <= 25 and c_[1] <= 25 for c_ in par.values()), 'Effets d’eau légers', ' ; '.join(f'{c_[0]:.0f} particules/s, {c_[1]:.0f} à l’écran, {c_[2]:.0f} studs² de transparence' for c_ in par.values()))
+# une feuille n'a qu'une face visible dans Roblox : il faut que ce soit celle du dessus
+b_ = (Path(__file__).resolve().parent.parent / 'map/KitIlesDuPhare.glb').read_bytes(); n_ = int.from_bytes(b_[12:16], 'little'); J_ = json.loads(b_[20:20 + n_]); b_ = b_[28 + n_:]
+def lire_(i): a_ = J_['accessors'][i]; v_ = J_['bufferViews'][a_['bufferView']]; return np.frombuffer(b_, {5126: 'f4', 5125: 'u4', 5123: 'u2'}[a_['componentType']], a_['count'] * {'SCALAR': 1, 'VEC3': 3}[a_['type']], v_.get('byteOffset', 0) + a_.get('byteOffset', 0)).reshape(-1, {'SCALAR': 1, 'VEC3': 3}[a_['type']])
+haut_ = {}
+for m_ in J_['meshes']:
+    nom_ = m_['name'].split('__')[0]
+    if nom_ in ('Fougere', 'Grandes_Feuilles', 'Trefles', 'Marguerites', 'Coquelicots', 'Fleurs_Roses', 'Fleurs_Jaunes', 'Fleurs_Bleues'): p_ = m_['primitives'][0]; P_ = lire_(p_['attributes']['POSITION'])[lire_(p_['indices']).reshape(-1, 3)]; y_ = np.cross(P_[:, 1] - P_[:, 0], P_[:, 2] - P_[:, 0])[:, 1]; haut_[nom_] = y_[y_ > 0].sum() / np.abs(y_).sum()
+pire_ = min(haut_, key=haut_.get); dire(len(haut_) == 8 and haut_[pire_] > .8, 'Plantes visibles du dessus', f'au moins {haut_[pire_]:.0%} de la surface des feuilles et des pétales (« {pire_} »)')
 t = {p.stem: Image.open(p).size for p in glb.TEX.glob('*.png')}; dire(max(max(s) for s in t.values()) <= 1024, 'Textures', f'{len(t)} images, {max(max(s) for s in t.values())} px au maximum')
 bord = []
 for p in glb.TEX.glob('*_couleur.png'):

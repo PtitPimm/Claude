@@ -10,23 +10,25 @@ HAUT = np.array([0., 1, 0])
 class Tas:
     """Empile des triangles, puis les verse d'un coup dans le modèle."""
     def __init__(s, m): s.m, s.r, s.P, s.U, s.N = m, m.r, [], [], []
-    def tri(s, P, U, col, N):
-        """P : 3 points ; U : (travers -1..1, hauteur 0..1) par point ; N : une normale ou trois."""
-        i = COL[col]; U = np.asarray(U, float); s.P.append(np.asarray(P, float)); s.U.append(np.c_[(i % 16 + .5 + U[:, 0] * .3) / 16, 1 - (i // 16 + 1 - (.02 + .96 * np.clip(U[:, 1], 0, 1))) / 2]); s.N.append(np.broadcast_to(np.asarray(N, float), (3, 3)))
-    def quad(s, a, b, c, d, U, col, N): s.tri([a, b, c], [U[0], U[1], U[2]], col, N); s.tri([a, c, d], [U[0], U[2], U[3]], col, N)
+    def tri(s, P, U, col, N, libre=False):
+        """P : 3 points ; U : (travers -1..1, hauteur 0..1) par point ; N : une normale. Une face ne se voit que d'un côté : celui de N, sauf si `libre`."""
+        P = np.asarray(P, float); U = np.asarray(U, float)
+        if not libre and np.cross(P[1] - P[0], P[2] - P[0]) @ N < 0: P, U = P[::-1], U[::-1]
+        i = COL[col]; s.P.append(P); s.U.append(np.c_[(i % 16 + .5 + U[:, 0] * .3) / 16, 1 - (i // 16 + 1 - (.02 + .96 * np.clip(U[:, 1], 0, 1))) / 2]); s.N.append(np.broadcast_to(np.asarray(N, float), (3, 3)))
+    def quad(s, a, b, c, d, U, col, N, libre=False): s.tri([a, b, c], [U[0], U[1], U[2]], col, N, libre); s.tri([a, c, d], [U[0], U[2], U[3]], col, N, libre)
     def brin(s, p, dir, h, w, courbe=.5, col='vert', seg=2, face=1, t0=0., vert=.8):
         """Un brin : `seg` étages, 2·seg-1 triangles. `dir` : côté où il penche ; `face` : côté visible."""
         d = np.array([np.sin(dir), 0, np.cos(dir)]); l = np.array([d[2], 0, -d[0]]) * w / 2 * face; p = np.asarray(p, float); f = lambda t: p + d * courbe * h * t**1.8 + HAUT * h * t * (1 - .18 * courbe * t); g = d * face; n = nrm(HAUT * vert + g * (1 - vert)); T = [i / seg for i in range(seg + 1)]
         for a, b in zip(T[:-1], T[1:]):
             wa, wb = 1 - .75 * a**1.5, 1 - .75 * b**1.5; ua, ub = t0 + (1 - t0) * a, t0 + (1 - t0) * b
-            if b == 1: s.tri([f(a) - l * wa, f(a) + l * wa, f(1)], [(-1, ua), (1, ua), (0, 1)], col, n)
-            else: s.quad(f(a) - l * wa, f(a) + l * wa, f(b) + l * wb, f(b) - l * wb, [(-1, ua), (1, ua), (1, ub), (-1, ub)], col, n)
+            if b == 1: s.tri([f(a) - l * wa, f(a) + l * wa, f(1)], [(-1, ua), (1, ua), (0, 1)], col, n, True)
+            else: s.quad(f(a) - l * wa, f(a) + l * wa, f(b) + l * wb, f(b) - l * wb, [(-1, ua), (1, ua), (1, ub), (-1, ub)], col, n, True)
     def feuille(s, p, dir, L, w, monte=.5, tombe=.6, col='large', pli=.25):
         """Feuille large pliée sur sa nervure : 6 triangles, visible du dessus."""
         d = np.array([np.sin(dir), 0, np.cos(dir)]); l = np.array([d[2], 0, -d[0]]); p = np.asarray(p, float); f = lambda t: p + d * L * t * (1 - .12 * t) + HAUT * L * (monte * t - tombe * t**2.2); A = [(0, 0), (.42, 1), (.74, .74), (1, 0)]
         for sg in (-1, 1):
             q = [f(t) + l * sg * w / 2 * k + HAUT * pli * w * k * .5 for t, k in A]; c = [f(t) for t, _ in A]; n = nrm(HAUT + d * .25 - l * sg * .35)
-            for P, U in (((c[0], q[1], c[1]), ((0, .05), (sg, .45), (0, .45))), ((c[1], q[1], q[2]), ((0, .45), (sg, .45), (sg, .75))), ((c[1], q[2], c[3]), ((0, .45), (sg, .75), (0, 1)))): s.tri(*((P, U) if sg > 0 else (P[::-1], U[::-1])), col, n)
+            for P, U in (((c[0], q[1], c[1]), ((0, .05), (sg, .45), (0, .45))), ((c[1], q[1], q[2]), ((0, .45), (sg, .45), (sg, .75))), ((c[1], q[2], c[3]), ((0, .45), (sg, .75), (0, 1)))): s.tri(P, U, col, n)
     def fleur(s, c, r, nb, petale, coeur, R=None, creux=.25, large=.62):
         """Corolle : 2 triangles par pétale, 3 pour le cœur."""
         R = np.eye(3) if R is None else R; c = np.asarray(c, float); a0 = s.r.random() * 6; n = nrm(R @ HAUT * .7 + HAUT * .5); q = lambda a, k, y: c + R @ np.array([np.sin(a) * k * r, y * r, np.cos(a) * k * r])
@@ -73,7 +75,7 @@ def fougere(m, nb=8, L=2.7, ton=('fougere', 'fougere2')):
         a = i * 2 * np.pi / nb + r.normal(0, .16); d = np.array([np.sin(a), 0, np.cos(a)]); l = np.array([d[2], 0, -d[0]]); l_ = L * r.uniform(.78, 1.08); mo = r.uniform(.75, 1.05); col = ton[i % len(ton)]; f = lambda t: d * l_ * t * (1 - .1 * t) + HAUT * (l_ * (mo * t - .82 * mo * t**2.1) - .05); nb_f = 8
         for k in range(nb_f):
             t = .12 + .86 * k / nb_f; e = l_ * .36 * np.sin(np.pi * min(1, .28 + .72 * t))**.8; b = l_ * .062
-            for sg in (-1, 1): c = f(t); n = nrm(HAUT + d * .3 + l * sg * .2); P = [c - d * b, c + d * b, c + l * sg * e + d * e * .42 - HAUT * e * .22]; U = [(-.6, .25 + .5 * t), (.6, .25 + .5 * t), (0, .55 + .45 * t)]; s.tri(*((P, U) if sg < 0 else (P[::-1], U[::-1])), col, n)
+            for sg in (-1, 1): c = f(t); n = nrm(HAUT + d * .3 + l * sg * .2); P = [c - d * b, c + d * b, c + l * sg * e + d * e * .42 - HAUT * e * .22]; U = [(-.6, .25 + .5 * t), (.6, .25 + .5 * t), (0, .55 + .45 * t)]; s.tri(P, U, col, n)
         s.tri([f(.84) - l * .05, f(.84) + l * .05, f(1)], [(-1, .8), (1, .8), (0, 1)], col, HAUT)
     return s.verse()
 
