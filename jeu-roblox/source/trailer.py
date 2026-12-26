@@ -7,7 +7,7 @@ from scipy.interpolate import CubicSpline
 import apercu, monde
 from apercu import B, lin
 
-ICI = Path(__file__).resolve().parent; IPS, PAS = 24, 3; SERRE = {'cascade': 1}                 # 24 images/s ; une image calculée sur trois, le montage déduit les autres. L'eau qui tombe, elle, ne se déduit pas : tout est calculé
+ICI = Path(__file__).resolve().parent; IPS, PAS = 24, 3; SERRE = {'cascade': 1, 'pre': 2}                 # 24 images/s ; une image calculée sur trois, le montage déduit les autres. L'eau qui tombe, elle, ne se déduit pas : tout est calculé
 # nom, durée (images), clés (œil, cible, focale) réparties régulièrement. Repère de la map : x vers l'est, y vers le haut, z vers le sud.
 PLANS = [
     ('mer', 96, [((-120, 9, 400), (0, 46, -60), 32), ((-84, 13, 345), (0, 46, -60), 32), ((-50, 22, 290), (0, 46, -60), 32)]),
@@ -53,11 +53,14 @@ if __name__ == '__main__':
     mode, sortie, *noms = sys.argv[1:]; sortie = Path(sortie); sortie.mkdir(parents=True, exist_ok=True); t0 = time.time(); fx = monde.monter(True, str(ICI / 'build/terrain.npz'), str(ICI.parent / 'map/KitIlesDuPhare.glb'), str(ICI / 'build/placements.json')); apercu.ciel((36, 214), 3.6, (74, 152, 226), (212, 234, 246), (255, 232, 196), .95); monde.brume(); regler = eau_vivante(fx)
     print('scène prête', round(time.time() - t0, 1), 's', flush=True); large = tuple(map(int, os.environ.get('TAILLE', '1280x720').split('x'))); ech = int(os.environ.get('ECH', 8)); cam = reglages((480, 270) if mode == 'repere' else large, 3 if mode == 'repere' else ech, mode == 'images'); debut = 0
     json.dump([dict(zip(('nom', 'n', 'oeil', 'cible', 'focale'), (nom, n, *(v.tolist() for v in chemin(c, n + 1, nom == 'envol'))))) | dict(pas=SERRE.get(nom, PAS)) for nom, n, c in PLANS], open(sortie / 'plans.json', 'w'))
-    for nom, n, cles in PLANS:
-        O, C, F = chemin(cles, n + 1, nom == 'envol')
-        if not noms or nom in noms:
-            for i in ((0, n // 2, n) if mode == 'repere' else range(0, n + 1, SERRE.get(nom, PAS))):
-                f = sortie / (f'{nom}_{i:03d}' + ('.jpg' if mode == 'repere' else '.exr'))
-                if mode == 'images' and f.exists(): continue
-                t = time.time(); regler((debut + i) / IPS, O[i]); bpy.context.scene.cycles.seed = i + 1; part = f.with_name('_' + f.name); filmer(cam, O[i], C[i], F[i], part); os.replace(part, f); print(nom, i, round(time.time() - t, 1), 's', flush=True)
-        debut += n
+    for passe in (2, 1) if mode == 'images' else (1,):                      # d'abord une image sur deux partout : un premier montage est possible à mi-chemin
+        debut = 0
+        for nom, n, cles in PLANS:
+            O, C, F = chemin(cles, n + 1, nom == 'envol')
+            if not noms or nom in noms:
+                for i in ((0, n // 2, n) if mode == 'repere' else range(0, n + 1, passe * SERRE.get(nom, PAS))):
+                    f = sortie / (f'{nom}_{i:03d}' + ('.jpg' if mode == 'repere' else '.exr'))
+                    if mode == 'images' and f.exists(): continue
+                    t = time.time(); regler((debut + i) / IPS, O[i]); bpy.context.scene.cycles.seed = i + 1; part = f.with_name('_' + f.name); filmer(cam, O[i], C[i], F[i], part); os.replace(part, f); print(nom, i, round(time.time() - t, 1), 's', flush=True)
+            debut += n
+        if mode == 'images': (sortie / f'passe{passe}_{"-".join(noms)}').touch()
