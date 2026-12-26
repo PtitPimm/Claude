@@ -179,13 +179,25 @@ def ombres(act, i, D, C):
     o, k = np.ones(D.shape, np.float32), np.ones(D.shape, np.float32); ombrer(D, C, S, ZS, U, ZU, SOLEIL, o, k); return cv2.GaussianBlur(o, (0, 0), 1.1), cv2.GaussianBlur(k, (0, 0), 2.2)
 
 def bruit(x, y, g): x, y = x + 7. * np.sin(y * .13 + g), y + 5. * np.sin(x * .17 - g); return np.sin(x * 1.0 + g) * np.sin(y * 1.27 - g * 1.3) + .5 * np.sin(x * 2.3 - y * 1.7 + g * 2.1) + .25 * np.sin(x * 4.9 + y * 3.7 + g * 3.3)
+_g = np.random.default_rng(5); _l = np.geomspace(17, 1.1, 22); _a = 1.1 + _g.normal(0, .75, 22); VAGUES = np.stack([2 * np.pi / _l * np.cos(_a), 2 * np.pi / _l * np.sin(_a), np.sqrt(9.8 * 2 * np.pi / _l) * .9, _g.uniform(0, 6.28, 22), _l * .0125, _l], 1)      # 22 houles de tailles et de directions mêlées : aucune rayure régulière
+@njit(cache=True, fastmath=True, parallel=True)
+def houle(X, Y, grain, t, V, h, nx, ny):
+    """Hauteur et pente de l'eau. Une vague plus fine que le pixel s'efface : pas de moiré au loin."""
+    for i in prange(X.shape[0]):
+        for j in range(X.shape[1]):
+            a = b = c = 0.
+            for k in range(V.shape[0]):
+                p = min(1., max(0., V[k, 5] / (3.5 * grain[i, j]) - .4))
+                if p <= 0: continue
+                f = V[k, 0] * X[i, j] + V[k, 1] * Y[i, j] + V[k, 2] * t + V[k, 3]; e = V[k, 4] * p; a += e * math.sin(f); g = e * math.cos(f); b += g * V[k, 0]; c += g * V[k, 1]
+            h[i, j] = a; nx[i, j] = b; ny[i, j] = c
 def maree(I, D, C, niveau, t):
-    """La mer monte : pour chaque pixel, le rayon touche-t-il l'eau avant le décor ? Puis réfraction, couleur selon l'épaisseur, reflet du ciel, éclats et écume."""
-    v, u = np.mgrid[0:H, 0:W].astype(np.float32); x = (u + .5 - C[13]) / C[12]; y = -(v + .5 - C[14]) / C[12]; d = np.stack([C[3 + a] * x + C[6 + a] * y + C[9 + a] for a in range(3)], -1).astype(np.float32); q = (niveau - C[2]) / np.minimum(d[..., 2], -1e-4); eau = (d[..., 2] < -1e-3)
-    X, Y = C[0] + d[..., 0] * q, C[1] + d[..., 1] * q; loin = np.clip(1 - q / 500, .05, 1); a = bruit(X * .55, Y * .55, t * 2.6) * loin; e = .02; nx = (bruit(X * .55 + e, Y * .55, t * 2.6) * loin - a) / e; ny = (bruit(X * .55, Y * .55 + e, t * 2.6) * loin - a) / e; q2 = q + a * .22 / np.maximum(-d[..., 2], .08); ep = D - q2; m = eau & (ep > 0) & (q2 > .3); ep = ep * np.linalg.norm(d, axis=-1)
-    f = 14 * np.clip(ep / 6, 0, 1); R = cv2.remap(I, u + nx * f, v + ny * f, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); k = 1 - np.exp(-ep / 7.)[..., None]; bas = R * (1 - k) * np.array([.72, .96, .98], np.float32) + k * (np.array([.03, .36, .46], np.float32) * (1 - np.clip(ep / 60, 0, 1))[..., None] + np.array([.01, .17, .34], np.float32) * np.clip(ep / 60, 0, 1)[..., None])
-    n = np.stack([-nx * .10, -ny * .10, np.ones_like(nx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); d /= np.linalg.norm(d, axis=-1, keepdims=True); c = np.clip(-(d * n).sum(-1), 0, 1); F = (.03 + .97 * (1 - c) ** 5)[..., None]; r = d + 2 * c[..., None] * n; h = np.clip(r[..., 2], 0, 1)[..., None]; ciel = np.array([.62, .80, .92], np.float32) * (1 - h) + np.array([.10, .32, .72], np.float32) * h; spec = np.clip((r * SOLEIL).sum(-1), 0, 1)[..., None] ** 260 * 5
-    J = bas * (1 - F) + ciel * F + spec * np.array([1, .9, .7], np.float32); g = bruit(X * 1.7, Y * 1.7, t * 1.7); w = np.clip(1.25 - ep / (1.5 + .5 * g), 0, 1) ** .7 + .7 * np.clip(1 - np.abs(ep - 4.2 - .7 * g - .8 * math.sin(t * 5)) / .5, 0, 1); w = np.clip(w, 0, 1)[..., None]; J = J * (1 - w) + np.array([.93, .97, .98], np.float32) * w; return np.where(m[..., None], J, I).astype(np.float32), np.where(m, q2, D)
+    """La mer monte : pour chaque pixel, le rayon touche-t-il l'eau avant le décor ? Puis réfraction, couleur selon l'épaisseur, reflet du ciel, éclats et écume (seulement là où l'eau touche la terre)."""
+    v, u = np.mgrid[0:H, 0:W].astype(np.float32); x = (u + .5 - C[13]) / C[12]; y = -(v + .5 - C[14]) / C[12]; d = np.stack([C[3 + a] * x + C[6 + a] * y + C[9 + a] for a in range(3)], -1).astype(np.float32); bas_ = np.maximum(-d[..., 2], 1e-4); q = np.minimum((C[2] - niveau) / bas_, 4000.); eau = d[..., 2] < -1e-3
+    X, Y = C[0] + d[..., 0] * q, C[1] + d[..., 1] * q; a, nx, ny = (np.zeros((H, W), np.float32) for _ in range(3)); houle(X.astype(np.float32), Y.astype(np.float32), (q / C[12] / np.maximum(bas_, .02) ** .8).astype(np.float32), t * 1.5, VAGUES, a, nx, ny); q2 = q - a / np.maximum(bas_, .08); terre = np.clip((C[2] + d[..., 2] * D - .12) / .5, 0, 1); terre = cv2.GaussianBlur(terre.astype(np.float32), (0, 0), 1.5); ep = D - q2; m = eau & (ep > 0) & (q2 > .3); ep = ep * np.linalg.norm(d, axis=-1)
+    f = 60 * np.clip(ep / 6, 0, 1); R = cv2.remap(I, (u + nx * f).astype(np.float32), (v + ny * f).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); ep = ep + 9 * (1 - terre); k = 1 - np.exp(-ep / 7.)[..., None]; bas = R * (1 - k) * np.array([.72, .96, .98], np.float32) + k * (np.array([.03, .36, .46], np.float32) * (1 - np.clip(ep / 60, 0, 1))[..., None] + np.array([.01, .17, .34], np.float32) * np.clip(ep / 60, 0, 1)[..., None])
+    n = np.stack([-nx, -ny, np.ones_like(nx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); d /= np.linalg.norm(d, axis=-1, keepdims=True); c = np.clip(-(d * n).sum(-1), 0, 1); F = (.03 + .97 * (1 - c) ** 5)[..., None]; r = d + 2 * c[..., None] * n; h = np.clip(r[..., 2], 0, 1)[..., None]; ciel = np.array([.62, .80, .92], np.float32) * (1 - h) + np.array([.10, .32, .72], np.float32) * h; spec = np.clip((r * SOLEIL).sum(-1), 0, 1)[..., None] ** 300 * 4
+    J = bas * (1 - F) + ciel * F + spec * np.array([1, .9, .7], np.float32); g = a * 2.2 + bruit(X * 2.1, Y * 2.1, t * 1.7) * .5; w = np.clip(1.25 - ep / (1.1 + .6 * g), 0, 1) ** .8 + .55 * np.clip(1 - np.abs(ep - 3.6 - .9 * g - .6 * math.sin(t * 5)) / .4, 0, 1) * np.clip(g + .6, 0, 1); w = (np.clip(w, 0, 1) * terre * np.clip(t / .15, 0, 1))[..., None]; J = J * (1 - w) + np.array([.93, .97, .98], np.float32) * w; return np.where(m[..., None], J, I).astype(np.float32), np.where(m, q2, D).astype(np.float32)
 
 def _disque(r): n = int(math.ceil(r)); y, x = np.mgrid[-n:n + 1, -n:n + 1]; k = np.clip(r + .5 - np.hypot(x, y), 0, 1); return (k / k.sum()).astype(np.float32)
 def flou(I, D, net, force, seuil=1.):
