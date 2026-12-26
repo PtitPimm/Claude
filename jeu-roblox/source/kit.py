@@ -14,7 +14,7 @@ def cercle(n, r, y=0, a0=0): a = np.linspace(0, 2 * np.pi, n, endpoint=False) + 
 # ------------------------------------------------------------------ morceaux communs
 def arrondi_haut(m, w, h, ep, mat, z=0.):
     """Panneau à sommet en plein cintre (porte, vitre), face vers -Z."""
-    a = np.linspace(0, np.pi, 11); X = np.r_[w / 2, np.cos(a) * w / 2, -w / 2]; Y = np.r_[0, h - w / 2 + np.sin(a) * w / 2, 0]
+    a = np.linspace(0, np.pi, 11); X = np.r_[w / 2, np.cos(a) * w / 2, -w / 2, w / 2]; Y = np.r_[0, h - w / 2 + np.sin(a) * w / 2, 0, 0]            # le contour se referme en bas : sans le dernier point, il manque un triangle au pied
     def f(u, v): i = u * (len(X) - 1); x = np.interp(i, range(len(X)), X); y = np.interp(i, range(len(Y)), Y); return x * v, h * .4 + (y - h * .4) * v, np.full_like(u, z - ep)
     g = 8.; nappe(m, lambda u, v: f(1 - u, v * .999 + .001), len(X) - 1, 1, mat, uv=lambda u, v: (f(1 - u, v)[0] / g, f(1 - u, v)[1] / g), dos=False)
     nappe(m, lambda u, v: (f(1 - u, np.ones_like(u))[0], f(1 - u, np.ones_like(u))[1], z - ep + v * ep), len(X) - 1, 1, mat, dos=False)
@@ -85,7 +85,7 @@ def Palmier(m):
 @objet('Non', 7)
 def Arbre_Geant(m):
     tube(m, [(0, -2, 0), (0, 6, 0), (1.4, 18, .8), (-.6, 30, 0), (0, 40, 0)], [8.4, 5.6, 4.4, 3.5, 2], 'Ecorce', n=16, k=5)
-    for i in range(8): a = (i + .5) * np.pi / 4; d = np.array([np.cos(a), 0, np.sin(a)]); tube(m, [d * 3 + [0, 9, 0], d * 7 + [0, 3., 0], d * (12 + i % 3 * 2) + [0, -1.4, 0]], [2.5, 1.8, .5], 'Ecorce', n=8, k=4, bouts=False)
+    for i in (0, 1, 2, 3, 4, 5, 7): a = i * np.pi / 4; d = np.array([np.cos(a), 0, np.sin(a)]); tube(m, [d * 3 + [0, 9, 0], d * 7 + [0, 3., 0], d * (12 + i % 3 * 2) + [0, -1.4, 0]], [2.5, 1.8, .5], 'Ecorce', n=8, k=4, bouts=False)
     br = [(17, 33, 5), (-17, 31, 4), (4, 34, -17), (-5, 32, 17), (13, 40, -11), (-12, 41, -10)]
     for q in br: branche(m, (0, 20 + (q[1] - 31) * .8, 0), q, 2., 'Ecorce')
     houppier(m, [(0, 51, 0, 13), (16, 39, 5, 10), (-16, 38, 4, 10.5), (4, 40, -16, 10), (-5, 38, 16, 9.5), (12, 47, -10, 9), (-11, 48, -9, 9), (7, 46, 11, 8.5)], dens=.9, taille=1.)
@@ -188,9 +188,9 @@ def Phare(m):
     tour(m, [(5.4, 51.6), (5.4, 53), (5., 53.2)], 'Pierre', n=28); tour(m, [(4.7, 53.1), (4.7, 59)], P('verre'), n=24); tour(m, [(.6, 53), (1.7, 54.6), (1.7, 57.4), (.6, 59)], P('lueur'), n=16, lisse=80)
     for a in np.arange(8) * np.pi / 4: tube(m, [(np.cos(a) * 4.8, 53, np.sin(a) * 4.8), (np.cos(a) * 4.8, 59.1, np.sin(a) * 4.8)], .2, P('fer'), n=5, k=1, bouts=False)
     chapeau(m, 7.2, 8.4, 59., 'Tuiles_Rouge', 32); tube(m, [(0, 67, 0), (0, 71, 0)], [.18, .06], P('or'), n=5, k=1)
-    with m.pose((0, 5.1, -R(8) - .15)): porte(m, 4.8, 8)
+    with m.pose((0, 5.1, -R(5.1) - .1), rot(8)): porte(m, 4.8, 8)                      # inclinée comme le mur, qui ne la traverse plus
     for i, (y, a) in enumerate(((19, 0), (28, 150), (36, -20), (43, 200))):
-        with m.pose((-np.sin(np.radians(a)) * (R(y) - .1), y, -np.cos(np.radians(a)) * (R(y) - .1)), rot(0, a)): fenetre(m, 2.5, 3.7)
+        with m.pose((-np.sin(np.radians(a)) * (R(y) + .04), y, -np.cos(np.radians(a)) * (R(y) + .04)), rot(0, a)): fenetre(m, 2.5, 3.7)
     for i in range(5): t = 1.05 * (4 - i); boite(m, (0, 4.4 - i * 1.02, -15.2 - i * 1.35), (7.6 + i * .9, 1.3, 2.8), 'Pierre', r=.35, fil=0)
 @objet('Precis', 31)
 def Moulin(m):
@@ -242,9 +242,9 @@ def Maison_A(m):
 def Maison_B(m):
     tour(m, [(8.4, -1.8), (7.9, .4), (7.6, 2.), (6.9, 2.2)], 'Pierre', n=28, lisse=40); tour(m, [(6.7, 2), (6.45, 6), (6.6, 10), (7.1, 13.2)], 'Crepi_Creme', n=28, lisse=80); tour(m, [(6.5, 7.3), (6.95, 7.5), (6.95, 8.3), (6.5, 8.5)], 'Bois', n=28, lisse=40)
     chapeau(m, 9.6, 13.5, 13., 'Tuiles_Vert', 30, 1.6)
-    with m.pose((0, 2.1, -6.6)): porte(m, 4., 6.6)
+    with m.pose((0, 2.1, -6.85)): porte(m, 4., 6.6)                                     # devant la ceinture de bois
     for y, a in ((4.2, 75), (4.2, -75), (9.2, 30), (9.2, 150), (9.2, -120)):
-        with m.pose((-np.sin(np.radians(a)) * 6.5, y, -np.cos(np.radians(a)) * 6.5), rot(0, a)): fenetre(m, 2.4, 3.2, 'ciel' if y < 5 else None)
+        with m.pose((-np.sin(np.radians(a)) * (6.5 + .12 * (y > 5)), y, -np.cos(np.radians(a)) * (6.5 + .12 * (y > 5))), rot(0, a) @ rot(-8 * (y > 5))): fenetre(m, 2.4, 3.2, 'ciel' if y < 5 else None)      # en haut le mur s'évase : la fenêtre se penche avec lui
     boite(m, (4.4, 17.5, 1.5), (2.2, 8, 2.2), 'Pierre', r=.4, R=rot(0, 12, -3)); boite(m, (4.6, 21.6, 1.5), (2.9, .8, 2.9), 'Pierre', r=.3, R=rot(0, 12, -3))
     for i in range(2): boite(m, (0, 1.35 - i * .95, -8.3 - i * 1.25), (5.8 + i, 1.2, 2.4), 'Pierre', r=.35, fil=0)
 def etal(m, coul):
