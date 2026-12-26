@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Îles du Phare, le vault</title>
+<meta name="claude:search" content="Le vault d'une map Roblox en page interactive : on visite l'île en touchant ses lieux, on compare avant et après, on promène un joueur dans la prairie pour voir ce que le jeu affiche, et on lit toutes les notes avec leurs sources. Fond bleu mer, grande vue de l'île. Autres noms : guide de map Roblox, base de connaissances, wiki de level design.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap">
+<style>
+:root{color-scheme:light dark;--mer:light-dark(#5a90cb,#123a5c);--surmer:light-dark(#08233a,#eef6ff);--bg:light-dark(#fff,#0b1d2b);--ink:light-dark(#12293b,#e3edf4);--doux:light-dark(#4d6273,#9fb4c4);--trait:light-dark(#cfdbe5,#27445a);--creux:light-dark(#edf4fa,#12293a);--phare:light-dark(#c93426,#ff8272);--pre:light-dark(#b9cf6a,#2c3d17);--surpre:light-dark(#1d2a08,#eaf3cf);--t:Fredoka,"Trebuchet MS",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--t);font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(27px,3.4vw,38px)}h3{font-size:21px}
+img,video{max-width:100%;height:auto;display:block}
+a{color:inherit;text-decoration-color:var(--phare);text-decoration-thickness:2px;text-underline-offset:3px}a:hover{color:var(--phare)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--phare);outline-offset:2px}
+.scroll{overflow-x:auto}
+.bande{padding:clamp(30px,5vw,68px) max(16px,calc(50vw - 610px))}
+.b{min-height:44px;padding:8px 20px;border:0;border-radius:22px;background:var(--phare);color:light-dark(#fff,#2a0905);font-weight:700}
+.b.clair{background:none;box-shadow:inset 0 0 0 2px currentColor;color:inherit}
+
+.haut{position:sticky;top:0;z-index:5;display:flex;gap:8px 20px;align-items:center;padding:10px max(16px,calc(50vw - 610px));background:light-dark(#08233a,#06131f);color:#fff}
+.haut>a{font:600 21px var(--t);text-decoration:none;white-space:nowrap;color:inherit}
+.haut nav{display:flex;gap:18px;margin-left:auto}.haut nav a{color:inherit;text-decoration:none;white-space:nowrap}.haut nav a:hover{text-decoration:underline}
+.cherche{position:relative;flex:0 1 330px}
+.cherche input{width:100%;min-height:44px;font-size:16px;padding:0 16px;border:0;border-radius:22px;background:light-dark(#fff,#0b1d2b);color:var(--ink)}
+#res{position:absolute;inset:50px 0 auto auto;width:min(440px,calc(100vw - 32px));max-height:min(66vh,540px);overflow:auto;background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:0 14px 44px #0007;padding:8px}
+#res a{display:block;padding:10px 12px;border-radius:9px;text-decoration:none;line-height:1.4}#res a:hover,#res a.ici{background:var(--creux);color:inherit}#res small{display:block;font-size:14px;color:var(--doux)}#res p{margin:10px 12px}
+mark{background:light-dark(#ffe07a,#7a5c00);color:inherit;border-radius:3px}
+
+.mer{background:var(--mer);color:var(--surmer);padding-block:clamp(18px,2.4vw,34px)}
+.ile{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(18px,3vw,48px);align-items:center}
+.carte{position:relative;max-width:min(100%,76vh);justify-self:center;width:100%}
+.carte img{-webkit-mask:radial-gradient(closest-side,#000 84%,#0000 100%);mask:radial-gradient(closest-side,#000 84%,#0000 100%)}
+.carte button{position:absolute;translate:-50% -50%;min-height:44px;min-width:44px;padding:0;background:none;border:0;display:grid;place-items:center}
+.carte button span{font:600 15px/1 var(--t);background:light-dark(#fff,#0b1d2b);color:var(--ink);padding:7px 11px;border-radius:15px;white-space:nowrap;box-shadow:0 2px 7px #0005;transition:scale .15s}
+.carte button:hover span{scale:1.08}.carte button[aria-pressed=true] span{background:var(--phare);color:light-dark(#fff,#2a0905)}
+#lieu{min-height:430px;display:flex;flex-direction:column;justify-content:center;gap:16px}#lieu p{margin:0;max-width:52ch}#lieu img{border-radius:14px;aspect-ratio:16/9;object-fit:cover;width:100%}
+.rang{display:flex;flex-wrap:wrap;gap:10px}
+.petit{font-size:15px;line-height:1.45}
+
+.duo{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(18px,3vw,48px);align-items:center}.duo p{max-width:52ch}
+.ap{position:relative;--p:50%;border-radius:14px;overflow:hidden}.ap img{width:100%}.ap img+img{position:absolute;inset:0;clip-path:inset(0 0 0 var(--p))}
+.ap::after{content:"";position:absolute;inset:0 auto 0 var(--p);width:4px;margin-left:-2px;background:#fff;pointer-events:none}
+.ap span{position:absolute;top:12px;padding:3px 12px;border-radius:13px;background:#08233ad0;color:#fff;font-weight:700;font-size:15px}
+#glisse,.regle input{width:100%;height:44px;margin:0;accent-color:var(--phare)}
+
+.pre{background:var(--pre);color:var(--surpre)}
+.pre .duo{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}
+#jeu{width:100%;aspect-ratio:1;border-radius:18px;touch-action:none;cursor:grab;display:block;background:#5a90cb}
+.gros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin:18px 0}.gros b{display:block;font:600 clamp(26px,3.4vw,38px)/1.1 var(--t);font-variant-numeric:tabular-nums}
+.regle{display:grid;grid-template-columns:1fr auto;column-gap:12px;margin-top:6px}.regle input{grid-column:1/-1}.regle output{font-weight:700}
+.jauge{height:16px;border-radius:8px;background:light-dark(#fff8,#0005);overflow:hidden}.jauge i{display:block;height:100%;background:var(--phare)}
+
+.film video{width:100%;border-radius:14px;background:#08233a;aspect-ratio:16/9}
+.somm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:30px 40px;margin-top:26px}.somm ul{list-style:none;margin:10px 0 0;padding:0}.somm li a{display:block;padding:8px 0;border-top:1px solid var(--trait);text-decoration:none}
+.ess{columns:2 340px;column-gap:48px;padding-left:22px;margin:22px 0 0}.ess li{break-inside:avoid;margin-bottom:14px}
+
+#lire{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:clamp(24px,5vw,70px);align-items:start}
+#lire>nav{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;font-size:15px;line-height:1.4}#lire>nav h3{font-size:17px;margin:0 0 8px}#lire>nav h3:not(:first-child){margin-top:22px}
+#lire>nav a,#lire>nav button{display:block;width:100%;padding:6px 0;text-align:left;text-decoration:none;background:none;border:0}#lire>nav button:hover{color:var(--phare)}#lire>nav a[aria-current]{font-weight:700;color:var(--phare)}
+.fil{margin:0 0 8px;color:var(--doux)}
+.fiab{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;align-items:center}.fiab button{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--trait);background:none}.fiab button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
+.corps>p,.corps>ul,.corps>ol,.corps>aside,.corps>blockquote{max-width:70ch}
+.corps h2{margin:46px 0 14px}.corps h3{margin:32px 0 10px}
+.corps li{margin-bottom:6px}
+figure{margin:24px 0}figure img{border-radius:12px;width:100%}figcaption{margin-top:8px;color:var(--doux);font-size:15px}.zoom{padding:0;border:0;background:none;display:block;width:100%;cursor:zoom-in}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:16px;line-height:1.5}th{text-align:left;font-family:var(--t);font-weight:600}td,th{padding:10px 14px 10px 0;border-bottom:1px solid var(--trait);vertical-align:top}
+.corps aside{margin:24px 0;padding:18px 22px;border-radius:14px;background:var(--creux)}.corps aside .titre{font:600 19px/1.3 var(--t);margin:0 0 8px}.corps aside>:last-child{margin-bottom:0}.corps aside.abstract{background:var(--mer);color:var(--surmer)}.corps aside.warning,.corps aside.danger,.corps aside.bug{background:light-dark(#fde6e2,#46201b)}
+.src{display:inline-block;font-size:13px;line-height:1.35;font-weight:700;padding:1px 8px;border-radius:9px;vertical-align:1px;white-space:nowrap}.lu{background:light-dark(#cdebc9,#1f4d27)}.resume{background:light-dark(#fff0b0,#5a4806)}.avis{background:light-dark(#ffd9b3,#663a10)}.deduit{background:light-dark(#d6e4fb,#21406b)}
+article[data-f] .src{opacity:.2}article[data-f=lu] .lu,article[data-f=resume] .resume,article[data-f=avis] .avis,article[data-f=deduit] .deduit{opacity:1;outline:2px solid var(--ink)}
+.ok{color:light-dark(#1b7a35,#79d98f)}
+.tache{list-style:none;margin-left:-24px}.tache label{display:flex;gap:12px;padding:6px 0;cursor:pointer}.tache input{flex:none;width:22px;height:22px;margin:3px 0 0;accent-color:var(--phare)}.tache input:checked+span{color:var(--doux);text-decoration:line-through}
+.code{position:relative}pre{overflow-x:auto;margin:18px 0;padding:16px 104px 16px 18px;border-radius:12px;background:#08233a;color:#e9f3fb;font:15px/1.6 ui-monospace,Consolas,monospace}code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}pre code{overflow-wrap:normal;font-size:1em}.copier{position:absolute;top:8px;right:8px;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#08233a;font-weight:700}
+.schema{margin:20px 0}.schema svg{display:block;max-width:100%;height:auto}
+.cite{margin-top:48px;padding-top:18px;border-top:1px solid var(--trait)}
+.suite{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:22px}
+dialog{border:0;padding:0;background:none;max-width:96vw;max-height:94vh}dialog img{max-width:96vw;max-height:86vh;border-radius:12px}dialog::backdrop{background:#04101ad9}dialog button{display:block;margin:12px auto 0}
+[hidden]{display:none!important}
+@media(max-width:900px){.ile,.duo,.pre .duo,#lire{grid-template-columns:minmax(0,1fr)}.ile .carte{order:-1}#lieu{min-height:0}#lire>nav{position:static;max-height:none;border-top:1px solid var(--trait);padding-top:22px}.haut nav{display:none}.cherche{flex:1}}
+@media(max-width:600px){.code pre{padding-right:18px;margin-bottom:8px}.copier{position:static;width:100%;background:light-dark(#08233a,#fff);color:light-dark(#fff,#08233a);margin-bottom:18px}.carte button span{font-size:13px;padding:5px 8px}table{font-size:15px}td,th{padding-right:10px;min-width:118px}.haut>a{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<header class="haut"><a href="#accueil">Îles du Phare</a><nav><a href="#avant-apres">Avant, après</a><a href="#prairie">Prairie</a><a href="#trailer">Trailer</a><a href="#notes">Toutes les notes</a></nav>
+<div class="cherche"><input id="q" type="search" placeholder="Chercher dans le vault" aria-label="Chercher dans le vault" autocomplete="off"><div id="res" hidden></div></div></header>
+
+<main id="home">
+<section class="bande mer" id="accueil"><div class="ile"><div id="lieu" aria-live="polite"></div>
+<div class="carte"><img src="images/02-plan.jpg" width="1360" height="1360" alt="L'île vue du ciel : phare au nord, place au centre, port à l'est"></div></div></section>
+
+<section class="bande" id="avant-apres"><div class="duo"><div><h2>La forme porte le détail, la texture ne porte que la couleur</h2>
+<p>La même cascade, vue du même endroit. Avant : une forme avec une texture par-dessus. Maintenant : des parois sculptées, de vrais brins et des plantes de 54 à 236 triangles.</p>
+<div class="rang"><a class="note" href="#herbe-et-roches-en-volume">Comment c'est fait</a><a class="note" href="#beaux-jeux-textures-legeres">Les jeux qui le font déjà</a></div></div>
+<div><div class="ap"><img src="images/avant.jpg" width="1440" height="810" alt="Avant : terrain lisse et texturé"><img src="images/apres.jpg" width="1440" height="810" alt="Maintenant : herbe et roches en volume"><span style="left:12px">Avant</span><span style="right:12px">Maintenant</span></div>
+<input id="glisse" type="range" min="0" max="100" value="50" aria-label="Comparer avant et maintenant"></div></div></section>
+
+<section class="bande pre" id="prairie"><div class="duo"><canvas id="jeu" tabindex="0" role="img" aria-label="L'île vue du ciel. Fais glisser le joueur, ou utilise les flèches du clavier."></canvas>
+<div><h2>L'herbe ne pousse qu'autour de toi</h2><p>Fais glisser le joueur sur l'île. Vert vif : brins fins ajoutés de près. Vert sombre : brins larges au loin. Ailleurs, rien n'existe.</p>
+<div class="gros"><div><b id="v-brins"></b>brins autour de toi</div><div><b id="v-carres"></b>carrés posés</div><div><b id="v-tri"></b>triangles à l'écran</div><div><b id="v-part"></b>de l'herbe de toute l'île</div></div>
+<div class="jauge"><i id="j-tri"></i></div><p class="petit">La barre pleine vaut 150 000 triangles, la limite que je me suis fixée pour l'herbe.</p>
+<div class="rang" id="app"><button class="b" id="pc" aria-pressed="true">Ordinateur</button><button class="b clair" id="tel" aria-pressed="false">Téléphone</button></div>
+<label class="regle">Brins fins jusqu'à <output id="o-pres"></output><input id="pres" type="range" min="16" max="120" step="8" value="56"></label>
+<label class="regle">Brins larges jusqu'à <output id="o-loin"></output><input id="loin" type="range" min="40" max="240" step="8" value="136"></label>
+<p class="petit">Calculé avec les vrais carrés de la map et un champ de vision de 70°. Ce n'est pas une mesure faite dans Roblox.</p></div></div></section>
+
+<section class="bande film" id="trailer"><h2 style="margin-bottom:20px">Le trailer, 34 secondes</h2><video controls preload="none" playsinline poster="images/18-colline.jpg" src="trailer.mp4"></video><p class="petit">Images calculées dans Blender à partir de la vraie map, musique originale. Le rendu dans Roblox sera un peu différent.</p></section>
+
+<section class="bande" id="notes" style="background:var(--creux)"><h2>L'essentiel, puis les <!--NB--> notes</h2><div class="ess-bloc"><!--ESSENTIEL--></div><div class="somm"><!--SOMMAIRE--></div></section>
+</main>
+
+<main id="lire" class="bande" hidden><div id="corps"><!--ARTICLES--><div class="suite"><button class="b clair" id="prec"></button><button class="b clair" id="suiv"></button></div></div><nav aria-label="Dans cette note" id="cote"></nav></main>
+<dialog id="loupe"><img alt=""><button class="b">Fermer</button></dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],P=/*PRAIRIE*/null,nf=new Intl.NumberFormat('fr-FR'),doux=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
+const lit=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},ecrit=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+$('.ess-bloc ol').className='ess';
+
+// ---- visite de l'île
+const L=[
+['Arrivée',50,76,'03-arrivee-joueur',"On apparaît sur une butte. L'arche encadre le phare et la cascade : le but est visible en une seconde.",'la-premiere-minute','Pourquoi la première minute compte'],
+['Place',50,50,'04-place',"Zone sûre, étals et fontaine. Tous les chemins partent d'ici, en étoile.",'chemins-et-circulation','Dessiner de bons chemins'],
+['Prés',36,64,'17-prairie',"De vrais brins d'herbe, des tapis de lavande, de coquelicots et de marguerites. Le tout partage une seule image de 256 pixels.",'herbe-et-roches-en-volume','Faire pousser cette prairie'],
+['Parcelles',22,50,'05-parcelles',"Six terrains ronds de 36 studs, tous identiques, donc équitables. Le moulin donne envie d'aller au bout.",'echelle-et-mesures','Choisir les bonnes tailles'],
+['Forêt',21,26,'07-foret',"Dense et sombre. On perd le phare de vue, et l'arbre géant prend le relais.",'arbres-et-vegetation','Modeler des arbres doux'],
+['Phare',50,13,'09-phare',"Le point haut, à 41 studs au-dessus de la mer. De là, on revoit tout le chemin parcouru.",'reperes-et-lignes-de-vue','Guider avec des repères'],
+['Cascade',50,30,'12-cascade',"Un volume plein, porté par la roche, avec un seul voile qui bouge. Belle et légère.",'eau-et-cascades','La recette de la cascade'],
+['Ruines',77,26,'08-ruines',"Ouvertes et pâles, tout l'inverse de la forêt. Des cristaux violets comme seul accent.",'relief-lumiere-et-couleur','Donner une identité à chaque quartier'],
+['Port',84,51,'06-port',"Au ras de l'eau : du sable, des pontons et un voilier à quai.",'terrain-et-eau','Sculpter la côte'],
+['Crique',26,74,'10-crique',"Cachée en contrebas, au bout d'un sentier étroit. Un coffre attend.",'visite-guidee-des-iles-du-phare','Lire la visite complète']];
+const lieu=i=>{const q=L[i],b=$('#lieu');$$('.carte button').forEach((e,k)=>e.setAttribute('aria-pressed',k===i));
+ b.innerHTML=q?`<img src="images/${q[3]}.jpg" width="1440" height="810" alt="${q[0]}"><h2>${q[0]}</h2><p>${q[4]}</p><div class="rang"><button class="b" data-v="${(i+1)%L.length}">Lieu suivant : ${L[(i+1)%L.length][0]}</button><a class="note" style="align-self:center" href="#${q[5]}">${q[6]}</a></div>`
+ :`<h1>Une île lisse, et tout ce qu'il faut savoir pour la construire</h1><p>Touche un lieu sur l'île pour le visiter. Chaque lieu mène à la note qui explique comment il est fait, et pourquoi.</p><div class="rang"><button class="b" data-v="0">Commencer la visite</button><button class="b clair" data-n="ouvrir-et-modifier-la-map">Ouvrir la map dans Studio</button></div><p class="petit">Images calculées dans Blender. La map n'a pas encore été ouverte dans Roblox Studio.</p>`};
+$('.carte').insertAdjacentHTML('beforeend',L.map((q,i)=>`<button style="left:${q[1]}%;top:${q[2]}%" data-v="${i}" aria-pressed="false"><span>${q[0]}</span></button>`).join(''));lieu(-1);
+$('#accueil').addEventListener('click',e=>{const b=e.target.closest('button');if(b?.dataset.v)lieu(+b.dataset.v);if(b?.dataset.n)location.hash=b.dataset.n});
+
+// ---- avant, après
+$('#glisse').addEventListener('input',e=>$('.ap').style.setProperty('--p',e.target.value+'%'));
+
+// ---- prairie : les vrais carrés de la map
+const c=$('#jeu'),x=c.getContext('2d'),fond=new Image(),j={x:-44,z:96,a:-1.9,q:1},E=1/(760*36/45*1360/1440);  // E : 1 stud, en fraction de la largeur du plan
+const px=(X,W)=>(.5+X*E)*W,total=P.cases.reduce((s,q)=>s+[...q[3]].reduce((a,m)=>a+P.modeles[m][1],0),0);
+const sol=()=>{let m=1e9,y=8;for(const q of P.cases){const d=Math.hypot((q[0]+.5)*8-j.x,(q[1]+.5)*8-j.z);if(d<m){m=d;y=q[2]}}return y+5};
+const dessine=()=>{const W=c.clientWidth,r=Math.min(devicePixelRatio||1,2);if(!W)return;if(c.width!==Math.round(W*r))c.width=c.height=Math.round(W*r);x.setTransform(r,0,0,r,0,0);
+ if(fond.complete&&fond.naturalWidth)x.drawImage(fond,0,0,W,W);x.fillStyle='#08233a59';x.fillRect(0,0,W,W);
+ const pr=+$('#pres').value*j.q,lo=+$('#loin').value*j.q,y0=sol(),s=8*E*W;let n=0,b=0,t=0;
+ for(const[i,k,y,m]of P.cases){const X=(i+.5)*8,Z=(k+.5)*8,d=Math.hypot(X-j.x,y-y0,Z-j.z);if(d>lo)continue;const pres=d<=pr;let u=Math.atan2(Z-j.z,X-j.x)-j.a;u=Math.abs(Math.atan2(Math.sin(u),Math.cos(u)));const vu=u<.611||d<10;
+  for(const g of m){const q=P.modeles[g];if(q[3]&&!pres)continue;n++;b+=q[1];if(vu)t+=q[2]}
+  x.fillStyle=pres?(vu?'#d6f25b':'#a9c94a'):(vu?'#5f9a2f':'#3f6f2a');x.globalAlpha=vu?.95:.6;x.fillRect(px(X-4,W)+.5,px(Z-4,W)+.5,s-1,s-1)}
+ x.globalAlpha=1;const U=px(j.x,W),V=px(j.z,W),R=lo*E*W;x.beginPath();x.moveTo(U,V);x.arc(U,V,R,j.a-.611,j.a+.611);x.closePath();x.fillStyle='#ffffff26';x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();
+ x.beginPath();x.arc(U,V,11,0,7);x.fillStyle='#d9402f';x.fill();x.lineWidth=3;x.stroke();
+ $('#v-brins').textContent=nf.format(Math.round(b/1000)*1000);$('#v-carres').textContent=nf.format(n);$('#v-tri').textContent=nf.format(Math.round(t/100)*100);$('#v-part').textContent=nf.format(Math.round(b/total*100))+' %';$('#j-tri').style.width=Math.min(100,t/1500)+'%';
+ $('#o-pres').textContent=Math.round(pr)+' studs';$('#o-loin').textContent=Math.round(lo)+' studs'};
+let tient=false;const va=e=>{const r=c.getBoundingClientRect(),X=((e.clientX-r.left)/r.width-.5)/E,Z=((e.clientY-r.top)/r.height-.5)/E,dx=X-j.x,dz=Z-j.z;if(Math.hypot(dx,dz)>3)j.a=Math.atan2(dz,dx);j.x=Math.max(-230,Math.min(230,X));j.z=Math.max(-230,Math.min(230,Z));requestAnimationFrame(dessine)};
+c.addEventListener('pointerdown',e=>{tient=true;c.setPointerCapture(e.pointerId);va(e)});c.addEventListener('pointermove',e=>tient&&va(e));for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>tient=false);
+c.addEventListener('keydown',e=>{const f={ArrowUp:6,ArrowDown:-6}[e.key],t={ArrowLeft:-.15,ArrowRight:.15}[e.key];if(!f&&!t)return;e.preventDefault();if(t)j.a+=t;else{j.x+=Math.cos(j.a)*f;j.z+=Math.sin(j.a)*f}dessine()});
+for(const i of['pres','loin'])$('#'+i).addEventListener('input',dessine);
+$('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;j.q=b.id==='tel'?.55:1;$$('#app button').forEach(q=>{const o=q===b;q.setAttribute('aria-pressed',o);q.classList.toggle('clair',!o)});dessine()});
+fond.onload=dessine;fond.src='images/02-plan.jpg';const ro=new ResizeObserver(dessine);ro.observe(c);
+
+// ---- notes
+const A=$$('#corps>article'),N=A.map(a=>({id:a.id.slice(2),t:a.dataset.t,d:a.dataset.d,a,txt:a.querySelector('.corps').textContent.replace(/\s+/g,' ')})),noms={lu:'lues',resume:'résumés',avis:'avis',deduit:'déductions'},fait=lit('iles-taches',{});
+for(const b of $$('.tache input')){b.checked=!!fait[b.id];b.addEventListener('change',()=>{fait[b.id]=b.checked;ecrit('iles-taches',fait)})}
+for(const{a}of N){const n=Object.keys(noms).map(k=>[k,$$('.corps .'+k,a).length]).filter(q=>q[1]);if(n.length)a.querySelector('h1').insertAdjacentHTML('afterend','<div class="fiab"><span>D’où ça vient :</span>'+n.map(([k,v])=>`<button data-f="${k}" aria-pressed="false">${v} <span class="src ${k}">${noms[k]}</span></button>`).join('')+'</div>')}
+let mm;const schemas=async a=>{const S=$$('.schema:not([data-ok])',a);if(!S.length)return;mm??=new Promise((r,f)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';s.onload=()=>r(window.mermaid);s.onerror=f;document.head.append(s)});
+ try{const m=await mm,nuit=getComputedStyle(document.body).backgroundColor!=='rgb(255, 255, 255)';m.initialize({startOnLoad:false,theme:'base',flowchart:{useMaxWidth:true},themeVariables:nuit?{primaryColor:'#123a5c',primaryTextColor:'#eef6ff',primaryBorderColor:'#5a90cb',lineColor:'#9fb4c4',edgeLabelBackground:'#0b1d2b',fontFamily:'Nunito Sans,sans-serif'}:{primaryColor:'#d6e4fb',primaryTextColor:'#08233a',primaryBorderColor:'#5a90cb',lineColor:'#4d6273',edgeLabelBackground:'#fff',fontFamily:'Nunito Sans,sans-serif'}});for(const e of S){e.dataset.ok=1;const g=e.dataset.m,long=(g.match(/--/g)||[]).length>6||e.clientWidth<620;e.innerHTML=(await m.render('m'+Math.random().toString(36).slice(2),long?g.replace('graph LR','graph TD'):g)).svg}}catch{for(const e of S)e.innerHTML='<pre></pre>',e.firstChild.textContent=e.dataset.m}};
+const route=()=>{const h=decodeURIComponent(location.hash.slice(1)),i=N.findIndex(n=>n.id===h),n=N[i];$('#home').hidden=!!n;$('#lire').hidden=!n;$('#res').hidden=true;
+ if(!n){document.title='Îles du Phare, le vault';dessine();const e=h&&h!=='accueil'&&document.getElementById(h);if(e)e.scrollIntoView();else scrollTo(0,0);return}
+ for(const q of N)q.a.hidden=q!==n;document.title=n.t+' · Îles du Phare';const T=$$('.corps h2',n.a);
+ $('#cote').innerHTML=(T.length?'<h3>Dans cette note</h3>'+T.map((e,k)=>`<button data-k="${k}">${e.innerHTML}</button>`).join(''):'')+`<h3>${n.d}</h3>`+N.filter(q=>q.d===n.d).map(q=>`<a href="#${q.id}"${q===n?' aria-current="page"':''}>${q.t}</a>`).join('');
+ for(const[id,k,f]of[['#prec',i-1,'Avant : '],['#suiv',i+1,'Suite : ']]){const b=$(id),q=N[k];b.style.visibility=q?'':'hidden';if(q){b.textContent=f+q.t;b.onclick=()=>location.hash=q.id}}
+ scrollTo(0,0);schemas(n.a)};
+$('#cote').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$$('article:not([hidden]) .corps h2')[+b.dataset.k].scrollIntoView({behavior:doux()})});
+const loupe=$('#loupe');loupe.addEventListener('click',()=>loupe.close());
+$('#corps').addEventListener('click',e=>{const f=e.target.closest('.fiab button'),z=e.target.closest('.zoom'),k=e.target.closest('.copier');
+ if(f){const a=f.closest('article'),o=a.dataset.f!==f.dataset.f;o?a.dataset.f=f.dataset.f:delete a.dataset.f;$$('.fiab button',a).forEach(b=>b.setAttribute('aria-pressed',o&&b===f))}
+ if(z){const i=z.querySelector('img'),d=loupe.querySelector('img');d.src=i.src;d.alt=i.alt;loupe.showModal()}
+ if(k)navigator.clipboard.writeText(k.nextElementSibling.textContent).then(()=>k.textContent='Copié',()=>k.textContent='Sélectionne le texte').finally(()=>setTimeout(()=>k.textContent='Copier',1800))});
+addEventListener('hashchange',route);route();
+
+// ---- recherche
+const q=$('#q'),res=$('#res'),nu=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),es=s=>s.replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));let ici=0;
+for(const n of N){n.nt=nu(n.t);n.nx=nu(n.txt)}
+const cherche=()=>{const m=nu(q.value.trim()).split(/\s+/).filter(w=>w.length>1);res.hidden=!m.length;if(!m.length)return;ici=0;
+ const R=N.map(n=>{let s=0;for(const w of m){const a=n.nt.includes(w),b=n.nx.split(w).length-1;if(!a&&!b)return[0];s+=(a?30:0)+Math.min(b,12)}return[s,n]}).filter(r=>r[0]).sort((a,b)=>b[0]-a[0]).slice(0,9);
+ res.innerHTML=R.length?R.map(([,n],k)=>{const p=n.nx.indexOf(m[0]),d=Math.max(0,p-46),t=n.txt.length===n.nx.length?n.txt:n.nx,e=p<0?es(n.txt.slice(0,110)):es(t.slice(d,p))+'<mark>'+es(t.slice(p,p+m[0].length))+'</mark>'+es(t.slice(p+m[0].length,p+78));return`<a href="#${n.id}"${k?'':' class="ici"'}>${es(n.t)}<small>${es(n.d)} : …${e}…</small></a>`}).join(''):'<p>Aucune note ne contient ces mots. Essaie un seul mot, comme « herbe » ou « pont ».</p>'};
+q.addEventListener('input',cherche);q.addEventListener('focus',cherche);
+q.addEventListener('keydown',e=>{const a=$$('a',res);if(e.key==='Escape'){res.hidden=true;q.blur()}if(!a.length)return;if(e.key==='Enter'){location.hash=a[ici].hash;res.hidden=true;q.blur()}const d={ArrowDown:1,ArrowUp:-1}[e.key];if(d){e.preventDefault();a[ici].classList.remove('ici');ici=(ici+d+a.length)%a.length;a[ici].classList.add('ici');a[ici].scrollIntoView({block:'nearest'})}});
+addEventListener('pointerdown',e=>{if(!e.target.closest('.cherche'))res.hidden=true});
+}
+</script></body></html>
