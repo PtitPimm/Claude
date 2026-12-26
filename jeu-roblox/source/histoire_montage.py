@@ -281,7 +281,7 @@ def sous_titres(I, t, mots, y=1270, taille=104):
         L = [mot(m.upper(), taille, CLES.get(m.upper().strip('.,!'), BLANC)) for m, _, _ in bloc]; e = taille * .30; larg = sum(l for _, l, _ in L) + e * (len(L) - 1); k = min(1, 940 / larg); x = W / 2 - larg * k / 2
         for (S, l, m), (_, a, b) in zip(L, bloc):
             u = t - a
-            if u >= -.02: z = 1 + .28 * math.exp(-max(u, 0) * 16) * math.cos(max(u, 0) * 26); coller(I, S, x + l * k / 2, y, k * z)
+            if u >= -.02: z = 1 + min(.28, 1.5 * e / l) * math.exp(-max(u, 0) * 16) * math.cos(max(u, 0) * 26); coller(I, S, x + l * k / 2, y, k * z)
             x += (l + e) * k
     return I
 def decouper(L, D, plans):
