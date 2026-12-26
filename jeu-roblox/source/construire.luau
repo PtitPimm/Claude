@@ -1,105 +1,78 @@
---!strict
--- Lance avec : lune run construire
--- Produit ../map/IlesDuPhare.rbxl, ../map/IlesDuPhare_Blockout.rbxl et ../map/IlesDuPhare.rbxm
+--!nocheck
+-- Fabrique IlesDuPhare.rbxl : terrain lisse, eau, lumière, zones, point d'arrivée, Assembleur.
+-- lune run construire <terrain.bin> <donnees.json> <lieux.json> <sortie.rbxl>
+local roblox, fs, serde, process = require("@lune/roblox"), require("@lune/fs"), require("@lune/serde"), require("@lune/process")
+local Enum, C3, V3, CF, New = roblox.Enum, roblox.Color3, roblox.Vector3, roblox.CFrame, roblox.Instance.new
+local fTerrain, fDonnees, fLieux, sortie = table.unpack(process.args)
+local lieux = serde.decode("json", fs.readFile(fLieux))
+local jeu = New("DataModel"); local ws = jeu:GetService("Workspace")
+local function creer(classe, props, parent) local i = New(classe); for k, v in props do i[k] = v end; i.Parent = parent; return i end
+local rgb = C3.fromRGB
 
-local roblox = require("@lune/roblox")
-local fs = require("@lune/fs")
-local serde = require("@lune/serde")
+-- Monde
+ws.StreamingEnabled, ws.StreamingMinRadius, ws.StreamingTargetRadius = true, 128, 1024
+ws.StreamOutBehavior, ws.ModelStreamingBehavior = Enum.StreamOutBehavior.Opportunistic, Enum.ModelStreamingBehavior.Improved
+ws.FallenPartsDestroyHeight = -200
+ws.GlobalWind = V3.new(9, 0, -5)                                  -- fait onduler l'herbe et dériver les nuages
+local sp = jeu:GetService("StarterPlayer"); sp.CharacterWalkSpeed, sp.CharacterUseJumpPower, sp.CharacterJumpHeight = 16, false, 7.2
 
-local Config = require("./config")
-local Pieces = require("./pieces")
-local Terrain = require("./terrain")
-local Quartiers = require("./quartiers")
-local Decor = require("./decor")
-local Blockout = require("./blockout")
-local Enum, C3 = roblox.Enum, roblox.Color3
+-- Terrain lisse
+local t = New("Terrain"); t.Name = "Terrain"; t.SmoothGrid = fs.readFile(fTerrain)
+t.Decoration, t.GrassLength = true, 0.35
+t.WaterColor, t.WaterReflectance, t.WaterTransparency, t.WaterWaveSize, t.WaterWaveSpeed = rgb(38, 150, 178), 0.35, 0.55, 0.16, 9
+for m, c in { Grass = { 112, 178, 82 }, LeafyGrass = { 86, 132, 74 }, Sand = { 240, 216, 168 }, Rock = { 168, 160, 156 }, Ground = { 188, 148, 104 }, Pavement = { 206, 190, 166 }, Snow = { 240, 246, 255 }, Basalt = { 74, 70, 84 }, Sandstone = { 214, 158, 112 } } do t:SetMaterialColor(Enum.Material[m], rgb(table.unpack(c))) end
+t.Parent = ws
+creer("Clouds", { Cover = 0.52, Density = 0.55, Color = rgb(255, 250, 244), Enabled = true }, t)
 
-local function nouvellePlace()
-	local jeu = roblox.Instance.new("DataModel")
-	local ws = jeu:GetService("Workspace")
-	-- Streaming : réglages recommandés par la doc Roblox
-	ws.StreamingEnabled = true
-	ws.StreamingMinRadius = 64
-	ws.StreamingTargetRadius = 1024
-	ws.StreamOutBehavior = Enum.StreamOutBehavior.Opportunistic
-	ws.ModelStreamingBehavior = Enum.ModelStreamingBehavior.Improved
-	ws.StreamingIntegrityMode = Enum.StreamingIntegrityMode.PauseOutsideLoadedArea
-	ws.FallenPartsDestroyHeight = -100
+-- Lumière : fin d'après-midi doré, ombres bleutées
+local l = jeu:GetService("Lighting")
+l.LightingStyle, l.PrioritizeLightingQuality = Enum.LightingStyle.Realistic, true
+l.ClockTime, l.GeographicLatitude, l.Brightness, l.ExposureCompensation = 14.5, 65, 2.6, 0.12
+l.Ambient, l.OutdoorAmbient = rgb(86, 84, 112), rgb(142, 140, 176)
+l.ColorShift_Top, l.ColorShift_Bottom = rgb(255, 226, 180), rgb(0, 0, 0)
+l.EnvironmentDiffuseScale, l.EnvironmentSpecularScale, l.GlobalShadows, l.ShadowSoftness = 1, 1, true, 0.25
+creer("Atmosphere", { Density = 0.3, Offset = 0.12, Color = rgb(206, 226, 240), Decay = rgb(132, 158, 196), Glare = 0.25, Haze = 1.4 }, l)
+creer("BloomEffect", { Intensity = 0.35, Size = 28, Threshold = 1.35 }, l)
+creer("ColorCorrectionEffect", { Brightness = 0.02, Contrast = 0.08, Saturation = 0.14, TintColor = rgb(255, 250, 240) }, l)
+creer("SunRaysEffect", { Intensity = 0.06, Spread = 0.7 }, l)
 
-	-- Déplacements : valeurs par défaut écrites noir sur blanc, car la map est calée dessus
-	local sp = jeu:GetService("StarterPlayer")
-	sp.CharacterWalkSpeed = Config.Joueur.Vitesse
-	sp.CharacterUseJumpPower = false
-	sp.CharacterJumpHeight = Config.Joueur.Saut
+-- Point d'arrivée, face au phare
+local jouable = creer("Folder", { Name = "Jouable" }, ws)
+local a = lieux.apparition
+creer("SpawnLocation", { Name = "Arrivee", Size = V3.new(12, 1, 12), CFrame = CF.new(a[1], a[2] + 0.4, a[3]), Anchored = true, Transparency = 1, CanCollide = false, Neutral = true, Duration = 0, TopSurface = Enum.SurfaceType.Smooth }, jouable)
 
-	-- Lumière : style « Soft », fin de matinée, ombres légères
-	local l = jeu:GetService("Lighting")
-	l.LightingStyle = Enum.LightingStyle.Soft
-	l.PrioritizeLightingQuality = false
-	l.ClockTime = 14.2
-	l.GeographicLatitude = 35
-	l.Brightness = 2.4
-	l.Ambient = C3.fromRGB(120, 124, 150)
-	l.OutdoorAmbient = C3.fromRGB(150, 156, 186)
-	l.EnvironmentDiffuseScale = 0.5
-	l.EnvironmentSpecularScale = 0
-	l.GlobalShadows = true
-	local a = roblox.Instance.new("Atmosphere")
-	a.Density = 0.26
-	a.Offset = 0.1
-	a.Color = C3.fromRGB(206, 232, 250)
-	a.Decay = C3.fromRGB(150, 190, 230)
-	a.Glare = 0
-	a.Haze = 1.2
-	a.Parent = l
-	local cc = roblox.Instance.new("ColorCorrectionEffect")
-	cc.Saturation = 0.12
-	cc.Contrast = 0.04
-	cc.Parent = l
-	return jeu, ws
+-- Zones et parcelles : invisibles, étiquetées pour les futurs scripts
+local z = creer("Folder", { Name = "Zones" }, jouable)
+for _, q in lieux.zones do
+	local p = creer("Part", { Name = q.nom, Size = V3.new(q.t[1], 90, q.t[2]), CFrame = CF.new(q.c[1], 40, q.c[2]), Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 1 }, z); p:AddTag("Zone")
+end
+local pa = creer("Folder", { Name = "Parcelles" }, jouable)
+for i, q in lieux.parcelles do
+	local p = creer("Part", { Name = "Parcelle" .. i, Shape = Enum.PartType.Cylinder, Size = V3.new(1, 36, 36), CFrame = CF.new(q[1], q[3], q[2]) * CF.Angles(0, 0, math.rad(90)), Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 1 }, pa); p:AddTag("Parcelle"); p:SetAttribute("Numero", i)
+end
+local b = creer("Folder", { Name = "Limites" }, jouable)
+for i, q in { { 0, -760, 1520, 4 }, { 0, 760, 1520, 4 }, { -760, 0, 4, 1520 }, { 760, 0, 4, 1520 } } do creer("Part", { Name = "Limite" .. i, Size = V3.new(q[3], 400, q[4]), CFrame = CF.new(q[1], 100, q[2]), Anchored = true, Transparency = 1, CanQuery = false, CanTouch = false, CastShadow = false }, b) end
+
+-- Vie : embruns, fumées de cheminée, lucioles
+local vie = creer("Folder", { Name = "Vie" }, ws)
+local NS, NR, CS = roblox.NumberSequence.new, roblox.NumberRange.new, roblox.ColorSequence.new
+local K = roblox.NumberSequenceKeypoint.new
+local STYLES = {
+	embruns = { Texture = "rbxasset://textures/particles/smoke_main.dds", Color = CS(rgb(240, 250, 255)), Size = NS({ K(0, 2), K(1, 6) }), Transparency = NS({ K(0, 1), K(0.2, 0.72), K(1, 1) }), Lifetime = NR(1.6, 2.8), Rate = 16, Speed = NR(1.5, 4), SpreadAngle = roblox.Vector2.new(40, 40), LightEmission = 0.3, Rotation = NR(0, 360), RotSpeed = NR(-20, 20) },
+	fumee = { Texture = "rbxasset://textures/particles/smoke_main.dds", Color = CS(rgb(236, 232, 240)), Size = NS({ K(0, 0.8), K(1, 4.5) }), Transparency = NS({ K(0, 0.6), K(1, 1) }), Lifetime = NR(4, 6), Rate = 3, Speed = NR(1.6, 2.4), SpreadAngle = roblox.Vector2.new(6, 6), WindAffectsDrag = true, Drag = 0.4, Rotation = NR(0, 360), RotSpeed = NR(-10, 10) },
+	lucioles = { Color = CS(rgb(255, 236, 150)), Size = NS(0.22), Transparency = NS({ K(0, 1), K(0.3, 0), K(0.7, 0), K(1, 1) }), Lifetime = NR(4, 7), Rate = 5, Speed = NR(0.3, 0.9), SpreadAngle = roblox.Vector2.new(180, 180), LightEmission = 1 },
+}
+for _, e in lieux.vie do
+	local p = creer("Part", { Name = e.style, Size = V3.new(table.unpack(e.t)), CFrame = CF.new(table.unpack(e.p)), Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 1 }, vie)
+	local props = table.clone(STYLES[e.style]); props.Name = "Particules"; creer("ParticleEmitter", props, p)
 end
 
-local function zones(parent)
-	local d = Pieces.dossier(parent, "Zones")
-	for _, z in Config.Zones do
-		local p = Pieces.bloc(d, z.nom, Pieces.V3(z.x2 - z.x1, 90, z.z2 - z.z1), Pieces.CF.new((z.x1 + z.x2) / 2, 44, (z.z1 + z.z2) / 2), "Blanc",
-			{ transparence = 1, solide = false, ombre = false, motif = "Lisse" })
-		p:AddTag("Zone")
-	end
-end
+-- L'Assembleur et ses données
+local ss = jeu:GetService("ServerStorage")
+local m = creer("ModuleScript", { Name = "Assembleur", Source = fs.readFile("roblox/Assembleur.luau") }, ss)
+creer("StringValue", { Name = "Donnees", Value = fs.readFile(fDonnees) }, m)
+creer("LocalScript", { Name = "Ambiance", Source = fs.readFile("roblox/Ambiance.client.luau") }, sp:FindFirstChildOfClass("StarterPlayerScripts") or creer("StarterPlayerScripts", {}, sp))
 
--- 1. Version habillée
-local jeu, ws = nouvellePlace()
-local racine = Pieces.dossier(ws, Config.Nom)
-Terrain.sol(racine)
-Terrain.eau(racine)
-Terrain.mer(racine)
-Terrain.escaliers(racine)
-Terrain.ponts(racine)
-local quartiers = Pieces.dossier(racine, "Quartiers")
-for _, nom in { "Arrivee", "Place", "Parcelles", "Port", "Foret", "Ruines", "Phare", "Crique", "Extension" } do
-	(Quartiers :: any)[nom](Pieces.dossier(quartiers, nom))
-end
-Decor.masquer(quartiers)
-Decor.masquer(racine.Escaliers)
-Decor.masquer(racine.Ponts)
-local compte = Decor.disperser(racine)
-Quartiers.Horizon(Pieces.dossier(racine, "Horizon"))
-Terrain.limites(racine)
-zones(racine)
-
--- 2. Blockout
-local jeuB, wsB = nouvellePlace()
-Blockout.construire(wsB)
-Terrain.limites(wsB.Blockout)
-
-fs.writeFile("../map/IlesDuPhare.rbxl", roblox.serializePlace(jeu))
-fs.writeFile("../map/IlesDuPhare_Blockout.rbxl", roblox.serializePlace(jeuB))
-fs.writeFile("../map/IlesDuPhare.rbxm", roblox.serializeModel({ racine }))
-
-print("Semis :", serde.encode("json", compte))
-for nom, r in { habillee = racine, blockout = wsB.Blockout } do
-	local n = 0
-	for _, i in r:GetDescendants() do if i:IsA("BasePart") then n += 1 end end
-	print(nom, n, "pièces")
-end
+fs.writeFile(sortie, roblox.serializePlace(jeu))
+local r = roblox.deserializePlace(fs.readFile(sortie)); local rt = r:GetService("Workspace"):FindFirstChildOfClass("Terrain")
+print(`{sortie} : terrain relu à l'identique = {rt.SmoothGrid == fs.readFile(fTerrain)}, données {#fs.readFile(fDonnees)} caractères, {#r:GetDescendants()} instances`)
