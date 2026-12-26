@@ -58,7 +58,7 @@ if __name__ == '__main__':
         for nom, n, cles in PLANS:
             O, C, F = chemin(cles, n + 1, nom == 'envol')
             if not noms or nom in noms:
-                for i in ((0, n // 2, n) if mode == 'repere' else range(0, n + 1, passe * SERRE.get(nom, PAS))):
+                for i in ((0, n // 2, n) if mode == 'repere' else range(0, n + 1, passe * SERRE.get(nom, PAS))[::-1 if os.environ.get('REBOURS') else 1]):
                     f = sortie / (f'{nom}_{i:03d}' + ('.jpg' if mode == 'repere' else '.exr'))
                     if mode == 'images' and f.exists(): continue
                     t = time.time(); regler((debut + i) / IPS, O[i]); bpy.context.scene.cycles.seed = i + 1; part = f.with_name('_' + f.name); filmer(cam, O[i], C[i], F[i], part); os.replace(part, f); print(nom, i, round(time.time() - t, 1), 's', flush=True)
