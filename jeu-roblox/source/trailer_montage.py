@@ -52,6 +52,23 @@ def chercher(DT, CT, CK, DK, a, mu, mv, ok):
                         x, y = min(max(p + di, 0), H - 1), min(max(q + dj, 0), W - 1); m = min(m, abs(DK[x, y] - Z) / Z)
                 ok[i, j] = 0. if DK[p, q] < Z * .97 else min(1., max(0., (.03 - m) / .02))      # masqué par un premier plan : on n'y lit rien
 
+@njit(cache=True, fastmath=True, parallel=True)
+def reboucher(I, P, D, seuil=.3, R=8):
+    """Pixels que l'on n'a vus nettement dans aucune image clé (fond découvert, bord d'une feuille) : repris des voisins sûrs, à la même distance."""
+    H, W = D.shape; J = I.copy()
+    for i in prange(H):
+        for j in range(W):
+            if P[i, j] >= seuil: continue
+            a = b = c = s = 0.; loin = 0.; d = D[i, j]
+            for r in range(1, R + 1):
+                for x in range(max(0, i - r), min(H, i + r + 1)):
+                    for y in range(max(0, j - r), min(W, j + r + 1)):
+                        if max(abs(x - i), abs(y - j)) != r or P[x, y] < seuil or abs(D[x, y] - d) > .06 * d: continue
+                        w = 1. / ((x - i) ** 2 + (y - j) ** 2); a += w * I[x, y, 0]; b += w * I[x, y, 1]; c += w * I[x, y, 2]; s += w
+                if s > .8: break
+            if s > 0: J[i, j, 0], J[i, j, 1], J[i, j, 2] = a / s, b / s, c / s
+    return J
+
 class Plan:
     def __init__(s, dossier, p, debut): s.d, s.p, s.debut = Path(dossier), p, debut; s.lire = lru_cache(12)(s._lire)
     def _lire(s, i):
@@ -70,7 +87,9 @@ class Plan:
             I, D, C, net = s.lire(k); w = max(0, 1 - abs(k - t) / r)
             if k == t: som += I * w; pds += w; continue
             chercher(DT, CT, C, D, a(t, k), mu, mv, ok); J = cv2.remap(I, mu, mv, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); q = w * (cv2.blur(ok, (3, 3)) * ok * cv2.remap(net, mu, mv, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) + 1e-4); som += J * q[..., None]; pds += q
-        return np.clip(som / pds[..., None], 0, 1)
+        som = som / pds[..., None]
+        if t in cles: return np.clip(som, 0, 1)
+        som = reboucher(som, pds, DT); d = DT.astype(np.float32); bord = (cv2.dilate(d, np.ones((3, 3))) > 1.04 * cv2.erode(d, np.ones((3, 3)))).astype(np.float32)[..., None] * .8; return np.clip(som * (1 - bord) + cv2.GaussianBlur(som, (0, 0), .75) * bord, 0, 1)      # contours adoucis, comme dans les images calculées
 
 def etalonner(I):
     """Agrandit, puis un peu de contraste, de chaleur et de halo sur les blancs."""
