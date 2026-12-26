@@ -117,6 +117,12 @@ def semis(s):
     # îlots lointains : une promesse par biome
     for nom, noms, n, T, dy in (('Neige', ['Sapin', 'Sapin_Petit'], 16, GIVRE, -.2), ('Sakura', ['Arbre_Large', 'Arbre_Rond'], 14, CERISIER, -.2), ('Volcan', ['Rocher_A', 'Rocher_B', 'Cristal'], 9, None, -.4), ('Desert', ['Palmier', 'Rocher_B', 'Colonne_Cassee', 'Colonne'], 11, None, -.4)):
         x, z, R, _ = ILOTS[nom]; C[nom] = semer(noms, n, 13, lambda a, b, q: s.h[q] > 3 and np.hypot(a - x, b - z) < R - 14, (1., 1.5), T, dy, 0, 4, 1.1, (x - R, x + R, z - R, z + R))
+    x, z, R, _ = ILOTS['Volcan']; au_volcan = [d for d in s.L if np.hypot(d['p'][0] - x, d['p'][2] - z) < R]
+    for d in au_volcan:                                             # le cratère reste nu : un rocher tombé près du sommet descend au pied
+        if np.hypot(d['p'][0] - x, d['p'][2] - z) > 30: continue
+        for a in np.arange(0, 360, 10) + 200:
+            u, v = x + np.cos(np.radians(a)) * 72, z + np.sin(np.radians(a)) * 72
+            if s.pente[s.i(u, v)] < 1.1 and all(e is d or np.hypot(e['p'][0] - u, e['p'][2] - v) > 13 for e in au_volcan): d['p'] = [round(float(u), 2), round(float(s.sol(u, v) + d['s']), 2), round(float(v), 2)]; break
     return C
 
 def tout():
