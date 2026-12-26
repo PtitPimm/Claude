@@ -9,7 +9,7 @@ tags: [beauté, textures]
 > Une texture stylisée ne copie pas la matière : elle **raconte** la matière. De grandes formes lisibles, des creux sombres et froids, des arêtes claires et chaudes, presque pas de bruit.
 
 ![[textures.jpg]]
-*Les 15 matières de la map. Toutes sont originales, calculées par `source/textures.py`.*
+*Les 16 matières de la map. Toutes sont originales, calculées par `source/textures.py`.*
 
 ## Les trois images d'une matière
 
@@ -39,6 +39,18 @@ C'est la méthode suivie par mon script ; elle se fait aussi à la main dans Kri
 > La doc Roblox conseille une image de couleur avec **peu ou pas** d'information de lumière, sinon le résultat peut jurer quand le soleil bouge. 🟢 [Surface appearance](https://create.roblox.com/docs/art/modeling/surface-appearance)
 > Le style peint fait volontairement l'inverse : il **peint** la façon dont la lumière frappe la surface. 🟡 [80 Level, The Strings of Environment Design](https://80.lv/articles/the-strings-of-environment-design)
 > **Mon compromis 🧭 :** creux et arêtes légers, sans ombre dirigée d'un seul côté. Le soleil peut donc tourner sans contradiction.
+
+## Quand la forme fait déjà le travail
+
+J'ai refait toutes les matières naturelles (herbe, roche, sable, terre, sous-bois, feuillage) en suivant une idée : **si la forme porte le détail, la texture doit se calmer**.
+
+| Matière | Avant | Maintenant |
+|---|---|---|
+| **Roche** | Un réseau de fissures dessinées | Des aplats doux, un peu de mousse, quelques fissures fines ; les grandes sont sculptées |
+| **Herbe du sol** | Un vert vif, qui se voyait seul | Un olive discret, qui se fond **sous** les brins |
+| **Petites plantes** | Des cartes transparentes | Des triangles pleins et une seule palette de 256 px |
+
+Pourquoi ça marche, et quels jeux le font : [[Beaux jeux, textures légères]].
 
 ## Une texture pour cent objets
 

@@ -45,6 +45,9 @@ Un guide indépendant conseille 16 à 32 studs par carreau pour un terrain. 🟡
 - `Terrain.Decoration` fait pousser de l'herbe animée sur la matière *Grass* ; `GrassLength` règle sa hauteur, de 0,1 à 1. 🟢 [Terrain](https://create.roblox.com/docs/parts/terrain#grass-animation)
 - `Workspace.GlobalWind` pousse **l'herbe, les nuages et les particules** dans le même sens. 🟢 [Global wind](https://create.roblox.com/docs/environment/global-wind)
 
+> [!tip] Ne laisse pas ton terrain tout nu
+> Même bien peint, un relief lisse ressemble à une nappe. Ce sont les brins et les rochers **posés dessus** qui le rendent vivant : [[Herbe et roches en volume]].
+
 ## L'eau
 
 ![[15-rive.jpg]]

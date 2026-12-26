@@ -5,7 +5,7 @@
 			"type": "group",
 			"x": -560,
 			"y": -1220,
-			"width": 1850,
+			"width": 2300,
 			"height": 700,
 			"color": "2",
 			"label": "2. Un beau monde"
@@ -309,6 +309,24 @@
 			"file": "02 - Un beau monde/Eau et cascades.md",
 			"x": 380,
 			"y": -840,
+			"width": 420,
+			"height": 290
+		},
+		{
+			"id": "5be2c7a914f0d386",
+			"type": "file",
+			"file": "02 - Un beau monde/Herbe et roches en volume.md",
+			"x": 830,
+			"y": -840,
+			"width": 420,
+			"height": 290
+		},
+		{
+			"id": "e81f3a60b7d4295c",
+			"type": "file",
+			"file": "02 - Un beau monde/Beaux jeux, textures légères.md",
+			"x": 1280,
+			"y": -1160,
 			"width": 420,
 			"height": 290
 		}

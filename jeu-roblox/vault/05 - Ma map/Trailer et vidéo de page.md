@@ -45,9 +45,9 @@ date: 2026-12-26
 | Place | 3 s | On tourne autour de la fontaine | Le point de rencontre |
 | Moulin | 3 s | On longe la colline | Les parcelles |
 | Port | 3 s | On descend vers le voilier | Le large |
-| Forêt | 3 s | On avance, plus lentement | Le mystère |
+| Prés | 3 s | On descend au ras de l'herbe | La nature |
+| Forêt | 2 s | On s'approche de l'arbre géant | Le mystère |
 | Ruines | 2 s | On approche de l'arche | L'ancien |
-| Crique | 2 s | On descend vers le coffre | Le secret |
 | Cascade | 3 s | On monte jusqu'au phare | La montée |
 | Envol | 6 s | On recule très haut | Tout le chemin parcouru |
 

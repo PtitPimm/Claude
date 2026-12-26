@@ -51,9 +51,9 @@ Si une taille manque, l'objet paraît vide (pas de petit) ou brouillon (pas de g
 
 | Objet de ma map | Triangles |
 |---|---|
-| Arbre | 994 à 1 406 |
-| Sapin | 1 348 |
-| Rocher | 320 à 1 600 |
+| Arbre | 904 à 1 316 |
+| Sapin | 964 |
+| Rocher | 279 à 1 145 |
 | Maison | 4 504 à 7 146 |
 | Phare | 7 544 |
 

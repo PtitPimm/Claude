@@ -19,15 +19,18 @@ date: 2026-12-26
 | Phare visible dès l'arrivée | ✅ 17 points de la tour sur 17 |
 | Chemins dégagés | ✅ aucun arbre ni rocher planté dedans |
 | Cascades portées par la roche | ✅ 50 points sur 50 du bord arrière enfoncés d'au moins 2,5 studs |
-| Objets posés au sol | ✅ 841 sur 842 à moins de 2,2 studs du relief ; un rocher à 3 studs, recalé par l'Assembleur |
+| Pentes habillées de rochers | ✅ 87 % de la roche nue recouverte par 221 modèles |
+| Objets posés au sol | ✅ 1 083 sur 1 084 à moins de 2,2 studs du relief ; un rocher à 3 studs, recalé par l'Assembleur |
 
 ## La technique
 
 | Contrôle | Résultat |
 |---|---|
-| Triangles par mesh | ✅ 9 300 au maximum (limite : 20 000) |
-| Triangles dans le champ de vision | ✅ ≈ 382 000 au pire, **estimation** sur 6 points de vue |
-| Textures | ✅ 55 images, 1024 px au maximum |
+| Triangles par mesh | ✅ 6 184 au maximum (limite : 20 000) |
+| Triangles dans le champ de vision | ✅ ≈ 498 000 au pire, **herbe comprise**, estimation sur 8 points de vue |
+| Prairie | ✅ 106 000 triangles au pire dans le champ, une seule image de 256 px, aucune transparence |
+| Plantes visibles du dessus | ✅ au moins 86 % de la surface des feuilles et des pétales |
+| Textures | ✅ 58 images, 1024 px au maximum |
 | Raccord des textures répétables | ✅ aucun bord visible |
 | Effets d'eau | ✅ 14 particules par seconde et par chute, pour un plafond que je me fixe à 25 |
 | Terrain relu dans le fichier | ✅ identique à l'octet près |
@@ -37,13 +40,25 @@ date: 2026-12-26
 
 | Essai | Pièces posées | Écart |
 |---|---|---|
-| Import normal | 1 652 sur 1 652 | 0 stud |
-| Mauvaise unité (cm), tourné de 90°, déplacé | 1 652 sur 1 652 | 0 stud |
-| Agrandi, retourné, incliné | 1 652 sur 1 652 | 0 stud |
-| Pièces renommées par l'import `.glb` | 1 652 sur 1 652 | 0 stud |
+| Import normal | 1 946 sur 1 946 | 0 stud |
+| Mauvaise unité (cm), tourné de 90°, déplacé | 1 946 sur 1 946 | 0 stud |
+| Agrandi, retourné, incliné | 1 946 sur 1 946 | 0 stud |
+| Pièces renommées par l'import `.glb` | 1 946 sur 1 946 | 0 stud |
 | Un objet bougé à la main par erreur | Refusé, avec un message clair | – |
 
 À chaque essai, l'eau est vérifiée aussi : 6 filets sur la courbe des chutes, 13 rubans d'écume, 6 effets avec leur image. Il se relance sans créer de doublon.
+
+## La prairie, essayée hors de Roblox
+
+Le script `Nature` tourne dans un faux jeu, avec le vrai relief.
+
+| Essai | Résultat |
+|---|---|
+| L'herbe pousse là où il faut, sur 4 points de vue | ✅ tous les carrés attendus retrouvés, à 0,10 stud près |
+| Recyclage : on se promène, puis on revient | ✅ 1 553 pièces en tout, pas une de plus au retour |
+| Le jeu rame (20 images/s) | ✅ 854 carrés, réduits à 179 |
+| Le terrain n'est pas encore chargé | ✅ aucun carré, puis tout pousse |
+| Téléphone | ✅ 331 carrés au lieu de 854 |
 
 ## Les défauts trouvés puis corrigés
 
@@ -60,10 +75,12 @@ C'est la partie la plus instructive.
 | Des étals tournaient le dos à l'arrivée | Vue du joueur | Étals pivotés |
 | Un rocher en équilibre au sommet du volcan | Vue du port | Rochers descendus au pied |
 | **La cascade tombait devant le vide**, son dos visible en dents de scie | Vue depuis le phare | Roche avancée sous la lèvre, volume fermé |
+| **Des fleurs sans pétales**, des fougères invisibles | Planche des plantes, vue d'en haut | Faces retournées vers le ciel, et un contrôle ajouté |
+| Des collines semblables à une nappe peinte | Ta remarque, images à l'appui | Vrais brins, vraies parois : [[Herbe et roches en volume]] |
 | Des boules d'écume semblables à des œufs | Vue de près | Écume aplatie, comme posée sur l'eau |
 
 > [!tip] La leçon
-> **Aucun** de ces défauts n'apparaissait dans les chiffres. Regarde ton monde à hauteur de joueur, souvent.
+> **Aucun** de ces défauts n'apparaissait dans les chiffres au départ. Regarde ton monde à hauteur de joueur, souvent.
 
 ## Ce qui reste à vérifier par toi
 
@@ -71,7 +88,8 @@ C'est la partie la plus instructive.
 - [ ] Le rendu de la lumière : mes images viennent de Blender, pas de Roblox
 - [ ] Les filets d'eau, l'écume et la fumée : leurs images viennent du kit importé. Au pire, ils sont invisibles.
 - [ ] Le nombre d'appels de dessin (`Maj + F2`)
-- [ ] La fluidité sur un vrai téléphone, surtout **en forêt**
+- [ ] L'herbe, le vent et la mousse des rochers : voir la liste dans [[Herbe et roches en volume]]
+- [ ] La fluidité sur un vrai téléphone, surtout **en forêt** et **dans le pré**
 - [ ] Le test avec un joueur qui découvre : [[Questions de playtest]]
 
 Pour relancer ces contrôles : `python controler.py` dans `jeu-roblox/source/`.

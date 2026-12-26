@@ -30,7 +30,7 @@ Dans ma map, **les objets et le terrain partagent les mêmes images** : la roche
 
 - Une image de 1024 pèse **quatre fois** une image de 512. 🟢 [Improve](https://create.roblox.com/docs/performance-optimization/improve)
 - La même page annonce un support jusqu'à 4096 **et**, plus bas, un maximum de 1024 pour certaines textures. C'est incohérent dans la doc elle-même : reste à 1024 ou moins.
-- **Ma map : 55 images** (15 matières et 3 effets d’eau), 1024 px au maximum.
+- **Ma map : 58 images** (16 matières et 3 effets d’eau), 1024 px au maximum. Toutes les petites plantes partagent une palette de **256 px**.
 
 ## Le mode de transparence (`AlphaMode`)
 

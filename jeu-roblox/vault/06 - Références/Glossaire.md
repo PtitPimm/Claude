@@ -19,9 +19,15 @@ tags: [glossaire]
 
 **Carte** (*card*) : petit panneau plat portant une image, par exemple une touffe de feuilles.
 
+**Couleur par sommet** (*vertex color*) : couleur rangée dans les points du mesh. Elle ajoute de l'ombre ou de la mousse sans image.
+
+**Culling** : ne pas dessiner ce qui ne se voit pas, comme le dos d'une face ou ce qui est derrière la caméra.
+
 **Hub** : lieu central, sûr, d'où partent tous les chemins.
 
 **Kit modulaire** : ensemble de pièces qui s'emboîtent, comme des briques.
+
+**LOD** (*level of detail*) : versions d'un objet de plus en plus simples selon la distance.
 
 **Low-poly** : style 3D avec peu de faces, assumé.
 
@@ -43,7 +49,11 @@ tags: [glossaire]
 
 **Smooth** : lisse. Des formes arrondies dont on ne voit pas les facettes.
 
+**Recyclage** (*pooling*) : réutiliser des objets déjà créés au lieu d'en fabriquer de nouveaux.
+
 **SLIM** : système Roblox qui fabrique des versions légères des modèles éloignés.
+
+**Strate** : couche horizontale visible dans une falaise.
 
 **Streaming** : chargement des seules zones proches du joueur.
 

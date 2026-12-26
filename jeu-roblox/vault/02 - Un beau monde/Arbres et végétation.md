@@ -24,7 +24,7 @@ La méthode vient de la communauté Roblox 🟠 [Ultimate Guide to Stylized Tree
 > Avec elle, le haut est clair, le bas est sombre, et l'arbre paraît **doux et plein**.
 > Dans Blender : modificateur **Data Transfer** → *Face Corner Data* → *Custom Normals*, depuis une sphère.
 
-## Les réglages Roblox
+## Les réglages Roblox, pour les feuilles en cartes
 
 | Réglage | Valeur | Pourquoi |
 |---|---|---|
@@ -46,10 +46,15 @@ La méthode vient de la communauté Roblox 🟠 [Ultimate Guide to Stylized Tree
 
 | Dans ma map | Nombre |
 |---|---|
-| Arbres et palmiers | 156, en 7 modèles |
+| Arbres et palmiers | 154, en 7 modèles |
 | Buissons | 95 |
-| Massifs de fleurs | 120, en 3 couleurs |
-| Touffes d'herbe et fougères | 290 |
-| Rochers et falaises | 80, en 5 modèles |
+| Massifs de fleurs et de trèfles | 409, en 7 modèles |
+| Fougères, roseaux, hautes herbes, grandes feuilles, lierre | 248 |
+| Rochers et parois | 309, en 9 modèles |
+| Herbe | Pousse autour du joueur : voir [[Herbe et roches en volume]] |
 
-➡️ Ensuite : [[Terrain et eau]]
+> [!info] Deux recettes selon la taille 🧭
+> Les **arbres** utilisent des cartes transparentes : il faudrait trop de triangles pour dessiner chaque feuille.
+> Les **petites plantes** sont en triangles pleins, sans transparence : à cette taille, c'est à la fois plus net et plus léger.
+
+➡️ Ensuite : [[Herbe et roches en volume]]
