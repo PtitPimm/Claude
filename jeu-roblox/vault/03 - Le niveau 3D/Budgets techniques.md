@@ -37,7 +37,7 @@ tags: [3d, performance]
 |---|---|---|
 | Triangles dans le champ de vision, **herbe comprise** | ≈ 498 000 au pire | **Juste** sous le repère mobile de 500 000 |
 | … dont l'herbe | ≈ 106 000 au pire | Réduite d'elle-même sur téléphone |
-| Triangles, monde entier (sans l'herbe) | 747 156 | Jamais affichés tous ensemble |
+| Triangles, monde entier (sans l'herbe) | 747 204 | Jamais affichés tous ensemble |
 | Plus gros mesh | 6 184 triangles | 3 fois sous la limite |
 | Objets posés | 1 468, soit 1 946 MeshParts | Issus de 165 meshes seulement |
 | Textures | 58 images, ≤ 1024 px | – |
