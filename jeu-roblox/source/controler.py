@@ -54,11 +54,26 @@ for x, z, a in ((0, 172, 0), (0, 40, 0), (146, 5, 90), (-126, -106, 90), (0, -16
         if D_ < 25 or (D_ < 1200 and r @ d / D_ > np.cos(np.radians(52))): s += tri[p['o']] * (1 if D_ < 250 else .5 if D_ < 500 else .25)
     cap.append(int(s))
 dire(max(cap) < 500000, 'Triangles dans le champ de vision', f'jusqu’à {max(cap)} (estimation sur 6 points de vue, niveaux de détail supposés à 50 % puis 25 %)')
+# 7. l'eau : portée par la roche, et légère à dessiner
+import kit
+class Capte:
+    def add(s, V, *_, **k): s.V = V
+vide = []
+for p in L:
+    if p['o'] not in kit.CHUTES: continue
+    c_ = Capte(); q = kit.CHUTES[p['o']]; kit.chute_eau(c_, q); V = c_.V.reshape(q['rangs'] + 2, -1, 3)[:, [0, -1]]; a = np.radians(p['r'])     # bord arrière gauche et droit de la chute
+    for x, y, z in V.reshape(-1, 3): vide.append((round(p['p'][1] + y - float(sol(p['p'][0] + x * np.cos(a) + z * np.sin(a), p['p'][2] - x * np.sin(a) + z * np.cos(a))), 1), p['o'], round(float(y), 1), 'gauche' if x < 0 else 'droite'))
+dire(max(vide)[0] < 1, 'Cascades portées par la roche', f'{sum(v_[0] < 0 for v_ in vide)}/{len(vide)} points du bord arrière enfoncés ; le moins enfoncé : {max(vide)}')
+lx = json.load(open(B / 'lieux.json')); surf = lambda k: np.mean(np.interp(np.linspace(0, 1, 200), *np.array(k).T)**2); par = {}
+for v_ in lx['vie']:
+    q = lx['effets'].get(v_['style'])
+    if q: c_ = par.setdefault(tuple(np.round(np.array(v_['p'])[[0, 2]])), [0, 0, 0]); viv = q['debit'] * np.mean(q['duree']); c_[0] += q['debit']; c_[1] += viv; c_[2] += viv * surf(q['taille']) * v_['ech']**2
+dire(all(c_[0] <= 25 and c_[1] <= 25 for c_ in par.values()), 'Effets d’eau légers', ' ; '.join(f'{c_[0]:.0f} particules/s, {c_[1]:.0f} à l’écran, {c_[2]:.0f} studs² de transparence' for c_ in par.values()))
 t = {p.stem: Image.open(p).size for p in glb.TEX.glob('*.png')}; dire(max(max(s) for s in t.values()) <= 1024, 'Textures', f'{len(t)} images, {max(max(s) for s in t.values())} px au maximum')
 bord = []
 for p in glb.TEX.glob('*_couleur.png'):
     a = np.asarray(Image.open(p).convert('RGB'), float)
-    if p.stem[:-8] in ('Peinture', 'Feuillage', 'Palmes'): continue
+    if p.stem[:-8] in ('Peinture', 'Feuillage', 'Palmes', 'Ecume', 'Brume'): continue      # palettes et images découpées : jamais répétées
     j = max(np.abs(a[0] - a[-1]).mean(), np.abs(a[:, 0] - a[:, -1]).mean()); i = max(np.abs(np.diff(a, axis=0)).mean(), np.abs(np.diff(a, axis=1)).mean()); bord.append((j / i, p.stem[:-8]))
 dire(max(bord)[0] < 2, 'Textures raccordables', f'saut aux bords ×{max(bord)[0]:.2f} au pire par rapport au grain normal (« {max(bord)[1]} »)')
 print('TOUT EST BON' if all(bilan) else 'À CORRIGER'); sys.exit(not all(bilan))

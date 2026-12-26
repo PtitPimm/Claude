@@ -10,8 +10,8 @@ TEX = Path(__file__).resolve().parent.parent / 'textures'
 # Variantes de couleur : même texture, teinte différente (appliquée dans Studio par l'Assembleur)
 TEINTES = dict(Tuiles_Rouge=('Tuiles', (226, 104, 84)), Tuiles_Bleu=('Tuiles', (92, 142, 204)), Tuiles_Vert=('Tuiles', (104, 170, 132)), Tuiles_Ocre=('Tuiles', (232, 168, 96)),
                Crepi_Rouge=('Crepi', (232, 96, 82)), Crepi_Creme=('Crepi', (255, 232, 196)), Pierre_Claire=('Roche', (255, 236, 204)), Feuillage=('Feuillage', (158, 222, 96)), Palmes=('Palmes', (160, 220, 96)))
-ALPHA = dict(Feuillage='MASK', Palmes='MASK', Eau='BLEND')
-TAILLES = dict(Peinture=(512, 256, 256))           # couleur, normales, rugosité ; sinon : 1024, 1024, 512
+ALPHA = dict(Feuillage='MASK', Palmes='MASK', Eau='BLEND', Ecume='BLEND', Brume='BLEND')
+TAILLES = dict(Peinture=(512, 256, 256), Chute=(512, 512, 256), Eau=(512, 32, 32), Ecume=(256, 32, 32), Brume=(256, 32, 32))           # couleur, normales, rugosité ; sinon : 1024, 1024, 512
 base = lambda mat: TEINTES.get(mat, (mat,))[0]
 
 def pieces(nom):

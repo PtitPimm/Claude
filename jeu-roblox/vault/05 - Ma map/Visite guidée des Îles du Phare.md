@@ -31,6 +31,7 @@ Zone sûre, étals garnis, fontaine au centre. Les chemins partent en étoile ve
 ### 3. Les parcelles : chez soi
 ![[05-parcelles.jpg]]
 Six terrains **ronds** de 36 studs de diamètre, tous identiques donc équitables. Le moulin donne envie d'aller au bout ; ses ailes tournent.
+![[14-moulin.jpg]]
 
 ### 4. Le port : le large
 ![[06-port.jpg]]

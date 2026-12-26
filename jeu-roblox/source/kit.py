@@ -427,15 +427,55 @@ def Puits(m):
     for s in (-1, 1): tube(m, [(s * 2.7, 2.6, 0), (s * 2.7, 8.4, 0)], .32, 'Bois', n=7, k=1)
     tube(m, [(-3.1, 6.4, 0), (3.1, 6.4, 0)], .28, 'Bois', n=7, k=1); tube(m, [(0, 6.2, 0), (0, 3.9, 0)], .08, P('corde'), n=4, k=1, bouts=False); tour(m, [(.5, 0), (.7, 1.1), (.55, 1.05), (0, .4)], 'Bois', n=10, c=(0, 3., 0))
     with m.pose((0, 0, 0), None): pignon(m, 5.6, 5.6, 8.4, 3.4, 'Tuiles_Ocre', ep=.4, deb=.7, creux=.3)
+# --- eau vive : la chute est un volume opaque, fermé sur les côtés et sur le dessus. On ne voit jamais l'envers d'une feuille d'eau.
+CHUTES = dict(                                                            # courbe de Bézier (z, y) : la trajectoire d'une eau qui tombe
+    Cascade=dict(c=((7, 32.2), (.2, 32.2), (-.6, 16), (-1.2, -.9)), entree=((12.5, 30.4), (10, 31.8)), l=(6.3, 7.4), rangs=13, prof=([0, 13, 18, 27, 31, 32.3], [7, 8, 8.4, 7.4, 6, 5]), filets=((-3.2, 3.2, 3.7, .74), (0, 3.6, 4.2, .9), (3.2, 3.2, 3.7, .81)), tuile=26),
+    Cascade_Basse=dict(c=((5, 8.2), (.6, 8.2), (-.3, 5), (-.8, -.9)), entree=((10, 6.6), (7.6, 7.85)), l=(9.4, 10), rangs=8, prof=([0, 8.3], [6, 4.2]), filets=((-5.2, 3.2, 3.4, .5), (0, 3.4, 3.6, .6), (5.2, 3.2, 3.4, .54)), tuile=22))
+def bezier(c, t): a, b, d, e = (np.array(p, float) for p in c); t = np.asarray(t, float)[..., None]; return a * (1 - t)**3 + 3 * b * t * (1 - t)**2 + 3 * d * t**2 * (1 - t) + e * t**3
+def bosse_eau(x, w): return .42 * np.sin(x * 1.25 + 1.1 * np.sin(w * 4)) + .24 * np.sin(x * 2.5 + 1.7 - w * 3)
+def chute_eau(m, q):
+    """L'eau arrive de +Z, passe la lèvre et tombe vers -Z. Origine = pied de la chute."""
+    haut = q['c'][0][1]; t = np.linspace(0, 1, q['rangs'])**1.15; C = np.vstack([q['entree'], bezier(q['c'], t)]); d = np.gradient(C, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); dedans = np.c_[-d[:, 1], d[:, 0]]; dedans *= np.sign(dedans[:, :1] - dedans[:, 1:2])
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; h = np.maximum(0, haut - C[:, 1]); temps = np.where(h > .05, np.sqrt(h) * .52, 0) + s * .022      # l'eau accélère : la texture s'étire vers le bas
+    prof = np.interp(C[:, 1], *q['prof']); nu0 = int(q['l'][0] * 2.4) | 1; u = np.r_[-1, -1, np.sin(np.linspace(-1, 1, nu0) * np.pi / 2), 1, 1]; cote = np.r_[1, .4, np.zeros(nu0), .4, 1]; V = []
+    for i in range(len(C)):
+        w = i / (len(C) - 1); L = q['l'][0] + (q['l'][1] - q['l'][0]) * w**1.6; k = np.clip((haut - C[i, 1]) / 6, .1, 1); b = (1.05 * (1 - np.abs(u)**4) + bosse_eau(u * q['l'][0], w) * (1 - np.abs(u)**6)) * k
+        p = C[i] - dedans[i] * b[:, None] + dedans[i] * (cote * prof[i])[:, None]; V.append(np.c_[u * L * (1 - .03 * cote), p[:, 1], p[:, 0]])
+    V = np.array(V); nv, nu = V.shape[:2]; lu = np.r_[0, np.cumsum(np.linalg.norm(np.diff(V[nv // 2], axis=0), axis=1))] / 13; T = np.stack(np.broadcast_arrays(lu[None], -temps[:, None]), -1)
+    i = (np.arange(nv - 1)[:, None] * nu + np.arange(nu - 1)).ravel(); F = np.c_[i, i + nu, i + nu + 1, i + 1]; P0 = V.reshape(-1, 3)[F]; n = np.cross(P0[:, 1] - P0[:, 0], P0[:, 3] - P0[:, 0])
+    if n[len(n) // 2][2] > 0: F = F[:, ::-1]
+    m.add(V.reshape(-1, 3), F, T.reshape(-1, 2)[F], 'Chute', lisse=80)
+def voiles():
+    """Les filets animés : la même courbe que la chute, un demi-stud devant. Lu par l'Assembleur et par les aperçus."""
+    out = {}
+    for nom, q in CHUTES.items():
+        P = [np.array(p, float) for p in q['c']]; t0 = .2; a, b, c = (P[i] + (P[i + 1] - P[i]) * t0 for i in range(3)); d, e = a + (b - a) * t0, b + (c - b) * t0; S = [d + (e - d) * t0, e, c, P[3]]; out[nom] = []
+        for x, l0, l1, v in q['filets']:
+            r = abs(x) / q['l'][0]; av = 1.05 * (1 - (r + .2)**4) + .4 if r else 1.45; Q = [S[i] + av * k * np.array(n) for i, (k, n) in enumerate(((.45, (-.45, .9)), (.8, (-.9, .45)), (1, (-1, .1)), (1, (-1, 0))))]; ta, tb = Q[1] - Q[0], Q[3] - Q[2]; la, lb = np.linalg.norm(ta), np.linalg.norm(tb)
+            r3 = lambda v: [round(float(n), 3) for n in v]; out[nom].append(dict(a=r3((x, Q[0][1], Q[0][0])), ta=r3((0, ta[1] / la, ta[0] / la)), ca=round(float(la), 2), b=r3((x * q['l'][1] / q['l'][0], Q[3][1], Q[3][0])), tb=r3((0, tb[1] / lb, tb[0] / lb)), cb=round(float(lb), 2), l0=l0, l1=l1, v=v, tuile=q['tuile']))
+    return out
 @objet('Non', 82)
-def Cascade(m):
-    """Nappe d'eau de 32 studs de haut, 12 de large, qui se courbe à la lèvre. Origine = pied de la chute."""
-    def fn(u, v): y = np.interp(v, [0, .1, .16, .22, .3, 1], [32.25, 32.2, 31.8, 30.8, 28.4, -.8]); z = np.interp(v, [0, .1, .16, .22, .3, 1], [12, 6.6, 3.6, 2, 1.2, 0]); return (.5 - u) * (13 + 1.5 * v), y, z - .8 * np.sin(np.pi * u) * v**.3 + .25 * np.sin(u * 17) * (v > .1)
-    nappe(m, fn, 10, 18, 'Eau', uv=lambda u, v: (u, 1 - v * 2), dos=True, lisse=80)
+def Cascade(m): chute_eau(m, CHUTES['Cascade'])
+@objet('Non', 84)
+def Cascade_Basse(m): chute_eau(m, CHUTES['Cascade_Basse'])
 @objet('Non', 83)
 def Nuage_Ecume(m):
-    for i in range(22): a = i * 2.4; r = .95 * i**.62; e = m.r.uniform(.8, 2.3) * (1.2 - i * .03); boule(m, (np.cos(a) * r * 1.45, 0, np.sin(a) * r * .6), (e * 1.3, e * .34, e), P('neige'), det=1, bosse=.12, graine=i)
+    """Le pied de la chute : un bourrelet d'écume bosselé, puis deux ronds ébréchés. Tout est opaque."""
+    for i, x in enumerate(np.linspace(-7.4, 7.4, 9)): e = (1.7 + .5 * np.cos(i * 2.1)) * (1.25 - abs(x) / 16); boule(m, (x, .1 + .12 * (i % 2), -.2 - .035 * x * x + .35 * np.sin(i * 1.7)), (e * 2.1, e * .85, e * 1.7), P('neige'), det=2 if i in (3, 4, 5) else 1, bosse=.12, graine=i)
+    for i in range(9): a = np.radians(8 + i * 20.5 + 5 * np.sin(i * 3)); r = 5.2 + .9 * np.sin(i * 2.3); e = 1.05 + .4 * np.sin(i * 1.3 + 1); boule(m, (np.cos(a) * r * 1.5, -.06, np.sin(a) * r * .82 + .4), (e * 2.2, e * .3, e * 1.5), P('neige'), det=1, bosse=.16, graine=20 + i)
+    for r, a0, a1, l, g in ((8.4, 12, 74, .7, 1), (8.8, 88, 128, .6, 2), (8.3, 138, 170, .7, 3), (11.6, 30, 62, .5, 4), (12, 78, 112, .55, 5), (11.4, 124, 150, .5, 6)):
+        a = np.radians(np.linspace(a0, a1, 14)); q = np.random.default_rng(g); w = l * np.sin(np.linspace(0, np.pi, 14))**.6 * (1 + .3 * np.sin(np.arange(14) * .7 + g)); N = nrm(np.c_[np.cos(a) / 1.45, np.sin(a) / .85]); L = np.c_[np.cos(a) * r * 1.45, np.sin(a) * r * .85]
+        f = lambda o, y: np.c_[L[:, 0] + N[:, 0] * o, np.broadcast_to(y, 14), L[:, 1] + N[:, 1] * o]; V = np.vstack([f(-w, -.12), f(w * 0, -.1 + .34 * np.sin(np.linspace(0, np.pi, 14))**.5), f(w, -.12)]); j = np.arange(13); F = np.vstack([np.c_[j + k * 14, j + 1 + k * 14, j + 1 + (k + 1) * 14, j + (k + 1) * 14] for k in (0, 1)]); plat(m, V, F)
+def plat(m, V, F, N=None):
+    """Écume posée sur l'eau : faces tournées vers le ciel."""
+    P0 = V[F]; n = np.cross(P0[:, 2] - P0[:, 0], P0[:, 3] - P0[:, 1])[:, 1]; F = np.where((n < 0)[:, None], F[:, ::-1], F); m.add(V, F, np.zeros((len(F), 4, 2)), P('neige'), N=(np.tile([0., 1, 0], (len(V), 1)) if N is None else N)[F])
+def _rives():
+    import rives
+    try: R = rives.toutes()
+    except FileNotFoundError: return                                     # terrain pas encore calculé : lancer terrain.py d'abord
+    for nom, (G, c, _) in R.items(): KIT[nom] = dict(f=lambda m, G=G: [plat(m, V, F, N) for V, F, N in G], collision='Non', graine=0)
+_rives()
 
-ECHANTILLONS = ['Herbe', 'SolForet', 'Sable', 'Roche', 'Sentier', 'Paves']   # boules témoins : elles transportent les textures du terrain
+ECHANTILLONS = ['Herbe', 'SolForet', 'Sable', 'Roche', 'Sentier', 'Paves', 'Eau', 'Ecume', 'Brume']   # boules témoins : elles transportent les textures du terrain, puis les images des effets d'eau
 def construire(nom):
     k = KIT[nom]; m = Modele(k['graine']); k['f'](m); return m

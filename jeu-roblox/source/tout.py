@@ -12,5 +12,6 @@ def attendu():
     json.dump(out, open(B / 'attendu.json', 'w'))
 def va(*c): r = sp.run([str(x) for x in c], cwd=ICI, capture_output=True, text=True); print((r.stdout + r.stderr).strip()[-2600:]); r.returncode and sys.exit(r.returncode)
 if __name__ == '__main__':
-    t = sp.Popen([*py, 'terrain.py', B / 'terrain.bin', B / 'terrain.npz'], cwd=ICI); va(*py, 'glb.py', MAP / 'KitIlesDuPhare.glb', B / 'kit.json'); va(*py, 'placements.py', B / 'kit.json', B); t.wait() and sys.exit(1)
+    t = sp.Popen([*py, 'terrain.py', B / 'terrain.bin', B / 'terrain.npz'], cwd=ICI); t.wait() and sys.exit(1)      # le relief d'abord : l'écume des rives en suit la ligne d'eau
+    va(*py, 'glb.py', MAP / 'KitIlesDuPhare.glb', B / 'kit.json'); va(*py, 'placements.py', B / 'kit.json', B)
     attendu(); va(LUNE, 'run', 'construire', B / 'terrain.bin', B / 'donnees.json', B / 'lieux.json', MAP / 'IlesDuPhare.rbxl'); va(LUNE, 'run', 'essai', MAP / 'IlesDuPhare.rbxl', B / 'donnees.json', B / 'attendu.json')

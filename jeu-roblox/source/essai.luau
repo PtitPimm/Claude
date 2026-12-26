@@ -25,7 +25,7 @@ local function essai(titre, ech, R, dec, suffixe, casse, anonyme)
 		local sa = New("SurfaceAppearance"); sa.ColorMap = "rbxassetid://1" .. #m; sa.Parent = mp
 	end end
 	local module = jeu:GetService("ServerStorage"):FindFirstChild("Assembleur")
-	local env = { game = jeu, workspace = ws, script = module, Enum = roblox.Enum, Vector3 = roblox.Vector3, CFrame = CF, Color3 = roblox.Color3, Instance = roblox.Instance, Region3 = roblox.Region3, NumberSequence = roblox.NumberSequence, RaycastParams = { new = function() return {} end }, warn = function(...) print("   avertissement :", ...) end }
+	local env = { game = jeu, workspace = ws, script = module, Enum = roblox.Enum, Vector3 = roblox.Vector3, CFrame = CF, Color3 = roblox.Color3, Instance = roblox.Instance, Region3 = roblox.Region3, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, RaycastParams = { new = function() return {} end }, warn = function(...) print("   avertissement :", ...) end }
 	local lancer = luau.load(luau.compile(module.Source), { debugName = "Assembleur", environment = env })()
 	local ok, r = pcall(lancer)
 	if casse then local refus = not ok and string.find(tostring(r), "déplacé ou déformé", 1, true) ~= nil; print(titre, ": refusé avec le bon message =", refus); if not refus then print(r) end; return refus end
@@ -39,7 +39,21 @@ local function essai(titre, ech, R, dec, suffixe, casse, anonyme)
 		if not q then absents += 1 else pire = math.max(pire, mieux); pireT = math.max(pireT, (q.Size - V3(table.unpack(a.t))).Magnitude) end
 	end
 	print(string.format("%s : %d pièces posées / %d attendues, absentes %d, écart max position %.3f stud, taille %.3f, échelle lue ×%.4f", titre, n, #attendu, absents, pire, pireT, r.echelle))
-	return n == #attendu and absents == 0 and pire < 0.05 and pireT < 0.05
+	-- l'eau : filets animés sur la courbe de la chute, écume étiquetée, images peintes posées sur les particules
+	local filets, rives, images, sansImage, pireF = 0, 0, 0, 0, 0
+	for _, o in ws:GetDescendants() do
+		if o:IsA("Beam") then
+			filets += 1; if o.Texture == "" or not o.Attachment0 or not o.Attachment1 then sansImage += 1 end
+			local place = nil; for _, e in D.placements do if e.o == o.Parent.Name or e.o == o.Parent.Parent.Name then place = e end end
+			local q = D.voiles[place.o][tonumber(string.match(o.Name, "%d+"))]; local base = CF.new(table.unpack(place.p)) * CF.Angles(0, math.rad(place.r), 0)
+			for att, p in { [o.Attachment0] = q.a, [o.Attachment1] = q.b } do pireF = math.max(pireF, ((att.Parent.CFrame * att.CFrame).Position - base * V3(table.unpack(p))).Magnitude) end
+		elseif o:HasTag("Rive") then rives += 1
+		elseif o:IsA("ParticleEmitter") and o:GetAttribute("Image") then if string.find(o.Texture, "rbxassetid", 1, true) then images += 1 else sansImage += 1 end end
+	end
+	local prevues = 0; for _, e in D.placements do if e.vague then prevues += 1 end end
+	local eau = filets == 6 and rives == prevues and images == 6 and sansImage == 0 and pireF < 0.05
+	print(string.format("   eau : %d filets (écart %.3f), %d/%d rubans d'écume, %d effets avec leur image → %s", filets, pireF, rives, prevues, images, if eau then "bon" else "À REVOIR"))
+	return eau and n == #attendu and absents == 0 and pire < 0.05 and pireT < 0.05
 end
 local A = CF.Angles
 local bons = { essai("1. import normal", 1, CF.new(), V3(0, 0, 0), "", false), essai("5. pièces renommées par l'import, seul le sous-modèle garde le nom", 1, CF.new(), V3(20, 0, 5), "", false, true), essai("2. en centimètres, tourné de 90°, déplacé", 0.035714, A(0, math.rad(90), 0), V3(400, 12, -80), "_Node", false), essai("3. grand, retourné, incliné", 3.2808, A(math.rad(-90), math.rad(180), 0), V3(-90, 300, 10), "1", false), essai("4. phare déplacé à la main", 1, CF.new(), V3(0, 0, 0), "", true) }

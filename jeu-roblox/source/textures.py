@@ -291,14 +291,40 @@ def paves(n=1024, nom='Paves', nb=62, g=130, joint=(176, 150, 108), cles=((.15, 
 def sentier(n=1024):
     paves(n, 'Sentier', 150, 140, (206, 164, 112), ((.15, (184, 156, 126)), (.5, (212, 186, 152)), (.9, (236, 214, 180))), 20, .3)
 
-def eau(n=512):
-    """Filets d'eau verticaux, translucides, pour la cascade."""
-    yy, xx = np.mgrid[0:n, 0:n] + .5; t = (bruit(n, 2, 151) - .5) * 26; a = lire(bruit(n, 1.2, 150, (1, 1)), (yy * 0 + bruit(n, 1.8, 152) * 60 + yy * .12 * 0) % n, (xx + t) % n); s = G(np.repeat(bruit(n, 1.1, 153)[:1], n, 0), 1.5); s = lire(s, yy, (xx + t) % n)
-    v = np.clip(.5 + (s - s.mean()) / s.std() * .3, 0, 1); b = lisse(.55, .9, v); f = lisse(.62, .75, bruit(n, 1.6, 154, (.35, 1)))
-    c = rampe(v, (0, (104, 190, 226)), (.5, (160, 222, 242)), (1, (250, 254, 255))); al = np.clip(.62 + .38 * np.maximum(b, f), 0, 1)
-    ecrire('Eau', c + (1 - c) * (f * .6)[..., None], v, 3, .25, alpha=al, creux=0, arete=0)
+def gouttes(n, nb, graine, larg, long, ond=10):
+    """Longues mèches d'eau en forme de goutte, peintes une à une, répétables dans les deux sens. Renvoie 0..1 (1 : cœur de la mèche)."""
+    r = np.random.default_rng(graine); yy, xx = np.mgrid[0:n, 0:n] + .5; e = n / 512; t = ond * e * (np.sin(2 * np.pi * yy / n + r.random() * 6) + .5 * np.sin(4 * np.pi * yy / n + r.random() * 6)); out = np.zeros((n, n)); rang = (np.arange(nb) + r.uniform(-.35, .35, nb)) / nb
+    for x0, y0 in zip(rang * n, r.permutation(nb) / nb * n + r.uniform(0, n / nb, nb)):
+        w, l = r.uniform(*larg) * e, r.uniform(*long) * e; dy = (yy - y0 + n / 2) % n - n / 2; dx = (xx + t - x0 + n / 2) % n - n / 2; u = np.clip(dy / l * .5 + .5, 0, 1)      # 0 : pointe du haut, 1 : tête ronde
+        prof = w * np.sin(np.pi * np.clip(u, 0, 1)**1.7)**.75; out = np.maximum(out, lisse(-1.6 * e, 2.4 * e, prof - np.abs(dx)) * lisse(.4 * e, 2 * e, prof))
+    return out
 
-TOUT = dict(eau=eau, pierre=pierre, bois=bois, tuiles=tuiles, crepi=crepi, ecorce=ecorce, roche=roche, feuillage=feuillage, palmes=palmes, peinture=peinture,
+def chute(n=512):
+    """La cascade : opaque, des mèches peintes du bleu profond au blanc. Aucune transparence, donc aucun surcoût."""
+    v = pinceau(np.repeat(G(bruit(n, 1.4, 150)[:1], 5), n, 0) * .7 + bruit(n, 2, 151, (2.5, .6)) * .3, 5); c = rampe(lisse(.38, .62, v), (0, (92, 178, 222)), (1, (138, 208, 236))); h = v * .3 + .2
+    for nb, g, w, l, ton, k, dh in ((9, 152, (7, 15), (120, 210), (62, 152, 208), .75, -.12), (12, 153, (8, 17), (110, 220), (178, 228, 244), .85, .2), (11, 154, (4, 10), (80, 190), (250, 254, 255), .95, .4)):
+        q = gouttes(n, nb, g, w, l); c = c * (1 - k * q[..., None]) + np.array(ton) / 255 * k * q[..., None]; h = h + dh * q
+    ecrire('Chute', c, np.clip(h, 0, 1), 3, .3, creux=.1, arete=.15)
+
+def eau(n=512):
+    """Le voile qui coule devant la chute : des mèches blanches, vides entre elles, fondues sur les bords (image étirée en hauteur dans le jeu)."""
+    a = np.maximum(gouttes(n, 6, 160, (12, 30), (50, 110), 22), .6 * gouttes(n, 4, 161, (34, 52), (45, 80), 22)); x = (np.arange(n) + .5) / n
+    ecrire('Eau', np.ones((n, n, 3)) * np.array([244, 252, 255]) / 255, a * 0 + .5, 1, .4, alpha=a * lisse(0, .09, np.minimum(x, 1 - x))[None], creux=0, arete=0)
+
+def disque(n):
+    yy, xx = (np.mgrid[0:n, 0:n] + .5) / n * 2 - 1; return np.hypot(xx, yy), np.arctan2(yy, xx)
+def ecume(n=256):
+    """Rond dans l'eau : deux anneaux d'écume irréguliers, percés, qui s'élargissent autour du pied de la cascade."""
+    r, a = disque(n); w = .05 * np.sin(5 * a + 1) + .035 * np.sin(9 * a + 2.2) + .02 * np.sin(17 * a); b = bruit(n, 2.3, 171); f = r * 0
+    for R, l, k in ((.76, .085, 1), (.5, .05, .7)): f = np.maximum(f, k * (1 - lisse(l * .35, l, np.abs(r - R - w * R))) * lisse(.4, .5, b))
+    ecrire('Ecume', np.ones((n, n, 3)) * .97, r * 0 + .5, 1, .8, alpha=f * (1 - lisse(.94, 1, r)), creux=0, arete=0)
+def brume(n=256):
+    """Bouffée ronde et douce, à trois lobes : embruns, éclats et fumée."""
+    yy, xx = (np.mgrid[0:n, 0:n] + .5) / n * 2 - 1; b = bruit(n, 2.4, 181) - .5; f = 0
+    for x, y, s in ((-.22, .16, .5), (.26, .1, .46), (.02, -.24, .5)): f = f + np.exp(-((xx - x)**2 + (yy - y)**2) / (s * .62)**2)
+    al = lisse(.3, 1.5, f + b * .6 * lisse(.1, .8, f)) * (1 - lisse(.72, 1, np.hypot(xx, yy))); ecrire('Brume', np.ones((n, n, 3)) * .97, xx * 0 + .5, 1, .9, alpha=al, creux=0, arete=0)
+
+TOUT = dict(chute=chute, eau=eau, ecume=ecume, brume=brume, pierre=pierre, bois=bois, tuiles=tuiles, crepi=crepi, ecorce=ecorce, roche=roche, feuillage=feuillage, palmes=palmes, peinture=peinture,
             herbe=herbe, solforet=sol_foret, sable=sable, paves=paves, sentier=sentier)
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor

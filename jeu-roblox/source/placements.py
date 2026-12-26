@@ -56,7 +56,7 @@ def lieux(s):
     for x, z, n, e in ((150, 18, 'Caisse', 1), (153.6, 16, 'Caisse', .85), (151.4, 21.6, 'Tonneau', 1), (148, -9, 'Tonneau', 1), (145.4, -7, 'Tonneau', .9), (154, -14, 'Caisse', 1.1), (198, 7.6, 'Tonneau', .8), (182, 2.4, 'Caisse', .7)): P(n, x, z, None if x < 160 else 4.9, s.r.uniform(0, 90), e, pris=2 if x < 160 else 0)
     P('Etal_Bleu', 128, 21, 5, vers(-.2, -1), pris=8); P('Etal_Rouge', 128, -16, 5, vers(.1, 1), pris=8); P('Mat_Fanions', 160, 13, dy=-.1, pris=2); P('Mat_Fanions', 160, -3, dy=-.1, pris=2); P('Guirlande', 160, 5, s.sol(160, 5) + 13.2, 90, ech=(16 / 24, 1, 1))
     # --- ponts et eau vive
-    P('Pont_Pierre', 64.5, -79, 10.8, vers(3, -34)); P('Pont_Pierre', 138, -79, 10.8, 0); P('Pont_Casse', 157, 130.6, 16.2, vers(1, .5)); P('Cascade', 2, -110, 8, 180, eau=1); P('Nuage_Ecume', 2, -107.5, 7.9, 0); P('Cascade', 189, -73, .1, -90, ech=(1.45, .25, .8), eau=1); P('Nuage_Ecume', 191, -73, 0, 90)
+    P('Pont_Pierre', 64.5, -79, 10.8, vers(3, -34)); P('Pont_Pierre', 138, -79, 10.8, 0); P('Pont_Casse', 157, 130.6, 16.2, vers(1, .5)); P('Cascade', 2, -110, 8, 180, eau=1); P('Nuage_Ecume', 2, -107.5, 7.9, 0); P('Cascade_Basse', 189, -73, 0, -90, eau=1); P('Nuage_Ecume', 191, -73, -.1, 90, ech=(1.3, 1, 1))
     for a in np.linspace(0, 360, 13)[:-1]:
         x, z = 0 + np.cos(rad(a)) * 27, -92 + np.sin(rad(a)) * 15
         if a in (30, 120, 180, 330): P('Nenuphars', x, z, 8.02, a * 3)
@@ -77,12 +77,12 @@ def lieux(s):
 def semis(s):
     r = s.r; G2, G3 = bruit(46, 21), bruit(20, 22); 
     def semer(noms, n, dmin, ok, ech=(.85, 1.2), teintes=None, dy=-.15, marge=5., pris=None, pente=.75, zone=(-250, 250, -255, 205)):
-        """Tirage au hasard avec distance minimale (« Poisson ») : ni grille, ni paquets accidentels."""
+        """Tirage au hasard avec distance minimale (« Poisson ») : ni grille, ni paquets accidentels. La lèvre de la cascade reste dégagée."""
         pts = []; c = 0
         for _ in range(n * 40):
             if c >= n: break
             x, z = r.uniform(zone[0], zone[1]), r.uniform(zone[2], zone[3]); q = s.i(x, z)
-            if s.pente[q] > pente or s.z['chemin'][q] < marge or s.eau[q] > s.h[q] or not ok(x, z, q) or any((x - a)**2 + (z - b)**2 < dmin**2 for a, b in pts) or not s.libre(x, z, pris if pris is not None else 1.): continue
+            if s.pente[q] > pente or s.z['chemin'][q] < marge or s.eau[q] > s.h[q] or not ok(x, z, q) or (abs(x - 1.5) < 22 and -140 < z < -114.5) or any((x - a)**2 + (z - b)**2 < dmin**2 for a, b in pts) or not s.libre(x, z, pris if pris is not None else 1.): continue
             nom = noms[r.integers(len(noms))]; e = r.uniform(*ech); s.pose(nom, x, z, yaw=r.uniform(0, 360), ech=e, dy=dy, teinte=None if teintes is None else teintes[r.integers(len(teintes))]); pts.append((x, z)); c += 1
             if pris: s.occ.append((x, z, pris))
         return c
@@ -125,18 +125,30 @@ def semis(s):
             if s.pente[s.i(u, v)] < 1.1 and all(e is d or np.hypot(e['p'][0] - u, e['p'][2] - v) > 13 for e in au_volcan): d['p'] = [round(float(u), 2), round(float(s.sol(u, v) + d['s']), 2), round(float(v), 2)]; break
     return C
 
+def eau_vive(s):
+    """Posé en dernier, pour ne rien déplacer : l'écume des rives et les rochers qui tiennent la cascade."""
+    import rives
+    for n, (_, (x, y, z), phase) in rives.toutes().items(): s.pose(n, x, z, y, vague=phase)
+    for n, x, z, y, r, e in (('Rocher_A', -6.4, -117.6, 37.6, 20, .8), ('Rocher_B', 10.6, -118.2, 37.4, 130, .62), ('Rocher_C', -5.2, -115.2, 36.6, 70, 1.), ('Rocher_B', -9.2, -109.6, 6.2, 200, .72), ('Rocher_A', 13.2, -109, 6.4, 75, .85), ('Rocher_C', -12.6, -105.4, 6.9, 10, 1.1), ('Rocher_Plat', 16.4, -103.6, 7.1, 40, .8), ('Rocher_A', 185.6, -62.4, 6, 40, .9), ('Rocher_B', 186, -84, 4.4, 110, .75), ('Rocher_C', 190.4, -61.8, -.2, 200, 1.2), ('Rocher_A', 190.6, -84.6, -1, 300, .8)): s.pose(n, x, z, y, r, e)
 def tout():
-    h, eau, z = relief(); m, p = matieres(h, eau, z); s = Lieu(h, eau, z, m, p); lieux(s); return s, semis(s)
+    h, eau, z = relief(); m, p = matieres(h, eau, z); s = Lieu(h, eau, z, m, p); lieux(s); C = semis(s); eau_vive(s); return s, C
+# Les effets d'eau, en nombres simples : le constructeur Roblox et les aperçus Blender lisent les mêmes. Peu de particules, courtes, et coupées de loin.
+EFFETS = dict(
+    ronds=dict(image='Ecume', taille=[[0, 7], [1, 21]], transp=[[0, 1], [.18, .25], [.6, .5], [1, 1]], duree=[2.2, 2.8], debit=1.2, vitesse=[.01, .02], ecart=0, acc=[0, 0, 0], frein=0, tourne=6, plat=True, portee=220),
+    eclats=dict(image='Brume', taille=[[0, .9], [1, 2.6]], transp=[[0, 1], [.15, .1], [.6, .3], [1, 1]], duree=[.45, .75], debit=11, vitesse=[9, 15], ecart=28, acc=[0, -30, 0], frein=0, tourne=40, plat=False, portee=170),
+    embruns=dict(image='Brume', taille=[[0, 5], [1, 11]], transp=[[0, 1], [.25, .8], [1, 1]], duree=[2.4, 3.2], debit=2.2, vitesse=[2, 4], ecart=30, acc=[0, .3, 0], frein=.4, tourne=8, plat=False, portee=240))
 def lieux_jeu(s):
     """Point d'arrivée, zones étiquetées, parcelles et effets, pour le constructeur Roblox."""
     z = lambda n, x, zz, a, b: dict(nom=n, c=[x, zz], t=[a, b]); x, zz, y = APPARITION; P = s.L; feu = [d for d in P if d['o'].startswith('Maison')]; vie = []
     for d in feu:                                                  # sommet de chaque cheminée
         t = np.radians(d['r']); c = (4.5, 20.8, 2.6) if d['o'] == 'Maison_A' else (4.6, 22.2, 1.5); X, Y, Z_ = c; vie.append(dict(style='fumee', p=[round(float(d['p'][0] + X * np.cos(t) + Z_ * np.sin(t)), 2), round(d['p'][1] + Y, 2), round(float(d['p'][2] - X * np.sin(t) + Z_ * np.cos(t)), 2)], t=[1, .4, 1]))
-    vie += [dict(style='embruns', p=[2, 9, -106], t=[13, 1, 4]), dict(style='embruns', p=[191, 1, -73], t=[4, 1, 16])] + [dict(style='lucioles', p=[a, round(s.sol(a, b) + 6, 2), b], t=[44, 9, 44]) for a, b in ((-150, -110), (-186, -150), (-110, -100), (-140, -176))]
-    return dict(apparition=[x, round(s.sol(x, zz), 2), zz], parcelles=[list(p) for p in PARCELLES], vie=vie, zones=[z('Arrivee', 0, 158, 110, 80), z('Place', 0, 0, 96, 96), z('Parcelles', -146, 0, 150, 116), z('Port', 166, 6, 116, 120), z('Foret', -140, -140, 170, 150), z('Ruines', 136, -140, 110, 90), z('Phare', 0, -186, 100, 84), z('Crique', -128, 126, 80, 60)])
+    for x, y, z_, lac, e in ((2, 8, -108.4, 0, 1.), (190.6, 0, -73, 90, .7)):  # au pied des deux chutes : ronds, éclats, embruns
+        for st, dy, t in (('ronds', .32, (9, .1, 2)), ('eclats', .6, (12, .4, 1.6)), ('embruns', 1.4, (11, .6, 3))): vie.append(dict(style=st, p=[x, round(y + dy, 2), z_], t=[round(v * (e if i != 1 else 1), 2) for i, v in enumerate(t)], r=lac, ech=e))
+    vie += [dict(style='lucioles', p=[a, round(s.sol(a, b) + 6, 2), b], t=[44, 9, 44]) for a, b in ((-150, -110), (-186, -150), (-110, -100), (-140, -176))]
+    return dict(effets=EFFETS, apparition=[x, round(s.sol(x, zz), 2), zz], parcelles=[list(p) for p in PARCELLES], vie=vie, zones=[z('Arrivee', 0, 158, 110, 80), z('Place', 0, 0, 96, 96), z('Parcelles', -146, 0, 150, 116), z('Port', 166, 6, 116, 120), z('Foret', -140, -140, 170, 150), z('Ruines', 136, -140, 110, 90), z('Phare', 0, -186, 100, 84), z('Crique', -128, 126, 80, 60)])
 def teintes(): import glb; return {m: list(c) for m, (_, c) in glb.TEINTES.items()}
 if __name__ == '__main__':
     from collections import Counter
     s, C = tout(); F = json.load(open(sys.argv[1])); T = {n: sum(p['tri'] for p in v['pieces'].values()) for n, v in F.items()}; k = Counter(d['o'] for d in s.L); tri = {n: T[n] * c for n, c in k.items()}
-    ecrit = lambda f, o: open(f, 'w').write(json.dumps(o, ensure_ascii=False, separators=(',', ':'))); ecrit(sys.argv[2] + '/placements.json', s.L); ecrit(sys.argv[2] + '/lieux.json', lieux_jeu(s)); ecrit(sys.argv[2] + '/donnees.json', dict(kit=F, placements=s.L, teintes=teintes()))
+    ecrit = lambda f, o: open(f, 'w').write(json.dumps(o, ensure_ascii=False, separators=(',', ':'))); ecrit(sys.argv[2] + '/placements.json', s.L); ecrit(sys.argv[2] + '/lieux.json', lieux_jeu(s)); ecrit(sys.argv[2] + '/donnees.json', dict(kit=F, placements=s.L, teintes=teintes(), voiles=__import__('kit').voiles()))
     print('semis', C); print(f"{len(s.L)} objets, {sum(len(F[n]['pieces']) * c for n, c in k.items())} MeshParts, {sum(tri.values())} triangles ; plus lourds :", sorted(tri.items(), key=lambda t: -t[1])[:6])

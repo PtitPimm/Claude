@@ -68,7 +68,7 @@ end
 
 ----------------------------------------------------------------------- 3. gabarits
 local COLLISION = { Boite = "Box", Coque = "Hull", Precis = "PreciseConvexDecomposition", Tronc = "Default" }
-local SANS_OMBRE = { Herbe_Haute = true, Fougere = true, Fleurs_Roses = true, Fleurs_Jaunes = true, Fleurs_Bleues = true, Guirlande = true, Nenuphars = true, Nuage_Ecume = true, Cascade = true, Roseaux = true }
+local SANS_OMBRE = { Herbe_Haute = true, Fougere = true, Fleurs_Roses = true, Fleurs_Jaunes = true, Fleurs_Bleues = true, Guirlande = true, Nenuphars = true, Nuage_Ecume = true, Cascade = true, Cascade_Basse = true, Roseaux = true }     -- et l'écume des rives (Rive_…)
 local function gabarits(pieces, R, s)
 	local G, sansPBR = {}, 0
 	for c, src in pieces do
@@ -79,10 +79,10 @@ local function gabarits(pieces, R, s)
 		p.Name = matiere
 		p.Anchored, p.CanTouch, p.Massless = true, false, true
 		p.Color, p.Transparency = Color3.new(1, 1, 1), 0
-		p.CastShadow = not SANS_OMBRE[objet]
+		p.CastShadow = not SANS_OMBRE[objet] and string.sub(objet, 1, 5) ~= "Rive_"
 		local arbre = string.find(objet, "^Arbre") or string.find(objet, "^Sapin") or objet == "Palmier"
 		local coll = if arbre then (if matiere == "Ecorce" then "Tronc" else "Non") else f.collision
-		if matiere == "Feuillage" or matiere == "Palmes" or matiere == "Eau" then coll = "Non" end
+		if matiere == "Feuillage" or matiere == "Palmes" then coll = "Non" end
 		p.CanCollide = coll ~= "Non"
 		p.CanQuery = coll ~= "Non"
 		pcall(function() p.CollisionFidelity = Enum.CollisionFidelity[COLLISION[coll] or "Box"] end)
@@ -92,8 +92,7 @@ local function gabarits(pieces, R, s)
 		if sa then
 			sa.Name = "Texture"
 			sa.Color = if D.teintes[matiere] then c3(D.teintes[matiere]) else Color3.new(1, 1, 1)
-			if matiere == "Feuillage" or matiere == "Palmes" or matiere == "Eau" then sa.AlphaMode = Enum.AlphaMode.Transparency end
-			if matiere == "Eau" then p.Transparency = 0.1 end
+			if matiere == "Feuillage" or matiere == "Palmes" then sa.AlphaMode = Enum.AlphaMode.Transparency end
 		else
 			sansPBR += 1
 			if D.teintes[matiere] then p.Color = c3(D.teintes[matiere]) end
@@ -149,7 +148,7 @@ local function collisionsTerrain()
 end
 
 ----------------------------------------------------------------------- 5. poser
-local RAYON = { Reperes = { "Phare", "Moulin", "Moulin_Ailes", "Arbre_Geant", "Arche_Ruine", "Voilier", "Portail" }, Batiments = { "Maison", "Etal", "Fontaine", "Puits" }, Ouvrages = { "Pont", "Cascade", "Nuage" }, Rochers = { "Rocher", "Falaise", "Cristal" }, Nature = { "Arbre", "Sapin", "Palmier", "Buisson", "Fleurs", "Herbe", "Fougere", "Champignon", "Nenuphars", "Roseaux", "Souche" } }
+local RAYON = { Reperes = { "Phare", "Moulin", "Moulin_Ailes", "Arbre_Geant", "Arche_Ruine", "Voilier", "Portail" }, Batiments = { "Maison", "Etal", "Fontaine", "Puits" }, Ouvrages = { "Pont", "Cascade", "Nuage", "Rive_" }, Rochers = { "Rocher", "Falaise", "Cristal" }, Nature = { "Arbre", "Sapin", "Palmier", "Buisson", "Fleurs", "Herbe", "Fougere", "Champignon", "Nenuphars", "Roseaux", "Souche" } }
 local function dossierDe(objet)
 	for _, d in { "Reperes", "Batiments", "Ouvrages", "Rochers", "Nature" } do
 		for _, debut in RAYON[d] do if string.sub(objet, 1, #debut) == debut then return d end end
@@ -158,10 +157,35 @@ local function dossierDe(objet)
 end
 local function abs(v) return V3(math.abs(v.X), math.abs(v.Y), math.abs(v.Z)) end
 local function lumiere(parent, position, portee, force)
-	local a = Instance.new("Attachment"); a.Parent = parent; a.WorldPosition = position
+	local a = Instance.new("Attachment"); a.Parent = parent; a.CFrame = CF(parent.CFrame:PointToObjectSpace(position))
 	local l = Instance.new("PointLight"); l.Range, l.Brightness, l.Shadows, l.Color = portee, force, false, Color3.fromRGB(255, 206, 130); l.Parent = a
 end
-local function poser(G, racine, solOK)
+-- Les images des effets d'eau voyagent sur trois boules témoins du kit.
+local function image(pieces, nom)
+	local p = pieces["Echantillon_" .. nom .. "__" .. nom]; if not p then return nil end
+	local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+	local id = if sa then sa.ColorMap else nil
+	if not id or id == "" then pcall(function() id = p.TextureID end) end
+	return if id and id ~= "" then id else nil
+end
+-- Le voile animé : trois filets étroits, côte à côte, à des vitesses différentes. Une seule couche transparente devant la chute.
+-- Étroits, ils peuvent se tourner vers la caméra sans jamais dépasser de la chute, même vue de côté.
+-- Leur courbe vient du fichier : c'est celle de la chute, un demi-stud devant.
+local function voile(parent, base, ech, texture, filets)
+	for i, q in filets do
+		local h, b = Instance.new("Attachment"), Instance.new("Attachment"); h.Name, b.Name = "Levre" .. i, "Pied" .. i; h.Parent, b.Parent = parent, parent
+		local ta, tb, x = v3(q.ta), v3(q.tb), V3(1, 0, 0)
+		h.CFrame = parent.CFrame:ToObjectSpace(base * CFrame.fromMatrix(v3(q.a) * ech, ta, x))
+		b.CFrame = parent.CFrame:ToObjectSpace(base * CFrame.fromMatrix(v3(q.b) * ech, tb, x))
+		local f = Instance.new("Beam"); f.Name = "Filet" .. i; f.Attachment0, f.Attachment1 = h, b
+		f.CurveSize0, f.CurveSize1, f.Width0, f.Width1 = q.ca, q.cb, q.l0, q.l1
+		f.Texture = texture; f.TextureLength, f.TextureMode, f.TextureSpeed = q.tuile, Enum.TextureMode.Wrap, q.v
+		f.FaceCamera, f.Segments, f.ZOffset, f.LightInfluence, f.LightEmission = true, 10, 0.4, 1, 0.1
+		f.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.2), NumberSequenceKeypoint.new(0.85, 0.15), NumberSequenceKeypoint.new(1, 0.6) })
+		f:SetAttribute("Portee", 420); f:AddTag("EffetProche"); f.Parent = parent
+	end
+end
+local function poser(G, racine, solOK, texVoile)
 	local dossiers, n, recales, manquants = {}, 0, 0, {}
 	for _, d in { "Reperes", "Batiments", "Ouvrages", "Mobilier", "Rochers", "Nature" } do
 		local f = Instance.new("Folder"); f.Name = d; f.Parent = racine; dossiers[d] = f
@@ -194,18 +218,8 @@ local function poser(G, racine, solOK)
 		if modele then modele.Name = e.o; modele.WorldPivot = base; modele.Parent = dossiers[dossierDe(e.o)] end
 		if e.o == "Lanterne" then lumiere(premier, base * V3(2.1, 7.7, 0), 18, 0.8) end
 		if e.o == "Phare" then lumiere(premier, base * V3(0, 56, 0), 60, 2) end
-		if e.o == "Cascade" and G.Cascade[1] then            -- filets d'eau animés, devant la nappe
-			local sa = premier:FindFirstChildOfClass("SurfaceAppearance")
-			if sa then
-				local h, b = Instance.new("Attachment"), Instance.new("Attachment"); h.Parent, b.Parent = premier, premier
-				h.WorldPosition, b.WorldPosition = base * (V3(0, 30.6, 0.6) * ech), base * (V3(0, -0.6, -1.2) * ech)
-				local f = Instance.new("Beam"); f.Name = "Filets"; f.Attachment0, f.Attachment1 = h, b
-				pcall(function() f.Texture = sa.ColorMap end)
-				f.Width0, f.Width1 = 12 * ech.X, 13.4 * ech.X; f.TextureLength, f.TextureMode, f.TextureSpeed = 22, Enum.TextureMode.Wrap, 0.9
-				f.FaceCamera, f.Segments, f.LightInfluence, f.LightEmission = true, 6, 1, 0.1
-				f.Transparency = NumberSequence.new(0.45); f.Parent = premier
-			end
-		end
+		if e.vague then local r = premier; r:SetAttribute("Phase", e.vague); r:AddTag("Rive") end
+		if D.voiles[e.o] and texVoile then voile(premier, base, ech, texVoile, D.voiles[e.o]) end
 	end
 	return n, recales, manquants
 end
@@ -245,7 +259,10 @@ return function()
 	local sols = habillerSols(pieces)
 	local solOK = collisionsTerrain()
 	local racine = Instance.new("Folder"); racine.Name = NOM
-	local poses, recales, manquants = poser(G, racine, solOK)
+	local poses, recales, manquants = poser(G, racine, solOK, image(pieces, "Eau"))
+	for _, em in workspace:GetDescendants() do             -- les particules d'eau reçoivent les images peintes
+		if em:IsA("ParticleEmitter") and em:GetAttribute("Image") then local id = image(pieces, em:GetAttribute("Image")); if id then em.Texture = id end end
+	end
 	racine.Parent = workspace
 	local heure, lat = reglerSoleil()
 	-- le kit d'origine quitte la scène : il reste dans ServerStorage pour tes futurs ajouts

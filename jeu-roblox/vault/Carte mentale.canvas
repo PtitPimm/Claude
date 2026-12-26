@@ -45,7 +45,7 @@
 			"type": "group",
 			"x": 480,
 			"y": 560,
-			"width": 1060,
+			"width": 1400,
 			"height": 320,
 			"label": "5. Ma map",
 			"color": "1"
@@ -293,6 +293,15 @@
 			"width": 420,
 			"height": 290,
 			"file": "02 - Un beau monde/Lumière et ambiance.md"
+		},
+		{
+			"id": "bd8a4fb97305d995",
+			"type": "file",
+			"file": "05 - Ma map/Trailer et vidéo de page.md",
+			"x": 1540,
+			"y": 620,
+			"width": 300,
+			"height": 220
 		}
 	],
 	"edges": [

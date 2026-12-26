@@ -8,6 +8,7 @@ Fondations d'un jeu Roblox : une île lisse et peinte, et un vault Obsidian qui 
 |---|---|
 | `map/` | `IlesDuPhare.rbxl` (l'île) et `KitIlesDuPhare.glb` (les 58 objets et leurs textures) |
 | `vault/` | Le vault Obsidian : *Open folder as vault*, puis ouvrir `Accueil` |
+| `trailer/` | Le trailer (MP4) et la police de ses titres |
 | `textures/` | Les 15 matières peintes, en PNG |
 | `source/` | Le générateur. Facultatif : inutile pour jouer ou modifier à la main |
 
@@ -56,3 +57,15 @@ Les images du vault viennent de Blender (module `bpy`), avec les vrais objets et
 python monde.py build/terrain.npz ../map/KitIlesDuPhare.glb build/placements.json <dossier> 20 1600 arrivee place
 python apercu.py ../map/KitIlesDuPhare.glb build/kit.json <dossier> nature
 ```
+
+## Trailer (facultatif)
+
+Compter environ une heure de calcul sur 4 cœurs. En plus : `opencv-python-headless`, `numba`, `OpenEXR` et `ffmpeg`.
+
+```sh
+ECH=5 python trailer.py images <dossier>             # images clés, avec leur profondeur
+python trailer_musique.py musique.wav 34.5
+python trailer_montage.py <dossier> musique.wav ../trailer/police/Fredoka-Bold.ttf ../trailer/police/Fredoka-Semi.ttf ../trailer/Trailer-Iles-du-Phare.mp4
+```
+
+Police des titres : [Fredoka](https://github.com/hafontia/Fredoka-One), licence SIL OFL 1.1.

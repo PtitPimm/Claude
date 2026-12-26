@@ -24,10 +24,9 @@ def matiere(m, teinte=None):
     if glb.base(m) == 'Feuillage':
         a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Color'; k = nt.nodes.new('ShaderNodeMix'); k.data_type = 'RGBA'; k.blend_type = 'MULTIPLY'; k.inputs[0].default_value = 1; nt.links.new(s, k.inputs[6]); nt.links.new(a.outputs[0], k.inputs[7]); s = k.outputs[2]
     nt.links.new(s, e)
-    if m in ('Feuillage', 'Palmes', 'Eau'):                          # découpe
+    if m in ('Feuillage', 'Palmes'):                          # découpe
         al = bsdf.inputs['Alpha']; [nt.links.remove(l) for l in list(al.links)]
-        if m == 'Eau': nt.links.new(tex.outputs[1], al)
-        else: q = nt.nodes.new('ShaderNodeMath'); q.operation = 'GREATER_THAN'; q.inputs[1].default_value = .5; nt.links.new(tex.outputs[1], q.inputs[0]); nt.links.new(q.outputs[0], al)
+        q = nt.nodes.new('ShaderNodeMath'); q.operation = 'GREATER_THAN'; q.inputs[1].default_value = .5; nt.links.new(tex.outputs[1], q.inputs[0]); nt.links.new(q.outputs[0], al)
     if glb.base(m) == 'Peinture': pass
     _mt[m, teinte] = t; return t
 _me = {}

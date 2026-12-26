@@ -38,7 +38,7 @@ aliases: [Sommaire]
 
 **4. Méthode** : [[Méthode pas à pas]] · [[Questions de playtest]] · [[Checklist avant publication]]
 
-**5. Ma map** : [[Visite guidée des Îles du Phare]] · [[Ouvrir et modifier la map]] · [[Contrôles effectués]] · [[Idées pour la suite]]
+**5. Ma map** : [[Visite guidée des Îles du Phare]] · [[Ouvrir et modifier la map]] · [[Contrôles effectués]] · [[Trailer et vidéo de page]] · [[Idées pour la suite]]
 
 **6. Références** : [[Sources]] · [[Glossaire]] · [[Carte mentale.canvas|Carte mentale]]
 

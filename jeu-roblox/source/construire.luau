@@ -58,13 +58,23 @@ local vie = creer("Folder", { Name = "Vie" }, ws)
 local NS, NR, CS = roblox.NumberSequence.new, roblox.NumberRange.new, roblox.ColorSequence.new
 local K = roblox.NumberSequenceKeypoint.new
 local STYLES = {
-	embruns = { Texture = "rbxasset://textures/particles/smoke_main.dds", Color = CS(rgb(240, 250, 255)), Size = NS({ K(0, 2), K(1, 6) }), Transparency = NS({ K(0, 1), K(0.2, 0.72), K(1, 1) }), Lifetime = NR(1.6, 2.8), Rate = 16, Speed = NR(1.5, 4), SpreadAngle = roblox.Vector2.new(40, 40), LightEmission = 0.3, Rotation = NR(0, 360), RotSpeed = NR(-20, 20) },
 	fumee = { Texture = "rbxasset://textures/particles/smoke_main.dds", Color = CS(rgb(236, 232, 240)), Size = NS({ K(0, 0.8), K(1, 4.5) }), Transparency = NS({ K(0, 0.6), K(1, 1) }), Lifetime = NR(4, 6), Rate = 3, Speed = NR(1.6, 2.4), SpreadAngle = roblox.Vector2.new(6, 6), WindAffectsDrag = true, Drag = 0.4, Rotation = NR(0, 360), RotSpeed = NR(-10, 10) },
 	lucioles = { Color = CS(rgb(255, 236, 150)), Size = NS(0.22), Transparency = NS({ K(0, 1), K(0.3, 0), K(0.7, 0), K(1, 1) }), Lifetime = NR(4, 7), Rate = 5, Speed = NR(0.3, 0.9), SpreadAngle = roblox.Vector2.new(180, 180), LightEmission = 1 },
 }
+local FUMEE = "rbxasset://textures/particles/smoke_main.dds"                  -- en attendant l'Assembleur, qui pose les images peintes du kit
+local function suite(t) local k = {}; for i, q in t do k[i] = K(q[1], q[2]) end; return NS(k) end
+for nom, q in lieux.effets do
+	STYLES[nom] = { Texture = FUMEE, Color = CS(rgb(238, 250, 255)), Size = suite(q.taille), Transparency = suite(q.transp), Lifetime = NR(q.duree[1], q.duree[2]), Rate = q.debit, Speed = NR(q.vitesse[1], q.vitesse[2]), SpreadAngle = roblox.Vector2.new(q.ecart, q.ecart), Acceleration = V3.new(q.acc[1], q.acc[2], q.acc[3]), Drag = q.frein,
+		LightEmission = 0.25, LightInfluence = 0.6, Rotation = NR(0, 360), RotSpeed = NR(-q.tourne, q.tourne), Orientation = if q.plat then Enum.ParticleOrientation.VelocityPerpendicular else Enum.ParticleOrientation.FacingCamera }
+end
 for _, e in lieux.vie do
-	local p = creer("Part", { Name = e.style, Size = V3.new(table.unpack(e.t)), CFrame = CF.new(table.unpack(e.p)), Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 1 }, vie)
-	local props = table.clone(STYLES[e.style]); props.Name = "Particules"; creer("ParticleEmitter", props, p)
+	local p = creer("Part", { Name = e.style, Size = V3.new(table.unpack(e.t)), CFrame = CF.new(table.unpack(e.p)) * CF.Angles(0, math.rad(e.r or 0), 0), Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 1 }, vie)
+	local props = table.clone(STYLES[e.style]); props.Name = "Particules"
+	local q = lieux.effets[e.style]
+	if q and e.ech ~= 1 then props.Size = suite({ { 0, q.taille[1][2] * e.ech }, { 1, q.taille[2][2] * e.ech } }); props.Speed = NR(q.vitesse[1] * e.ech, q.vitesse[2] * e.ech) end
+	local em = creer("ParticleEmitter", props, p)
+	em:SetAttribute("Portee", if q then q.portee else 260); em:AddTag("EffetProche")                     -- éteint par « Ambiance » quand le joueur est loin
+	if q then em:SetAttribute("Image", q.image) end
 end
 
 -- L'Assembleur et ses données
