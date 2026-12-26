@@ -38,6 +38,10 @@ C'est vrai. Voici les indices cachés, pour répondre aux commentaires :
 - **Tous les villageois portent un badge tortue**, sauf le garçon.
 - **Les fenêtres de la maison clignent des yeux** derrière lui quand il dit « houses don't walk ».
 
+## Couverture
+
+Utilise `Cover.jpg`. Si l'appli te demande une image de la vidéo à la place, prends la maison dont les fenêtres clignent, vers **1 min 02**. Ne montre pas le bébé : c'est la surprise.
+
 ## Réglages
 
 - **TikTok : active l'étiquette « contenu généré par l'IA ».** La voix est synthétique, et TikTok demande l'étiquette pour les images, sons ou vidéos réalistes faits avec l'IA ([aide TikTok](https://support.tiktok.com/en/using-tiktok/creating-videos/ai-generated-content)). La page ne dit pas comment la règle s'applique à un dessin animé : l'étiquette est le choix prudent.
