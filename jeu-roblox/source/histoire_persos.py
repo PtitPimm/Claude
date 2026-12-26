@@ -14,7 +14,7 @@ def mat(c, rug=.62, emi=0.):
         _m[k] = t
     return _m[k]
 def maille(nom, V, F, m, parent=None, pos=(0, 0, 0), rot=(0, 0, 0)):
-    me = bpy.data.meshes.new(nom); me.from_pydata(np.asarray(V).tolist(), [], [list(map(int, f)) for f in F]); me.validate(); me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); me.materials.append(m)
+    me = bpy.data.meshes.new(nom); me.from_pydata(np.asarray(V).tolist(), [], [list(map(int, f)) for f in F]); me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); me.materials.append(m)
     o = bpy.data.objects.new(nom, me); bpy.context.scene.collection.objects.link(o); o.parent = parent; o.location = pos; o.rotation_euler = rot; return o
 def os_(nom, parent=None, pos=(0, 0, 0)):
     o = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(o); o.parent = parent; o.location = pos; return o
@@ -29,42 +29,106 @@ def tuyau(P, r, n=8):
 def tourne(prof, n=28):
     a = np.linspace(0, 2 * np.pi, n, endpoint=False); V = [(r * np.cos(t), r * np.sin(t), z) for r, z in prof for t in a]; return V, [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(prof) - 1) for j in range(n)]
 
-PEAUX = [(255, 214, 180), (236, 178, 132), (198, 134, 92), (142, 90, 62), (255, 224, 196)]; NOIR = (34, 28, 34)
-class Perso:
-    """Environ 5,3 studs de haut."""
-    def __init__(s, haut, bas, peau=0, cheveux=(92, 58, 38), coiffe='court', extra=(), taille=1., chaussures=(74, 56, 50)):
-        P = mat(PEAUX[peau]); H, J, N, C = mat(haut), mat(bas), mat(NOIR, .35), mat(cheveux, .8); s.k = taille; s.racine = os_('perso'); s.corps = os_('corps', s.racine, (0, 0, 1.62)); s.visages = {}
-        larg = lambda V: np.c_[V[:, 0] * (1 - .13 * V[:, 2] / 1.05), V[:, 1] * (1 - .05 * V[:, 2]), V[:, 2]]
-        maille('torse', *bloc((1.02, .62, 1.08), .42, .55, forme=larg), H, s.corps, (0, 0, .95)); maille('taille', *bloc((.98, .6, .34), .5, .55), J, s.corps, (0, 0, .06)); s.jambes, s.bras, s.coudes, s.genoux = [], [], [], []
+def pave(h, r, k=4):
+    """Pavé aux arêtes rondes, normales exactes : la forme d'un membre Roblox, sans arête vive."""
+    h = np.array(h, float); r = min(r, *(h * .98)); a = np.linspace(-np.pi / 4, 0, k + 1); L = []
+    for d in range(3): t = np.tan(np.linspace(0, np.pi / 4, k + 1)); L.append(np.r_[-h[d] + r * (1 - t[::-1]), np.linspace(-h[d] + r, h[d] - r, 3)[1:-1], h[d] - r * (1 - t)])
+    V, N, F = [], [], []
+    for d in range(3):
         for g in (-1, 1):
-            j = os_('hanche', s.corps, (g * .5, 0, .05)); maille('cuisse', *bloc((.42, .44, .55), .5, .7), J, j, (0, 0, -.42)); q = os_('genou', j, (0, 0, -.82)); maille('mollet', *bloc((.4, .42, .46), .5, .7), J, q, (0, 0, -.28)); maille('pied', *bloc((.45, .62, .27), .5, .7), mat(chaussures), q, (0, -.16, -.6)); s.jambes.append(j); s.genoux.append(q)
-            b = os_('epaule', s.corps, (g * 1.14, 0, 1.68)); b.rotation_mode = 'YXZ'; maille('manche', *bloc((.36, .38, .6), .55, .75), H, b, (g * .08, 0, -.4)); c = os_('coude', b, (g * .1, 0, -.86)); maille('avant', *bloc((.31, .33, .5), .55, .75), P if 'court' in extra else H, c, (0, 0, -.3)); maille('main', *bloc((.35, .35, .36), .8, .85), P, c, (0, -.02, -.84)); s.bras.append(b); s.coudes.append(c)
-        s.tete = t = os_('tete', s.corps, (0, 0, 2.02)); maille('crane', *bloc((1.16, 1.02, 1.06), .62, .72, 36, 24), P, t, (0, 0, 1.02)); y = -1.0
-        s.yeux = [maille('oeil', *bloc((.15, .06, .235), 1, 1, 16, 10), N, t, (g * .42, y, 1.1)) for g in (-1, 1)]; [maille('reflet', *bloc((.045, .03, .06), 1, 1, 10, 6), mat((255, 255, 255), .3, .6), o, (.05, -.055, .09)) for o in s.yeux]
-        s.sourcils = [maille('sourcil', *tuyau([(-.2, 0, -.02), (0, -.03, .05), (.2, 0, -.02)], .05), C, t, (g * .43, y - .02, 1.52)) for g in (-1, 1)]
-        arc = lambda w, h: [(x * w, -.02, h * (x * x - 1)) for x in np.linspace(-1, 1, 9)]
-        s.visages = dict(sourire=maille('b1', *tuyau(arc(.3, .17), .05), N, t, (0, y, .78)), plat=maille('b2', *tuyau(arc(.24, 0.), .048), N, t, (0, y, .66)), triste=maille('b3', *tuyau(arc(.24, -.13), .048), N, t, (0, y, .58)), oh=maille('b4', *bloc((.17, .06, .22), 1, 1, 16, 10), mat((110, 38, 44), .5), t, (0, y, .62)))
-        joue = mat((255, 150, 130) if peau in (0, 1, 4) else (190, 96, 78), .8); [maille('joue', *bloc((.16, .04, .1), 1, 1, 12, 8), joue, t, (g * .74, y + .1, .78)) for g in (-1, 1)]
-        calotte = lambda k=1.06, z0=.35, av=.2: bloc((1.16 * k, 1.02 * k, 1.06 * k), .62, .72, 36, 24, lambda V: np.c_[V[:, :2] * 1., np.maximum(V[:, 2], z0 - .9 * np.clip((V[:, 1] + av) / 1.1, 0, 1))])
-        if coiffe in ('court', 'long', 'chignon', 'epis'): maille('cheveux', *calotte(), C, t, (0, .04, 1.05))
-        if coiffe == 'epis': [maille('epi', *bloc((.34, .3, .5), 1, .9, 14, 10, lambda V: np.c_[V[:, :2] * (1 - .75 * np.clip(V[:, 2:3] / .5, 0, 1)), V[:, 2]]), C, t, p, r) for p, r in (((-.5, -.55, 2.), (.7, -.5, 0)), ((0, -.6, 2.15), (.6, 0, 0)), ((.5, -.5, 2.), (.6, .5, 0)), ((-.2, .1, 2.25), (0, -.3, 0)), ((.35, .3, 2.2), (-.3, .3, 0)))]
-        if coiffe == 'long': maille('nattes', *bloc((1.2, .5, 1.05), .5, .6), C, t, (0, .72, .72))
-        if coiffe == 'chignon': maille('chignon', *bloc((.52, .52, .48), 1, 1), C, t, (0, .3, 2.35))
-        if 'paille' in extra: maille('chapeau', *tourne([(0, .62), (.55, .6), (.86, .46), (.98, 0), (1.9, -.14), (1.94, -.2), (1.0, -.1), (.6, -.1)]), mat((240, 200, 104), .85), t, (0, 0, 1.85), (-.06, 0, 0)); maille('ruban', *tourne([(1.0, .02), (1.04, .1), (.98, .26), (.93, .27)]), mat((214, 70, 60)), t, (0, 0, 1.85), (-.06, 0, 0))
-        if 'toque' in extra: maille('toque', *tourne([(.98, 0), (1.0, .5), (1.24, .85), (1.2, 1.3), (.8, 1.5), (0, 1.55)]), mat((250, 248, 242), .85), t, (0, .05, 1.62), (.08, 0, 0))
-        if 'bonnet' in extra: maille('bonnet', *calotte(1.1, .3, -.4), mat((52, 96, 150), .9), t, (0, .02, 1.12)); maille('revers', *tourne([(1.22, -.18), (1.32, 0), (1.22, .18), (1.1, .1)]), mat((66, 116, 176), .9), t, (0, .02, 1.5), (0, 0, 0)).scale = (1, .9, 1)
-        if 'barbe' in extra: maille('barbe', *bloc((.92, .5, .8), .8, .8, 24, 16, lambda V: np.c_[V[:, 0] * (1 + .5 * np.clip(V[:, 2] / .8, -1, .3)), V[:, 1], V[:, 2]]), mat((236, 234, 228), .9), t, (0, -.62, .22)); s.visages['sourire'].location.y -= .02
-        if 'tablier' in extra: maille('tablier', *bloc((.78, .2, .95), .35, .5), mat((250, 246, 236), .85), s.corps, (0, -.5, .75))
-        if 'sac' in extra: maille('sac', *bloc((.78, .42, .85), .5, .6), mat((66, 140, 96), .8), s.corps, (0, .86, 1.0)); [maille('bretelle', *tuyau([(g * .56, .4, 1.96), (g * .58, -.1, 2.06), (g * .6, -.56, 1.7), (g * .6, -.66, 1.0), (g * .62, -.4, .4)], .1), mat((52, 112, 78), .8), s.corps) for g in (-1, 1)]
-        if 'capuche' in extra: maille('capuche', *bloc((.95, .6, .5), .7, .8), H, s.corps, (0, .55, 1.98)); maille('poche', *bloc((.62, .16, .34), .4, .5), H, s.corps, (0, -.55, .55)); [maille('cordon', *tuyau([(g * .2, -.6, 1.86), (g * .22, -.68, 1.6), (g * .2, -.68, 1.34)], .045), mat((255, 250, 240)), s.corps) for g in (-1, 1)]
-        if 'baguette' in extra: maille('pain', *bloc((.2, .2, 1.3), .7, 1, 14, 14), mat((222, 150, 72), .8), s.coudes[1], (0, -.2, -1.0), (1.35, 0, 0))
-        if 'canne' in extra: maille('canne', *tuyau([(0, 0, -1.3), (0, 0, 4.6)], [.09, .04]), mat((150, 96, 54)), s.coudes[1], (0, -.1, -.85), (1.15, 0, 0))
-        s.objets = [o for o in _enfants(s.racine)]; s.poser((0, 0, 0))
+            a, b = (d + 1) % 3, (d + 2) % 3; U, W = np.meshgrid(L[a], L[b], indexing='ij'); P = np.zeros(U.shape + (3,)); P[..., d] = g * h[d]; P[..., a] = U; P[..., b] = W; Q = np.clip(P, -(h - r), h - r); D = P - Q; D /= np.linalg.norm(D, axis=-1, keepdims=True); b0 = len(V); V += (Q + r * D).reshape(-1, 3).tolist(); N += D.reshape(-1, 3).tolist(); n, m = U.shape
+            for x in range(n - 1):
+                for y in range(m - 1): q = [b0 + x * m + y, b0 + (x + 1) * m + y, b0 + (x + 1) * m + y + 1, b0 + x * m + y + 1]; F.append(q if g > 0 else q[::-1])
+    return V, F, N
+def tissu(c, sorte='maille', rug=.86):
+    """Étoffe : trame en relief, légère usure, velouté sur les bords."""
+    k = (c, sorte, 'tissu')
+    if k not in _m:
+        t = bpy.data.materials.new('T_%02x%02x%02x_%s' % (*c, sorte)); t.use_nodes = True; nt = t.node_tree; N, L = nt.nodes, nt.links.new; b = N['Principled BSDF']; b.inputs['Roughness'].default_value = rug; b.inputs['Specular IOR Level'].default_value = .25; b.inputs['Sheen Weight'].default_value = .35; b.inputs['Sheen Roughness'].default_value = .4
+        g = N.new('ShaderNodeTexCoord'); w = N.new('ShaderNodeTexWave'); w.wave_type = 'BANDS'; w.bands_direction = 'DIAGONAL' if sorte == 'jean' else 'X'; w.inputs['Scale'].default_value = 16 if sorte == 'jean' else 11; w.inputs['Distortion'].default_value = .6; w.inputs['Detail'].default_value = 1; L(g.outputs['Object'], w.inputs['Vector']); v = N.new('ShaderNodeTexWave'); v.bands_direction = 'Z'; v.inputs['Scale'].default_value = 13; v.inputs['Distortion'].default_value = .5; L(g.outputs['Object'], v.inputs['Vector'])
+        n = N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 2.2; n.inputs['Detail'].default_value = 4; L(g.outputs['Object'], n.inputs['Vector']); a = N.new('ShaderNodeMath'); a.operation = 'ADD'; L(w.outputs['Fac'], a.inputs[0]); L(v.outputs['Fac'], a.inputs[1]); bu = N.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = .22; bu.inputs['Distance'].default_value = .03; L(a.outputs[0], bu.inputs['Height']); L(bu.outputs[0], b.inputs['Normal'])
+        r = N.new('ShaderNodeValToRGB'); s, h = .80 if sorte != 'jean' else .66, 1.14 if sorte != 'jean' else 1.3; r.color_ramp.elements[0].position = .32; r.color_ramp.elements[1].position = .72; r.color_ramp.elements[0].color = (*[x * s for x in lin(c)], 1); r.color_ramp.elements[1].color = (*[min(1, x * h) for x in lin(c)], 1); L(n.outputs['Fac'], r.inputs[0]); L(r.outputs[0], b.inputs['Base Color']); _m[k] = t
+    return _m[k]
+def peau(c):
+    k = (c, 'peau')
+    if k not in _m: t = mat(c, .5).copy(); b = t.node_tree.nodes['Principled BSDF']; b.inputs['Subsurface Weight'].default_value = .12; b.inputs['Subsurface Radius'].default_value = (.3, .12, .08); b.inputs['Coat Weight'].default_value = .1; _m[k] = t
+    return _m[k]
+def chevelure(c):
+    k = (c, 'cheveux')
+    if k not in _m:
+        t = mat(c, .46).copy(); nt = t.node_tree; N, L = nt.nodes, nt.links.new; b = N['Principled BSDF']; b.inputs['Coat Weight'].default_value = .25; b.inputs['Coat Roughness'].default_value = .35; a = N.new('ShaderNodeAttribute'); a.attribute_name = 'meche'; w = N.new('ShaderNodeMath'); w.operation = 'SINE'; m = N.new('ShaderNodeMath'); m.operation = 'MULTIPLY'; m.inputs[1].default_value = 44; L(a.outputs['Fac'], m.inputs[0]); L(m.outputs[0], w.inputs[0]); bu = N.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = .3; bu.inputs['Distance'].default_value = .03; L(w.outputs[0], bu.inputs['Height']); L(bu.outputs[0], b.inputs['Normal']); _m[k] = t
+    return _m[k]
+def meches(nom, L, m, parent):
+    """Coiffure en mèches sculptées : chaque mèche est une lame épaisse, courbée, qui s'affine. L = [(points, largeur, épaisseur)]"""
+    V, F, A = [], [], []; n = 10; a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    for P, l, e in L:
+        P = np.array(P, float); t = np.linspace(0, 1, len(P)); u = np.linspace(0, 1, 9); P = np.stack([np.interp(u, t, P[:, d]) for d in range(3)], 1)
+        for _ in range(2): P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4
+        T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; O = P - np.array([0, 0, .62]); S = np.cross(T, O); S /= np.linalg.norm(S, axis=1)[:, None] + 1e-6; O = np.cross(S, T); g = np.sin((u * .72 + .28) * np.pi).clip(0) ** .7; g[-1] = .004; b0 = len(V)
+        for q in range(9): V += (P[q] + g[q] * (l * np.cos(a)[:, None] * S[q] + e * np.sin(a)[:, None] * O[q])).tolist(); A += (np.cos(a) * l).tolist()
+        F += [(b0 + i * n + j, b0 + i * n + (j + 1) % n, b0 + (i + 1) * n + (j + 1) % n, b0 + (i + 1) * n + j) for i in range(8) for j in range(n)] + [tuple(b0 + j for j in range(n))[::-1]]
+    o = maille(nom, V, F, m, parent); o.data.attributes.new('meche', 'FLOAT', 'POINT').data.foreach_set('value', np.array(A, np.float32)); return o
+RT, HT = .70, 1.28                                                     # tête : cylindre aux bords ronds
+def coiffure(style, graine=1):
+    r = np.random.default_rng(graine); L = []; som = np.array([0, .08, HT + .05]); R = RT + .05
+    def tombe(az, z, l, e, bouffe=.1, dev=0.):                          # du sommet vers le bas, en épousant la tête
+        d = np.array([math.sin(az), -math.cos(az), 0]); L.append(([som + d * .05 + [0, 0, .06], som + d * R * .62 + [0, 0, .10 + bouffe * .5], d * (R + bouffe) + [0, .04, HT - .16], d * (R + bouffe * 1.1) + [math.cos(az) * dev, math.sin(az) * dev, (HT + z) / 2], d * (R + bouffe * .6) + [math.cos(az) * dev * 1.6, math.sin(az) * dev * 1.6, z]], l, e))
+    if style in ('court', 'epis'):
+        for az in np.linspace(.95, 2 * np.pi - .95, 17): tombe(az, .34 + .22 * abs(math.cos(az / 2)) + r.uniform(-.06, .06), .19, .09, .07)
+        for az in np.linspace(-.95, .95, 7): tombe(az, .93 + r.uniform(-.05, .05), .17, .09, .12, .10)
+    if style == 'epis':
+        for _ in range(26): az, k = r.uniform(0, 6.28), r.uniform(.1, .62); d = np.array([math.sin(az), -math.cos(az), 0]); b = d * k + [0, .05, HT + .02]; L.append(([b, b + d * .16 + [0, -.05, .26], b + d * .36 + [r.uniform(-.08, .08), -.16, r.uniform(.38, .58)]], .15, .10))
+    if style == 'long':
+        for az in np.linspace(.8, 2 * np.pi - .8, 19): tombe(az, -.75 + r.uniform(-.16, .1) + .5 * max(0, math.cos(az)), .2, .1, .14, r.uniform(-.06, .06))
+        for az in np.linspace(-.85, .85, 6): tombe(az, .92 + .06 * abs(az), .19, .09, .12, .14)
+    if style == 'chignon':
+        for az in np.linspace(.8, 2 * np.pi - .8, 17): tombe(az, .42, .19, .08, .05)
+        for az in np.linspace(-.9, .9, 7): tombe(az, .98, .17, .08, .08, .16)
+        for az in np.linspace(0, 2 * np.pi, 11): d = np.array([math.cos(az), math.sin(az), 0]); L.append(([[0, .25, HT + .10], d * .36 + [0, .25, HT + .22], d * .38 + [0, .25, HT + .48], [0, .25, HT + .66]], .17, .10))
+    if style == 'barbe':
+        for az in np.linspace(-1.25, 1.25, 11): d = np.array([math.sin(az), -math.cos(az), 0]); L.append(([d * (RT + .02) + [0, 0, .52], d * (RT + .16) + [0, 0, .2], d * (RT + .10) * .8 + [0, -.1, -.25], d * .38 + [0, -.36, -.62 + .3 * abs(az)]], .17, .10))
+        for g in (-1, 1): L.append(([[0, -RT - .06, .56], [g * .2, -RT - .1, .54], [g * .42, -RT + .06, .40]], .09, .07))
+    return L
+
+PEAUX = [(255, 214, 180), (236, 178, 132), (198, 134, 92), (142, 90, 62), (255, 224, 196)]; NOIR = (26, 22, 28)
+class Perso:
+    """Proportions d'un avatar Roblox : jambes 2, torse 2 x 2 x 1, bras 1 x 2 x 1, tête en cylindre arrondi ; 5,3 studs de haut."""
+    def __init__(s, haut, bas, peau_=0, cheveux=(92, 58, 38), coiffe='court', extra=(), taille=1., chaussures=(74, 56, 50), graine=1, revers=None):
+        P = peau(PEAUX[peau_]); H, J, N, C = tissu(haut), tissu(bas, 'jean'), mat(NOIR, .18), chevelure(cheveux); clair = tuple(min(255, int(x * 1.12 + 18)) for x in haut); sombre = tuple(int(x * .72) for x in haut); HC, HS = tissu(revers or clair), tissu(sombre); s.k = taille; s.racine = os_('perso'); s.corps = os_('corps', s.racine, (0, 0, 2.)); T = s.corps
+        def bl(nom, h, r, m, parent, pos=(0, 0, 0), rot=(0, 0, 0)):
+            V, F, Nn = pave(h, r); o = maille(nom, V, F, m, parent, pos, rot); return o
+        s.bl = bl; bl('torse', (1., .5, .98), .17, H, T, (0, 0, 1.)); bl('ceinture', (1.015, .515, .11), .06, mat((70, 48, 36), .45), T, (0, 0, .13)); bl('boucle', (.14, .04, .1), .03, mat((226, 184, 84), .25), T, (0, -.52, .13)); s.jambes, s.bras, s.coudes, s.genoux = [], [], [], []
+        for g in (-1, 1):
+            j = os_('hanche', T, (g * .5, 0, .02)); bl('cuisse', (.485, .485, .56), .15, J, j, (0, 0, -.50)); q = os_('genou', j, (0, 0, -.98)); bl('mollet', (.47, .47, .42), .15, J, q, (0, 0, -.30)); bl('ourlet', (.505, .505, .10), .05, tissu(tuple(min(255, int(x * 1.35 + 20)) for x in bas), 'jean'), q, (0, 0, -.60))
+            bl('chaussure', (.5, .64, .21), .15, mat(chaussures, .5), q, (0, -.13, -.76)); bl('semelle', (.525, .67, .075), .06, mat((244, 240, 232), .6), q, (0, -.13, -.945)); [bl('lacet', (.2, .035, .03), .02, mat((250, 250, 250), .7), q, (0, -.48 - .09 * i, -.585 - .03 * i), (.5, 0, 0)) for i in range(3)]; s.jambes.append(j); s.genoux.append(q)
+            b = os_('epaule', T, (g * 1.5, 0, 1.55)); b.rotation_mode = 'YXZ'; court = 'court' in extra; bl('manche', (.485, .485, .56), .16, H, b, (0, 0, -.13)); c = os_('coude', b, (0, 0, -.62)); bl('avant', (.47, .47, .40), .15, P if court else H, c, (0, 0, -.24)); bl('bord', (.505, .505, .08), .05, HC if court else HS, b if court else c, (0, 0, -.62 if court else -.58)); bl('main', (.44, .45, .28), .17, P, c, (0, 0, -.80)); s.bras.append(b); s.coudes.append(c)
+        if 'tshirt' not in extra: maille('col', *tourne([(.40, 1.9), (.50, 1.98), (.53, 2.07), (.46, 2.12), (.38, 2.04)]), HC, T).scale = (1.15, .92, 1)
+        s.tete = t = os_('tete', T, (0, 0, 2.02)); a = np.linspace(0, np.pi / 2, 7); prof = [(0, HT)] + [(RT - .2 + .2 * math.sin(x), HT - .2 + .2 * math.cos(x)) for x in a] + [(RT - .2 + .2 * math.cos(x), .2 - .2 * math.sin(x)) for x in a] + [(0, 0)]; maille('crane', *tourne(prof[::-1], 48), P, t)
+        dev = lambda x, e=.0: -math.sqrt(RT * RT - x * x) - e; s.yeux = []
+        for g in (-1, 1): o = maille('oeil', *bloc((.095, .035, .175), 1, 1, 24, 16), N, t, (g * .24, dev(.24), .72), (0, 0, g * .35)); s.yeux.append(o); maille('reflet', *bloc((.032, .02, .045), 1, 1, 12, 8), mat((255, 255, 255), .2, .9), o, (.026, -.03, .075))
+        s.sourcils = [maille('sourcil', *tuyau([(-.15, .015, -.02), (0, -.015, .035), (.15, .015, -.015)], [.028, .042, .03]), chevelure(tuple(int(x * .8) for x in cheveux)), t, (g * .25, dev(.25, .015), 1.0), (0, 0, g * .35)) for g in (-1, 1)]
+        arc = lambda w, h: [(x * w, dev(x * w, .004), h * (x * x)) for x in np.linspace(-1, 1, 15)]; bs = lambda *k, **q: maille(*k, **q)
+        s.visages = dict(sourire=bs('b1', *tuyau(arc(.24, .11), .03), N, t, (0, 0, .36)), plat=bs('b2', *tuyau(arc(.17, 0.), .028), N, t, (0, 0, .40)), triste=bs('b3', *tuyau(arc(.18, -.09), .028), N, t, (0, 0, .44)), oh=bs('b4', *bloc((.105, .035, .14), 1, 1, 20, 12), mat((92, 26, 34), .4), t, (0, dev(0), .38)), rire=bs('b5', *bloc((.23, .04, .15), 1, 1, 24, 14, lambda V: np.c_[V[:, 0], V[:, 1] + .3 * V[:, 0] ** 2, np.minimum(V[:, 2], .02)]), mat((120, 34, 44), .4), t, (0, dev(0), .46)))
+        if coiffe: s.cheveux = meches('cheveux', coiffure(coiffe, graine), C, t); a = np.linspace(0, 2 * np.pi, 40, endpoint=False); bas_ = 1.10 - .52 * np.clip(.55 + np.sin(a), 0, 1); pr = [(RT + .02, None), (RT + .045, 1.12), (RT - .08, HT + .02), (.3, HT + .07), (.01, HT + .08)]; maille('calotte', [(r * math.cos(x), r * math.sin(x), bas_[q] if z is None else z) for r, z in pr for q, x in enumerate(a)], [(m * 40 + q, m * 40 + (q + 1) % 40, (m + 1) * 40 + (q + 1) % 40, (m + 1) * 40 + q) for m in range(4) for q in range(40)], C, t, (0, .035, 0))
+        if 'paille' in extra: pa = mat((238, 198, 104), .8); maille('chapeau', *tourne([(1.5, 1.02), (1.53, 1.06), (.98, 1.16), (.86, 1.2), (.80, 1.62), (.6, 1.74), (0, 1.76)], 48), pa, t); maille('ruban', *tourne([(.89, 1.18), (.90, 1.2), (.86, 1.40), (.83, 1.40)], 48), mat((206, 58, 52)), t)
+        if 'toque' in extra: tq = tissu((250, 248, 244)); maille('toque', *tourne([(.75, 1.0), (.77, 1.04), (.77, 1.36), (.72, 1.40)], 48), tq, t); a = np.linspace(0, 2 * np.pi, 72, endpoint=False); pr = [(.70, 1.36), (.98, 1.60), (1.0, 1.86), (.78, 2.06), (.3, 2.12), (0, 2.12)]; maille('plis', [(r * (1 + .05 * math.sin(9 * x)) * math.cos(x), r * (1 + .05 * math.sin(9 * x)) * math.sin(x), z) for r, z in pr for x in a], [(i * 72 + q, i * 72 + (q + 1) % 72, (i + 1) * 72 + (q + 1) % 72, (i + 1) * 72 + q) for i in range(5) for q in range(72)], tq, t)
+        if 'bonnet' in extra: bo = tissu((44, 84, 138)); maille('bonnet', *tourne([(RT + .07, .98), (RT + .10, 1.2), (RT - .02, 1.5), (.4, 1.66), (0, 1.70)], 48), bo, t); a = np.linspace(0, 2 * np.pi, 96, endpoint=False); pr = [(RT + .06, .90), (RT + .16, .93), (RT + .16, 1.16), (RT + .06, 1.2)]; maille('cotes', [((r + .02 * math.sin(24 * x)) * math.cos(x), (r + .02 * math.sin(24 * x)) * math.sin(x), z) for r, z in pr for x in a], [(i * 96 + q, i * 96 + (q + 1) % 96, (i + 1) * 96 + (q + 1) % 96, (i + 1) * 96 + q) for i in range(3) for q in range(96)], tissu((60, 108, 168)), t)
+        if 'barbe' in extra: meches('barbe', coiffure('barbe'), chevelure((238, 236, 230)), t)
+        if 'tablier' in extra: tb = tissu((250, 246, 238)); bl('bavette', (.66, .05, .52), .045, tb, T, (0, -.52, 1.12)); bl('jupe', (.94, .05, .52), .045, tb, T, (0, -.55, .10)); bl('poche', (.34, .04, .2), .035, tissu((226, 214, 196)), T, (0, -.60, .22))
+        if 'gilet' in extra: [bl('gilet', (.34, .06, .9), .05, tissu((94, 66, 48)), T, (g * .66, -.49, 1.05)) for g in (-1, 1)]; [maille('bouton', *bloc((.05, .03, .05), 1, 1, 12, 8), mat((226, 184, 84), .25), T, (.36, -.56, .55 + .36 * i)) for i in range(3)]
+        if 'salopette' in extra: sa = tissu(bas, 'jean'); bl('plastron', (.62, .05, .46), .045, sa, T, (0, -.51, .98)); [bl('bretelle', (.11, .55, .05), .04, sa, T, (g * .50, 0, 1.985)) for g in (-1, 1)]; [bl('brd', (.11, .045, .36), .04, sa, T, (g * .50, -.50, 1.66)) for g in (-1, 1)]; [maille('bouton', *bloc((.075, .03, .075), 1, 1, 14, 8), mat((226, 184, 84), .25), T, (g * .50, -.56, 1.36)) for g in (-1, 1)]
+        if 'sac' in extra: v = tissu((58, 128, 88)); bl('sac', (.72, .34, .78), .2, v, T, (0, .86, 1.12)); bl('rabat', (.74, .30, .22), .14, tissu((44, 104, 72)), T, (0, .92, 1.78)); bl('pochette', (.5, .12, .32), .1, tissu((44, 104, 72)), T, (0, 1.24, .82)); [bl('sangle', (.13, .05, .72), .04, tissu((40, 92, 64)), T, (g * .62, -.52, 1.28)) for g in (-1, 1)]; [bl('sangleh', (.13, .56, .05), .04, tissu((40, 92, 64)), T, (g * .62, 0, 1.99)) for g in (-1, 1)]
+        if 'capuche' in extra: maille('capuche', *tourne([(.46, 1.88), (.80, 1.90), (.92, 2.05), (.84, 2.24), (.60, 2.26), (.50, 2.1)], 40), H, T, (0, .10, 0)).scale = (1.02, .78, 1); bl('poche', (.62, .06, .30), .05, H, T, (0, -.52, .52)); [maille('cordon', *tuyau([(g * .2, -.56, 1.92), (g * .23, -.60, 1.6), (g * .21, -.58, 1.24)], .035), mat((250, 246, 238), .7), T) for g in (-1, 1)]; [maille('embout', *bloc((.045, .045, .08), 1, 1, 10, 8), mat((226, 184, 84), .25), T, (g * .21, -.58, 1.2)) for g in (-1, 1)]
+        if 'insigne' in extra:                                           # la tortue : tout le village la porte, sauf le nouveau
+            v, w = mat((62, 150, 92), .35), mat((128, 204, 120), .35); o = os_('insigne', T, (-.56, -.53, 1.5)); maille('car', *bloc((.17, .05, .13), 1, 1, 18, 10), v, o); maille('tet', *bloc((.06, .035, .05), 1, 1, 12, 8), w, o, (.2, 0, .03)); [maille('pat', *bloc((.05, .03, .045), 1, 1, 10, 8), w, o, p) for p in ((-.12, 0, -.11), (.11, 0, -.11), (-.12, 0, .1), (.11, 0, .1))]
+        if 'canne' in extra: maille('canne', *tuyau([(0, 0, -2.2), (0, 0, 1.3)], [.07, .08], 12), mat((126, 78, 44), .5), s.coudes[1], (0, -.5, -.8), (1.45, 0, 0)); maille('pommeau', *bloc((.2, .26, .16), 1, 1, 18, 12), mat((74, 160, 100), .3), s.coudes[1], (0, -1.85, -.62), (0, 0, 0))
+        if 'pain' in extra: maille('pain', *bloc((.17, .17, 1.25), .8, 1, 18, 22, lambda V: V * (1 + .03 * np.sin(V[:, 2:3] * 11))), mat((214, 142, 66), .7), s.coudes[1], (0, -.3, -.86), (1.45, .2, 0))
+        s.objets = _enfants(s.racine); s.visage(); s.poser((0, 0, 0))
     def visage(s, bouche='sourire', yeux=1., sourcils=0., regard=0.):
         for k, o in s.visages.items(): o.hide_render = k != bouche
-        for i, o in enumerate(s.yeux): o.scale.z = max(yeux, .08); o.location.x = (-1, 1)[i] * .42 + regard * .12
-        for i, o in enumerate(s.sourcils): o.rotation_euler.y = (-1, 1)[i] * sourcils * .45; o.location.z = 1.52 - .1 * max(0, sourcils) + .12 * max(0, -sourcils)
-    def poser(s, pos, cap=0., bras=((0, 0), (0, 0)), coudes=(.12, .12), jambes=(0, 0), genoux=(0, 0), penche=0., tete=(0, 0, 0), ecrase=1., haut=0., ouvre=(.08, .08), rol=0.):
+        for i, o in enumerate(s.yeux): o.scale.z = max(yeux, .1); x = (-1, 1)[i] * .24 + regard * .09; o.location.x = x; o.location.y = -math.sqrt(RT * RT - x * x)
+        for i, o in enumerate(s.sourcils): o.rotation_euler.y = (-1, 1)[i] * sourcils * .4; o.location.z = 1.0 - .07 * max(0, sourcils) + .08 * max(0, -sourcils) - .06 * max(0, 1 - yeux)
+    def poser(s, pos, cap=0., bras=((0, 0), (0, 0)), coudes=(.10, .10), jambes=(0, 0), genoux=(0, 0), penche=0., tete=(0, 0, 0), ecrase=1., haut=0., ouvre=(.05, .05), rol=0.):
         """pos : pieds, repère Blender. Angles en radians. bras : (avant, côté). ecrase : 1 = normal, <1 tassé, >1 étiré."""
         w = 1 / math.sqrt(max(ecrase, .2)); s.racine.location = (pos[0], pos[1], pos[2] + haut); s.racine.rotation_euler = (0, rol, cap); s.racine.scale = (s.k * w, s.k * w, s.k * ecrase); s.corps.rotation_euler = (penche, 0, 0)
         for i, g in enumerate((-1, 1)): s.bras[i].rotation_euler = (-bras[i][0], -g * (bras[i][1] + ouvre[i]), 0); s.coudes[i].rotation_euler = (-coudes[i], 0, 0); s.jambes[i].rotation_euler = (-jambes[i], 0, 0); s.genoux[i].rotation_euler = (genoux[i], 0, 0)
@@ -115,7 +179,7 @@ ell = lambda P, c, r: (lambda q: np.linalg.norm(q, axis=-1) * (np.linalg.norm(q,
 def union(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
 class Tortue:
     """Tête d'environ 100 studs de large ; elle regarde vers -y. `poser(monte)` : 0 = sous l'eau, 1 = sortie."""
-    def __init__(s, E=52.):
+    def __init__(s, E=75.):
         def tete(P):
             d = ell(P, (0, 0, 0), (1., 1.12, .86)); d = union(d, ell(P, (0, -.92, -.16), (.74, .72, .56)), .28); d = union(d, ell(P, (0, 1.3, -.62), (.72, 1.5, .66)), .5); d = union(d, ell(P, (0, 2.6, -1.35), (.86, 1.3, .8)), .5)
             for g in (-1, 1): d = union(d, ell(P, (g * .62, -.42, .52), (.36, .46, .24)), .16); d = -union(-d, ell(P, (g * .74, -.62, .2), (.34, .36, .31)), .07); d = -union(-d, ell(P, (g * .2, -1.62, .1), (.055, .08, .05)), .04)
@@ -149,8 +213,8 @@ class Tortue:
         for o in s.objets: o.hide_render = not oui
         if not reste: s.carapace.hide_render = True; [setattr(o, 'hide_render', True) for o in s.nage]
 
-ORANGE = (246, 128, 44)
-def enfant(): return Perso(ORANGE, (58, 78, 120), 0, (104, 62, 38), 'epis', ('capuche', 'sac'), .92, (250, 246, 238))
+ORANGE = (244, 118, 34)
+def enfant(): return Perso(ORANGE, (52, 74, 120), 0, (112, 66, 38), 'epis', ('capuche', 'sac'), .94, (246, 244, 240), 3)
 def village():
-    return dict(boulanger=Perso((238, 236, 230), (92, 92, 110), 1, (70, 46, 34), 'court', ('toque', 'tablier', 'court'), 1.05), pecheur=Perso((70, 120, 176), (72, 76, 92), 4, (208, 148, 74), 'court', ('bonnet',), 1.04), ancien=Perso((120, 96, 150), (84, 74, 88), 0, (236, 234, 228), 'court', ('barbe', 'canne'), .98), fermiere=Perso((226, 84, 78), (74, 104, 150), 2, (60, 40, 32), 'long', ('paille', 'court')),
-        dame=Perso((86, 174, 150), (62, 88, 96), 3, (42, 32, 34), 'chignon'), roux=Perso((96, 160, 82), (110, 84, 66), 4, (222, 108, 46), 'court'), blonde=Perso((240, 180, 62), (128, 92, 150), 0, (246, 212, 120), 'long'), bleu=Perso((72, 150, 210), (60, 64, 84), 2, (40, 32, 34), 'court', ('court',)), rose=Perso((236, 130, 164), (88, 92, 120), 1, (96, 58, 44), 'chignon', (), .95), grand=Perso((196, 84, 60), (70, 70, 84), 3, (36, 30, 32), 'court', (), 1.12))
+    I = ('insigne',); return dict(boulanger=Perso((236, 232, 226), (84, 86, 104), 1, (64, 42, 32), 'court', ('toque', 'tablier', 'court') + I, 1.04, graine=5), pecheur=Perso((230, 190, 60), (62, 72, 96), 4, (206, 140, 66), 'court', ('bonnet',) + I, 1.03, (92, 66, 46), 6), ancien=Perso((116, 92, 150), (82, 72, 86), 0, (238, 236, 230), 'court', ('barbe', 'canne', 'gilet') + I, .97, graine=7), fermiere=Perso((222, 76, 70), (70, 104, 158), 2, (58, 38, 30), 'long', ('paille', 'court', 'salopette') + I, 1., (120, 74, 46), 8),
+        dame=Perso((70, 168, 148), (58, 84, 96), 3, (34, 26, 30), 'chignon', I, 1., graine=9), roux=Perso((84, 150, 74), (112, 86, 66), 4, (216, 98, 38), 'court', ('gilet',) + I, 1.02, graine=10), blonde=Perso((226, 120, 160), (92, 92, 140), 0, (244, 206, 112), 'long', I, .98, (240, 236, 232), 11), bleu=Perso((62, 138, 210), (56, 60, 80), 2, (34, 28, 30), 'epis', ('court', 'tshirt') + I, 1., (222, 70, 60), 12), rose=Perso((160, 112, 206), (84, 88, 116), 1, (92, 54, 42), 'chignon', ('court',) + I, .95, graine=13), grand=Perso((198, 82, 54), (66, 68, 84), 3, (30, 24, 26), 'court', I, 1.1, graine=14))

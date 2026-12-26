@@ -17,7 +17,7 @@ def courbe(L, t):
     n = len(L) - 1; i = min(int(t), n - 1); u = t - i; p1, p2 = np.array(L[i], float), np.array(L[i + 1], float); p0 = np.array(L[i - 1], float) if i else 2 * p1 - p2; p3 = np.array(L[i + 2], float) if i + 2 <= n else 2 * p2 - p1
     return .5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u ** 3)
 def camera(p, i, W, H):
-    b = lambda v: np.array([v[0], -v[2], v[1]]); o = b(courbe(p['oeil'], i)); f = b(courbe(p['cible'], i)) - o; f /= np.linalg.norm(f); d = np.cross(f, [0, 0, 1]); d /= np.linalg.norm(d); h = np.cross(d, f); return np.r_[o, d, h, f, float(courbe(p['focale'], i)) / 36 * W, W / 2, H / 2]
+    b = lambda v: np.array([v[0], -v[2], v[1]]); o = b(courbe(p['oeil'], i)); f = b(courbe(p['cible'], i)) - o; f /= np.linalg.norm(f); d = np.cross(f, [0, 0, 1]); d /= np.linalg.norm(d); h = np.cross(d, f); return np.r_[o, d, h, f, float(courbe(p['focale'], i)) / 36 * max(W, H), W / 2, H / 2]
 def tourner(x, y, z, a): return x, y * np.cos(a) - z * np.sin(a), y * np.sin(a) + z * np.cos(a)
 
 @njit(cache=True, fastmath=True)
