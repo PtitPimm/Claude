@@ -294,15 +294,36 @@ def decouper(L, D, plans):
                 b.append(w)
                 if len(b) == 3 or sum(len(q[0]) for q in b) >= 12 or w[0][-1] in '.,' or i == len(W_) - 1: out.append(b); b = []
             out[-1][-1][2] = max(out[-1][-1][2], fin)
-    for a, b in zip(out, out[1:]): a[-1][2] = min(a[-1][2], b[0][1] - .001) if b[0][1] > a[0][1] else a[-1][2]
+    for a, b in zip(out, out[1:]): a[-1][2] = min(a[-1][2], b[0][1] - .021) if b[0][1] > a[0][1] else a[-1][2]
     return out
 
-REGLAGES = {n: dict(net=n_, flou=f, rayons=r, halo=h) for n, n_, f, r, h in (('place', 17., 9, 0, .5), ('sauf', None, 17, 0, .5), ('boulanger', None, 9, 0, .5), ('pecheur', None, 10, 0, .55), ('poule', None, 13, 0, .5), ('question', None, 14, 0, .5), ('ancien', None, 17, 0, .5), ('midi', None, 7, 0, .5), ('regards', 13., 12, 0, .5), ('tremble', None, 15, 0, .5), ('plage', 40., 3, 0, .6), ('course', None, 9, 0, .55), ('choc', None, 14, 0, .5), ('tete', 400., 7, .55, .8), ('ile', 500., 0, 0, .7), ('oeil', None, 0, .35, .8), ('saute', None, 9, 0, .5), ('boucle', None, 14, 0, .5))}
+REGLAGES = {n: dict(net=n_, flou=f, rayons=r, halo=h) for n, n_, f, r, h in (('place', 17., 9, 0, .5), ('sauf', None, 17, 0, .5), ('boulanger', None, 9, 0, .5), ('pecheur', None, 10, 0, .55), ('poule', None, 13, 0, .5), ('question', None, 14, 0, .5), ('ancien', None, 17, 0, .5), ('midi', None, 7, 0, .5), ('regards', 13., 12, 0, .5), ('tremble', None, 15, 0, .5), ('plage', 40., 3, 0, .6), ('course', None, 9, 0, .55), ('choc', None, 14, 0, .5), ('tete', 400., 7, .38, .8), ('ile', 500., 0, 0, .7), ('oeil', None, 0, .35, .8), ('saute', None, 9, 0, .5), ('boucle', None, 14, 0, .5))}
 def brume_lointaine(I, D, force): k = (force * (1 - np.exp(-np.maximum(D - 120, 0) / 1400)) * (D < 4000))[..., None].astype(np.float32); return I * (1 - k) + np.array([.62, .78, .92], np.float32) * k
 
 for _n, _m in META.items():                                                      # deuxième partie : réglages du plan modèle, ou les siens
     REGLAGES[_n] = dict(REGLAGES[_m['comme']]) if 'comme' in _m and _m['comme'] in REGLAGES else dict(net=None, flou=9 if not _m.get('nuit') else 7, rayons=0, halo=.95 if _m.get('nuit') else .5)
-for _n, _k in dict(lundi=dict(net=150., flou=4), mardi=dict(net=150., flou=4), mercredi=dict(net=95., flou=4), droit=dict(flou=6), cligne=dict(flou=0), foule2=dict(flou=4), saut=dict(flou=3), final=dict(flou=3), vol=dict(flou=4), fin=dict(net=36., flou=4, rayons=0), deux=dict(flou=16), sourire=dict(rayons=.45), zero=dict(halo=.9)).items(): REGLAGES[_n].update(_k)
+for _n, _k in dict(lundi=dict(net=150., flou=4), mardi=dict(net=150., flou=4), mercredi=dict(net=95., flou=4), droit=dict(flou=6), cligne=dict(flou=0), foule2=dict(flou=4), saut=dict(flou=3), final=dict(flou=3), vol=dict(flou=4), fin=dict(net=36., flou=4, rayons=0), deux=dict(flou=16), sourire=dict(rayons=.20), zero=dict(halo=.9)).items(): REGLAGES[_n].update(_k)
+def eclabousser(I, D, C, c, u):
+    """Le plongeon : une gerbe de fines gouttes étirées par leur vitesse, et des ronds d'écume sur l'eau. Repère Blender ; u : secondes depuis l'entrée dans l'eau."""
+    if u <= 0 or u > 1.25: return I
+    g = np.random.default_rng(5); n = 520; a = g.uniform(0, 2 * math.pi, n); q = g.uniform(0, 1, n); v = 9 + 15 * (1 - q) * g.uniform(.35, 1, n); l = .8 + 8.5 * q * g.uniform(.3, 1, n); d = g.uniform(.022, .095, n) * (1 + .9 * (g.uniform(0, 1, n) > .9)); A = np.zeros(I.shape[:2], np.float32)
+    def ecran(P): q = P - C[:3]; z = q @ C[9:12]; return np.stack([C[13] + C[12] * (q @ C[3:6]) / z, C[14] - C[12] * (q @ C[6:9]) / z], -1), z
+    def place(w): w = np.maximum(w, 0); return np.stack([c[0] + np.cos(a) * l * w, c[1] + np.sin(a) * l * w, c[2] + v * w - 19 * w * w], -1)
+    pt = lambda p: tuple(int(round(x * 16)) for x in p)
+    P1, P0 = place(u), place(u - .022); (e1, z1), (e0, _) = ecran(P1), ecran(P0)
+    for k in np.argsort(-z1):
+        x, y = e1[k].astype(int)
+        if P1[k, 2] < c[2] - .1 or z1[k] < .5 or not (0 <= x < W and 0 <= y < H) or D[y, x] < z1[k] - .1: continue
+        cv2.line(A, pt(e0[k]), pt(e1[k]), float(.92 - .35 * bool(d[k] < .07)), max(1, int(round(2 * d[k] * C[12] / z1[k]))), cv2.LINE_AA, 4)
+    M = np.zeros_like(A); t = np.linspace(0, 2 * math.pi, 73)
+    for k, dep in enumerate((0., .16, .34)):
+        w = u - dep
+        if w <= 0: continue
+        ray = .5 + 4.4 * w ** .7; e, z = ecran(np.stack([c[0] + ray * np.cos(t), c[1] + ray * np.sin(t), np.full(73, c[2])], -1)); cv2.polylines(M, [np.round(e * 16).astype(np.int32)], True, float(max(0, .75 * (1 - w / 1.1))), max(2, int(.20 * C[12] / z.mean())), cv2.LINE_AA, 4)
+    b, z = ecran(np.array([c])); r0 = int(1.25 * C[12] / z[0])
+    if u < .55: cv2.ellipse(M, pt(b[0]), (r0 * 16, int(r0 * 16 * .35)), 0, 0, 360, float(.8 * (1 - u / .55)), -1, cv2.LINE_AA, 4)
+    M = cv2.GaussianBlur(M, (0, 0), 3) * (D > z[0] - 7); A = np.maximum(A, cv2.GaussianBlur(A, (0, 0), 5) * .5) * (D > z[0] - 7); k = np.clip(A + M * (1 - A), 0, 1)[..., None]
+    return I * (1 - k) + np.array([.80, .93, 1.0], np.float32) * k
 class Scene:
     def __init__(s, dossier, p, G): s.p, s.a, s.f = p, Acteurs(dossier, p, G), tm.Plan(dossier / 'fonds', p, 0); s.r = REGLAGES[p['nom']]; s.i0 = None
     def image(s, i, t_abs):
@@ -315,10 +336,11 @@ class Scene:
             o = ombres(s.a, i, D.astype(np.float64), C)
             if o: g = (o[0] * 1)[..., None]; I = I * (g + (1 - g) * np.array([.34, .42, .58] if nuit else [.22, .29, .43], np.float32)) * o[1][..., None]
             c, al, Z, ids = act; dev = np.clip((D * 1.004 + .05 - Z) / (.02 * np.maximum(Z, 1)) * .5 + .5, 0, 1).astype(np.float32); al = al * (cv2.GaussianBlur(dev, (0, 0), .7) if (dev < 1).any() else 1)
-            if net is None: m = al > .5; net = s.net(i)
-            if n in ('tete', 'ile', 'sourire', 'fin'): u = s.a.G['tortue'][s.a.ids][np.maximum(ids, 0)] & (ids >= 0); k = (u * dict(ile=.10, fin=.35).get(n, .20)).astype(np.float32)[..., None]; c = c * (1 - k) + np.array([.05, .09, .20] if nuit else [.62, .78, .92], np.float32) * k          # la tortue est loin : un peu d'air entre elle et nous
+            if n in ('tete', 'ile', 'sourire', 'fin'): u = s.a.G['tortue'][s.a.ids][np.maximum(ids, 0)] & (ids >= 0); k = (u * dict(ile=.10, fin=.10, sourire=.12).get(n, .20)).astype(np.float32)[..., None]; c = c * (1 - k) + np.array([.05, .09, .20] if nuit else [.62, .78, .92], np.float32) * k          # la tortue est loin : un peu d'air entre elle et nous
             I = I * (1 - al[..., None]) + c * al[..., None]; D = np.where(al > .5, Z, D)
+        if n == 'pech2': I = eclabousser(I, D, C, np.array([191.1, 5.2, -.1]), t - 1.97).astype(np.float32)
         if nuit: faisceau(I, D.astype(np.float64), C, np.array([0., 190., 97.]), 1.9 + t_abs * .85, .17)
+        if net is None: net = 20. if s.a.vide else s.net(i)
         if s.r['flou']: I = flou(I, D, net, s.r['flou'])
         if s.r['rayons']: I = rayons(I, D, C, s.r['rayons'])
         return etalonner(halo(I, s.r['halo']), .15 if nuit else 1.6 if s.p.get('aube') else 1.)

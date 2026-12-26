@@ -115,7 +115,6 @@ def jouer(s, nom, t, T):
         elif t < 1.12: r = 1.6 * doux(t, .58, .7) - 1.6 * doux(t, .84, .96); H.repos(f, s.pt(*p), t, cap=c + (2.9 - c) * doux(t, .90, 1.12), tete=(0, 0, r * .3), jambes=(.5 * doux(t, 1.0, 1.12),) * 2, genoux=(.9 * doux(t, 1.0, 1.12),) * 2, haut=-.3 * doux(t, 1.0, 1.12)); f.visage('oh', 1.1, -.9, r)
         else:                                                                 # plongeon : par-dessus le bord du ponton, vers le large
             x, z = p[0] + 2.6 * u, p[1] - 10. * u; h = 4.8 + 5.2 * 4 * u * (1 - u) - 9.5 * u * u; f.poser(B((x, h, z)), 2.9, bras=((2.9, .1), (2.9, .1)), jambes=(-.1, -.1), genoux=(.1, .1), penche=-2.2 * doux(u, .1, .85)); f.visage('oh', 1.1, -.9); f.montrer(h > -5.)
-        if t > 1.98: o.montrer('gouttes'); o.jaillir(B((p[0] + 2.6, 0, p[1] - 9.8)), t - 1.98)
     elif nom == 'poule2':
         la('poule'); a = vers((-94, 0, -36.6), (-90.8, 0, -29.8)) + .15; m = rebond(t, .55, .28); q = .9 if t < .1 else 1.; g['poule'].poser(s.pt(-94, -36.6), a + 1.05 * (1 - m) - .1, 0, .15 + .8 * math.exp(-8 * max(0, t - .55)) * (t > .55), (.35 * math.sin(t * 13) if t < .5 else -.10 + .03 * math.sin(t * 40) * (t > 1.2)), q); g['poule'].racine.scale = [v * 1.35 for v in g['poule'].racine.scale]
     elif nom == 'vieux2':
