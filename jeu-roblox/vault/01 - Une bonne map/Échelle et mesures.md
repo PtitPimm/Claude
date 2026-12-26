@@ -13,7 +13,7 @@ tags: [map, mesures]
 | Donnée | Valeur | Source |
 |---|---|---|
 | 1 stud | 28 cm | 🟢 [Units](https://create.roblox.com/docs/physics/units) |
-| Taille | environ 5 studs | 🟢 règle du guide *studify* |
+| Taille | environ 5 studs | 🟡 guide de créateur *studify* |
 | Marche | 16 studs/s | 🟢 [Humanoid.WalkSpeed](https://create.roblox.com/docs/reference/engine/classes/Humanoid#WalkSpeed) |
 | Saut | 7,2 studs | 🟢 [Humanoid.JumpHeight](https://create.roblox.com/docs/reference/engine/classes/Humanoid#JumpHeight) |
 
@@ -24,15 +24,15 @@ tags: [map, mesures]
 
 | Élément | Mesure conseillée | Origine | Ma map |
 |---|---|---|---|
-| Porte ou couloir de passage | ≥ 10 studs de large | 🟢 [greybox](https://create.roblox.com/docs/tutorials/curriculums/environmental-art/greybox-your-environment) | Portique : 24 |
-| Mur infranchissable | ≥ 10 studs de haut | 🟢 idem | Falaise du plateau : 20 |
-| Grille de construction | 5 studs, rotations de 90° | 🟢 idem | 4 studs |
-| Marche d'escalier | 1 de haut, 2 de profond | 🧭 | idem |
-| Terrasse qu'on peut sauter | ≤ 6 studs | 🧭 marge sous 7,2 | 4 |
-| Chemin principal | 12 à 16 studs | 🧭 | 16 puis 12 |
-| Sentier secret | 6 studs | 🧭 | 6 |
-| Clôture décorative | 3 à 4 studs | 🟢 guide *studify* | 3,4 |
-| Porte de maison | 7 à 8 × 4 à 5 | 🟢 guide *studify* | 7 × 4 |
+| Porte ou couloir de passage | ≥ 10 studs de large | 🟢 [greybox](https://create.roblox.com/docs/tutorials/curriculums/environmental-art/greybox-your-environment) | Arche : ≈ 23 |
+| Mur infranchissable | ≥ 10 studs de haut | 🟢 idem | Falaise du phare : ≈ 34 |
+| Grille de construction | 5 studs, rotations de 90° | 🟢 idem | Aucune : formes libres |
+| Pente d'un chemin | ≤ 35° | 🧭 | 24° au maximum |
+| Obstacle qu'on peut sauter | ≤ 6 studs | 🧭 marge sous 7,2 | – |
+| Chemin principal | 11 à 16 studs | 🧭 | 14 puis 11 |
+| Sentier secret | 5 à 6 studs | 🧭 | 5 |
+| Clôture décorative | 3 à 4 studs | 🟡 guide *studify* | 3,8 |
+| Porte de maison | 7 à 8 × 4 à 5 | 🟡 guide *studify* | ≈ 7 × 4 |
 
 ## Quelle taille de map ?
 

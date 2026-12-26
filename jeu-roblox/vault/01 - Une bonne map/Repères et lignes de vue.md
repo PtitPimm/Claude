@@ -20,7 +20,7 @@ Scott Rogers, concepteur de jeux, a bâti une conférence entière sur ce parall
 ```mermaid
 graph LR
     A[Arrivée<br>1 repère : le phare] --> B[Place centrale<br>4 nouveaux repères]
-    B --> C[Forêt<br>pin géant]
+    B --> C[Forêt<br>arbre géant]
     B --> D[Ruines<br>grande arche]
     B --> E[Port<br>voilier]
     B --> F[Parcelles<br>moulin]
@@ -34,18 +34,18 @@ La conférence de David Shaver (GDC 2018) en dresse la liste 🟡 [diapositives]
 
 | Outil | Idée | Exemple ici |
 |---|---|---|
-| **Repère** | Un objet unique, haut, visible de loin | Phare (≈ 80 studs de haut) |
-| **Cadre** | Une ouverture qui entoure ce qu'on doit regarder | Portique d'arrivée |
-| **Lignes directrices** | Chemins, clôtures et lanternes pointent vers le but | Double rangée de lanternes |
-| **Miettes de pain** | Une suite de petits objets qui mène quelque part | Lanternes de couleur en forêt |
-| **Refus visible** | Montrer qu'on ne passe pas, sans mur invisible | Barrière rouge du pont coupé |
+| **Repère** | Un objet unique, haut, visible de loin | Phare, seul en haut de son plateau |
+| **Cadre** | Une ouverture qui entoure ce qu'on doit regarder | Arche fleurie de l'arrivée |
+| **Lignes directrices** | Chemins, clôtures et lanternes pointent vers le but | Lanternes le long des chemins |
+| **Miettes de pain** | Une suite de petits objets qui mène quelque part | Lanternes et champignons en forêt |
+| **Refus visible** | Montrer qu'on ne passe pas, sans mur invisible | Pont de bois qui s'arrête net |
 | **Cacher puis révéler** | Perdre le repère de vue, le retrouver sous un autre angle | Phare masqué par la forêt |
 
 > [!tip] Le test du clignement
 > Plisse les yeux devant ton écran : la zone la plus claire doit être le chemin. Les gens vont vers la lumière. 🟢 [Rogers](https://www.youtube.com/watch?v=P4uPwhSqW8Q)
 
 > [!example] L'erreur que j'ai faite, et corrigée
-> Dans ma première version, le linteau du portique était à 16 studs : il **coupait le sommet du phare** juste au point d'apparition. Invisible en vue aérienne, évident à hauteur de joueur. Il est maintenant à 22 studs, et un contrôle automatique vérifie que le phare est visible à 100 %.
+> Dans ma première version, le haut du portique **coupait le sommet du phare** juste au point d'apparition. Invisible en vue aérienne, évident à hauteur de joueur. L'arche actuelle est dessinée autour de cette vue, et un contrôle automatique vérifie que la tour est dégagée : 17 points testés, 17 visibles.
 > **Leçon : toujours juger une map à hauteur de personnage.**
 
 > [!warning] Ne pas en abuser

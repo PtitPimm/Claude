@@ -32,16 +32,18 @@ Un développeur dit avoir vu environ la moitié de ses nouveaux joueurs partir e
 
 ## Mesuré sur ma map
 
-À 16 studs par seconde, sans sauter, depuis le point d'apparition :
+À 16 studs par seconde, sans sauter ni nager, depuis le point d'apparition :
 
-| Destination | Temps |
+| Destination | Temps au plus court |
 |---|---|
-| Fontaine (place) | ≈ 12 s |
-| Port, parcelle 3 | ≈ 19 s |
-| Forêt, ruines | ≈ 25 à 27 s |
-| Porte du phare | ≈ 38 s |
+| Fontaine (place) | ≈ 9 s |
+| Première parcelle | ≈ 11 s |
+| Port | ≈ 14 s |
+| Moulin | ≈ 16 s |
+| Forêt, ruines | ≈ 20 à 21 s |
+| Porte du phare | ≈ 25 s |
 
-Ces temps sont calculés sur une grille sans diagonales, donc plutôt **majorés**. Voir [[Contrôles effectués]].
+C'est un **minimum** : le calcul coupe à travers l'herbe. Un vrai joueur suit les chemins, regarde, s'arrête. Voir [[Contrôles effectués]].
 
 ![[03-arrivee-joueur.jpg]]
 *Ce que voit le joueur en arrivant : le but, encadré.*

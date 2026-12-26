@@ -14,8 +14,8 @@ D'après Scott Rogers 🟢 [vidéo](https://www.youtube.com/watch?v=P4uPwhSqW8Q)
 
 | Chemin | Rôle | Ce qu'il fait ressentir | Dans ma map |
 |---|---|---|---|
-| **Principal** | Large, sol lisse, évident | « Je sais où aller » | 12 à 16 studs, sable clair |
-| **Secret** | Étroit, discret | « J'ai été malin » | Sentier de 6 studs vers la crique |
+| **Principal** | Large, sol lisse, évident | « Je sais où aller » | 11 à 14 studs, terre claire |
+| **Secret** | Étroit, discret | « J'ai été malin » | Sentier de 5 studs vers la crique |
 | **Rapide** | Train, téléportation, raccourci | « Je gagne du temps » | À ajouter : voir [[Idées pour la suite]] |
 
 > [!tip] La largeur raconte une histoire
@@ -47,4 +47,4 @@ graph TD
 On monte au phare par la forêt, on redescend par les ruines : jamais deux fois le même trajet.
 
 > [!note] Pourquoi l'arrivée est quand même droite
-> L'allée d'arrivée casse volontairement la règle du « pas tout droit ». C'est la *Main Street* : elle existe pour montrer le but. La règle s'applique ensuite, dans les quartiers. 🧭
+> L'allée d'arrivée ondule à peine : elle casse volontairement la règle du « pas tout droit ». C'est la *Main Street*, elle existe pour montrer le but. La règle s'applique ensuite, dans les quartiers. 🧭

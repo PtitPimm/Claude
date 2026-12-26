@@ -6,7 +6,17 @@ tags: [3d, textures]
 # Textures et matériaux
 
 > [!abstract] À retenir
-> Utilise d'abord les **matériaux intégrés** : ils coûtent bien moins de mémoire. Une image personnalisée doit être **petite**.
+> Cette note est le **mémo technique**. Pour apprendre à les peindre, lis [[Peindre de belles textures]].
+> Règle simple : **peu d'images, bien partagées, jamais plus grandes que nécessaire.**
+
+## Deux objets Roblox à connaître
+
+| Objet | S'applique à | Usage |
+|---|---|---|
+| `SurfaceAppearance` | Un `MeshPart` | Objets importés : couleur, relief, rugosité, métal, émission 🟢 [doc](https://create.roblox.com/docs/art/modeling/surface-appearance) |
+| `MaterialVariant` | Parts **et terrain** | Sols, falaises, chemins 🟢 [doc](https://create.roblox.com/docs/parts/materials) |
+
+Dans ma map, **les objets et le terrain partagent les mêmes images** : la roche d'un galet est celle de la falaise. C'est ce qui les fait tenir ensemble. 🧭
 
 ## Quelle taille d'image ?
 
@@ -20,21 +30,26 @@ tags: [3d, textures]
 
 - Une image de 1024 pèse **quatre fois** une image de 512. 🟢 [Improve](https://create.roblox.com/docs/performance-optimization/improve)
 - La même page annonce un support jusqu'à 4096 **et**, plus bas, un maximum de 1024 pour certaines textures. C'est incohérent dans la doc elle-même : reste à 1024 ou moins.
+- **Ma map : 46 images** (15 matières), 1024 px au maximum.
 
-## Trois techniques à connaître
+## Le mode de transparence (`AlphaMode`)
 
-1. **Texture répétable** : une image qui se carrelle sans raccord visible, sans détail trop reconnaissable.
-2. ***Trim sheet*** : une seule image contenant plusieurs bandes (bois, métal, moulure), partagée par des dizaines d'objets.
-3. **Teinte** : le même objet, recoloré dans Studio. Zéro image en plus.
+| Mode | Effet | Pour quoi |
+|---|---|---|
+| `Opaque` | Ignore la transparence | Murs, pierres |
+| `Overlay` (par défaut) | Laisse voir la couleur de la pièce dessous | Variantes de couleur |
+| `Transparency` | **Découpe** l'objet | Feuilles, grillage |
+| `TintMask` | Teinte seulement une partie de l'image | Un vêtement, un auvent |
 
-🟢 [Develop polished assets](https://create.roblox.com/docs/tutorials/curriculums/environmental-art/develop-polished-assets) · [Materialize the world](https://create.roblox.com/docs/resources/the-mystery-of-duvall-drive/materialize-the-world)
+🟢 [Alpha modes](https://create.roblox.com/docs/art/modeling/surface-appearance#alpha-modes)
 
-## Le cas des « studs »
+## Trois pièges à connaître
 
-Ma map utilise `Plastic` et les motifs de surface intégrés (`SurfaceType`). Avantage : rien à importer. Limite à connaître : Roblox a **déprécié** les SurfaceType pour l'assemblage ; seul leur **effet visuel** demeure. 🟢 [SurfaceType](https://create.roblox.com/docs/reference/engine/enums/SurfaceType)
+> [!warning] 1. La transparence coûte cher
+> Plusieurs couches transparentes l'une devant l'autre sont redessinées à chaque fois (*overdraw*). 🟢 [Improve](https://create.roblox.com/docs/performance-optimization/improve)
 
-> [!tip] Un rendu plus net
-> Crée quatre `MaterialVariant` nommés `Universal`, `StudsNoGrid`, `Weld` et `Studs` dans **MaterialService**, puis passe `UtiliserVariantes` à `true` dans `config.luau`. Voir [[Ouvrir et modifier la map]].
+> [!warning] 2. La teinte du terrain ne marche pas partout
+> `Terrain:SetMaterialColor` n'agit pas sur une matière personnalisée. La couleur doit être **dans l'image**. 🟢 [Custom terrain materials](https://create.roblox.com/docs/parts/custom-terrain-materials)
 
-> [!warning] La transparence coûte cher
-> Plusieurs couches transparentes l'une devant l'autre sont redessinées à chaque fois (*overdraw*). 🟢 [Improve](https://create.roblox.com/docs/performance-optimization/improve) Ma map n'a que 9 pièces transparentes, et **une seule dalle par plan d'eau**.
+> [!warning] 3. On ne change pas ces images en cours de partie
+> Roblox les prépare à l'avance : en général, un script de jeu ne peut pas modifier un `SurfaceAppearance`. 🟢 [Surface appearance](https://create.roblox.com/docs/art/modeling/surface-appearance) C'est pourquoi l'assemblage se fait **dans Studio**, une fois pour toutes.

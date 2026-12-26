@@ -7,22 +7,41 @@ date: 2026-12-26
 # Contrôles effectués
 
 > [!abstract] En résumé
-> Douze contrôles automatiques, tous réussis. Ils prouvent que la géométrie est saine. Ils ne prouvent **ni la fluidité sur téléphone, ni le plaisir de jeu**.
+> Tous les contrôles automatiques sont réussis : le relief, les objets et l'assemblage sont sains **sur le papier**. Ils ne prouvent **ni le rendu exact dans Studio, ni la fluidité sur téléphone, ni le plaisir de jeu**.
+
+## La map
 
 | Contrôle | Résultat |
 |---|---|
-| Triangles | ✅ 78 948, sous le repère de 500 000 |
-| Tout est ancré | ✅ |
-| `CanTouch` coupé, sauf au point d'apparition | ✅ |
-| Deux matières seulement (plastique, néon) | ✅ |
-| 212 modèles SLIM, tous ≤ 64 studs | ✅ |
-| Aucune paire de faces superposées visible | ✅ parmi les pièces droites |
-| 13 lieux accessibles à pied **sans sauter** | ✅ |
-| Aucun trou sans issue | ✅ |
-| Phare visible à 100 % depuis l'apparition | ✅ |
-| Chaque quartier montre son repère à l'entrée | ✅ |
-| Aucun objet n'en traverse un autre | ✅ parmi les pièces droites |
-| Socles et poteaux posés au sol | ✅ |
+| Pente des chemins | ✅ 24° au maximum, pour un plafond de 35° |
+| Raccord des ponts avec les berges | ✅ 0,8 stud d'écart au plus |
+| Relief franchissable depuis l'arrivée | ✅ 9 lieux sur 9, 6 parcelles sur 6 |
+| Phare visible dès l'arrivée | ✅ 17 points de la tour sur 17 |
+| Chemins dégagés | ✅ aucun arbre ni rocher planté dedans |
+| Objets posés au sol | ✅ 841 sur 842 à moins de 2,2 studs du relief ; un rocher à 3 studs, recalé par l'Assembleur |
+
+## La technique
+
+| Contrôle | Résultat |
+|---|---|
+| Triangles par mesh | ✅ 9 300 au maximum (limite : 20 000) |
+| Triangles dans le champ de vision | ✅ ≈ 373 000 au pire, **estimation** sur 6 points de vue |
+| Textures | ✅ 46 images, 1024 px au maximum |
+| Raccord des textures répétables | ✅ aucun bord visible |
+| Terrain relu dans le fichier | ✅ identique à l'octet près |
+| Kit relu par un autre logiciel (Blender) | ✅ les images de ce vault en viennent |
+
+## L'Assembleur, essayé sur des imports simulés
+
+| Essai | Pièces posées | Écart |
+|---|---|---|
+| Import normal | 1 629 sur 1 629 | 0 stud |
+| Mauvaise unité (cm), tourné de 90°, déplacé | 1 629 sur 1 629 | 0 stud |
+| Agrandi, retourné, incliné | 1 629 sur 1 629 | 0 stud |
+| Pièces renommées par l'import `.glb` | 1 629 sur 1 629 | 0 stud |
+| Un objet bougé à la main par erreur | Refusé, avec un message clair | – |
+
+Il se relance sans créer de doublon.
 
 ## Les défauts trouvés puis corrigés
 
@@ -30,72 +49,24 @@ C'est la partie la plus instructive.
 
 | Défaut | Comment je l'ai vu | Correction |
 |---|---|---|
-| Le portique coupait le sommet du phare | Vue à hauteur de joueur | Linteau relevé de 16 à 22 studs |
-| Le voilier traversait la jetée | Contrôle automatique | Bateau et jetée déplacés |
-| Le pin géant était caché depuis la lisière | Calcul de ligne de vue | Un couloir sans arbres |
-| La grande arche était masquée par une colonne | Calcul de ligne de vue | Colonnes décalées |
-| Des centaines de faces superposées scintillaient | Contrôle automatique | Décalages minuscules |
-| On voyait les raccords dans l'eau | Image de contrôle | Une seule dalle par plan d'eau |
+| Feuillage tout noir | Image de contrôle | Un calcul d'ombre invalide, puis des normales limitées |
+| Feuilles trop grandes sur l'arbre géant | Image de contrôle | Des cartes plus petites et plus nombreuses |
+| Poutres qui perçaient le toit | Vue de près | Murs et poutres abaissés |
+| Ruines semblables à des briques collées | Vue de près | De vraies pierres arrondies, inégales |
+| Un tas de sable bouchait la rivière | Vue aérienne | Embouchure redessinée |
+| La porte de l'arbre géant flottait devant le tronc | Vue de la forêt | Porte encastrée, racines écartées |
+| Des étals tournaient le dos à l'arrivée | Vue du joueur | Étals pivotés |
+
+> [!tip] La leçon
+> **Aucun** de ces défauts n'apparaissait dans les chiffres. Regarde ton monde à hauteur de joueur, souvent.
 
 ## Ce qui reste à vérifier par toi
 
-- [ ] Ouverture dans Roblox Studio
-- [ ] Rendu réel de la lumière et des studs (mes images sont des **aperçus approchés**, faits hors de Roblox)
-- [ ] Nombre d'appels de dessin (`Maj + F2`)
-- [ ] Fluidité sur un vrai téléphone
+- [ ] L'import réel du kit et la ligne ✅ dans *Output*
+- [ ] Le rendu de la lumière : mes images viennent de Blender, pas de Roblox
+- [ ] La fumée et les embruns : je n'ai pas pu confirmer que leur image existe bien dans Studio. Au pire, ils sont invisibles.
+- [ ] Le nombre d'appels de dessin (`Maj + F2`)
+- [ ] La fluidité sur un vrai téléphone, surtout **en forêt**
 - [ ] Le test avec un joueur qui découvre : [[Questions de playtest]]
 
-> [!note]- Rapport complet du contrôle
-> ```text
-> Pièces visibles : 6579   Triangles (12 par bloc) : 78948
->   avec ombre : 3169  avec collision : 4434  transparentes : 9  lumières : 38
->      2593 Terrain
->      2125 Decor
->      1371 Quartiers
->       176 Escaliers
->       133 Mer
->       114 Eau
->        38 Ponts
->        29 Horizon
-> ✅ Triangles sous 500 000 (repère communautaire mobile) 78948
-> ✅ Tout est ancré 
-> ✅ CanTouch coupé partout sauf le point d'apparition 
-> ✅ Un seul type de matière + néon 
->   pièces néon : 68
-> ✅ 212 modèles SLIM, tous ≤ 64 studs []
-> ✅ Aucune paire de faces coplanaires visibles 0
-> Trajets à pied sans sauter, à 16 studs/s :
->     Fontaine (place)          190 studs (grille)  ≈   12 s
->     Parcelle 3                308 studs (grille)  ≈   19 s
->     Moulin                    350 studs (grille)  ≈   22 s
->     Port                      306 studs (grille)  ≈   19 s
->     Bout de la jetée sud      332 studs (grille)  ≈   21 s
->     Pont du voilier           364 studs (grille)  ≈   23 s
->     Forêt, campement          400 studs (grille)  ≈   25 s
->     Pin géant                 418 studs (grille)  ≈   26 s
->     Ruines, Grande Arche      428 studs (grille)  ≈   27 s
->     Ruines hautes             482 studs (grille)  ≈   30 s
->     Phare, porte              608 studs (grille)  ≈   38 s
->     Crique, coffre            154 studs (grille)  ≈   10 s
->     Pont interrompu           260 studs (grille)  ≈   16 s
-> ✅ Tous les lieux accessibles à pied, sans saut obligatoire []
-> ✅ Aucun trou sans issue (en sautant) 0 cases []
-> Visibilité des repères (part des points visibles) :
->     phare   depuis caméra, point d'apparition     100% []
->     phare   depuis yeux du joueur, apparition     100% []
->     phare   depuis haut des marches               100% []
->     phare   depuis place, côté sud                 87% [('Fontaine/MiniToit', 3), ('Fontaine/MiniFeu', 1)]
->     phare   depuis entrée de la forêt               3% [('Arbre/Feuillage', 21), ('Arbre/Bosse', 6), ('Secteur_3_2/Bord', 2)]
->     phare   depuis pont des ruines                 63% [('Arbre/Feuillage', 5), ('Arbre/Bosse', 3), ('Secteur_5_2/Bord', 2)]
->     moulin       depuis l'entrée du quartier 100% []
->     voilier      depuis l'entrée du quartier 100% []
->     pin géant    depuis l'entrée du quartier 100% []
->     Grande Arche depuis l'entrée du quartier 100% []
->     depuis le meilleur point du bord de la place : {'phare': '100%', 'moulin': '100%', 'voilier': '100%', 'pin géant': '100%', 'Grande Arche': '100%'}
-> ✅ Le phare est entièrement visible au point d'apparition 
-> ✅ Chaque quartier montre son repère dès l'entrée (≥ 50 %) 
-> ✅ Aucun objet distinct n'en traverse un autre []
-> ✅ Socles et poteaux posés au niveau du sol []
-> 
-> RÉSULTAT : tout est bon
-> ```
+Pour relancer ces contrôles : `python controler.py` dans `jeu-roblox/source/`.

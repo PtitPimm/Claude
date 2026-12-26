@@ -9,7 +9,7 @@ date: 2026-12-26
 > [!important] Comment j'ai travaillé, en toute transparence
 > Mon environnement **bloque la plupart des sites web**. J'ai donc distingué ce que j'ai vraiment lu de ce que je connais seulement par des résumés de recherche. Pour les sources 🟡 et 🟠, ouvre la page avant de t'appuyer dessus.
 
-## 🟢 Lues en entier
+## 🟢 Lues directement
 
 Documentation officielle Roblox, lue depuis son [dépôt public GitHub](https://github.com/Roblox/creator-docs) (version du 24 décembre 2026) :
 
@@ -21,14 +21,19 @@ Documentation officielle Roblox, lue depuis son [dépôt public GitHub](https://
 | Construire une map | [Greybox](https://create.roblox.com/docs/tutorials/curriculums/environmental-art/greybox-your-environment) · [Polished assets](https://create.roblox.com/docs/tutorials/curriculums/environmental-art/develop-polished-assets) · [Asset library](https://create.roblox.com/docs/tutorials/curriculums/environmental-art/assemble-an-asset-library) |
 | Études de cas | [Beyond the Dark](https://create.roblox.com/docs/resources/beyond-the-dark/building-architecture) · [Duvall Drive](https://create.roblox.com/docs/resources/the-mystery-of-duvall-drive/construct-the-house) · [Materialize the world](https://create.roblox.com/docs/resources/the-mystery-of-duvall-drive/materialize-the-world) |
 | Joueurs | [Design for Roblox](https://create.roblox.com/docs/production/game-design/design-for-roblox) · [Onboarding](https://create.roblox.com/docs/production/game-design/onboarding) · [Onboarding techniques](https://create.roblox.com/docs/production/game-design/onboarding-techniques) · [Core loops](https://create.roblox.com/docs/production/game-design/core-loops) · [Discovery](https://create.roblox.com/docs/discovery) |
+| Beauté | [Enhance outdoor environments](https://create.roblox.com/docs/tutorials/use-case-tutorials/lighting/enhance-outdoor-environments) · [Atmosphere](https://create.roblox.com/docs/environment/atmosphere) · [Clouds](https://create.roblox.com/docs/environment/clouds) · [Global wind](https://create.roblox.com/docs/environment/global-wind) · [Post-processing](https://create.roblox.com/docs/environment/post-processing-effects) |
+| Terrain et matières | [Terrain](https://create.roblox.com/docs/parts/terrain) · [Custom terrain materials](https://create.roblox.com/docs/parts/custom-terrain-materials) · [Materials](https://create.roblox.com/docs/parts/materials) · [Surface appearance](https://create.roblox.com/docs/art/modeling/surface-appearance) |
+| Import | [Importer](https://create.roblox.com/docs/studio/importer) · [Export requirements](https://create.roblox.com/docs/art/modeling/export-requirements) · [Command Bar](https://create.roblox.com/docs/studio/overview#command-bar) |
 | Lumière et unités | [Lighting](https://create.roblox.com/docs/environment/lighting) · [Units](https://create.roblox.com/docs/physics/units) · [Humanoid](https://create.roblox.com/docs/reference/engine/classes/Humanoid) |
 
 **Scott Rogers**, *Everything I Learned About Level Design I Learned from Disneyland* : [vidéo](https://www.youtube.com/watch?v=P4uPwhSqW8Q). J'ai lu la transcription automatique, soit environ 90 % de la conférence (pas la toute fin).
 
-**Guide *studify*** : les règles du style à studs, installées comme compétence sur ton compte. Ce sont des conseils de créateur, pas des règles officielles. Sa [galerie d'images](https://roclicks.gg/assets#stud-references) n'a pas pu être consultée.
+**Format du terrain Roblox** : [description de rojo-rbx](https://github.com/rojo-rbx/rbx-dom/pull/444), non officielle. Elle m'a permis d'écrire le relief lisse directement dans le fichier. Mon écriture redonne un vrai terrain de Studio **à l'octet près**.
+
+**Guide *studify*** : conseils d'un créateur sur le style en blocs. Je n'en garde que trois mesures (taille du personnage, portes, clôtures) ; son style ne correspond pas à ta demande.
 
 > [!note] Lecture partielle
-> *Asset library*, *Discovery*, [Model generation](https://create.roblox.com/docs/parts/model-generation) et [Procedural models](https://create.roblox.com/docs/parts/procedural-models) : lues sur les parties utiles à la map, pas ligne à ligne.
+> *Asset library*, *Discovery*, [Model generation](https://create.roblox.com/docs/parts/model-generation) et [Procedural models](https://create.roblox.com/docs/parts/procedural-models) : lues sur les parties utiles à la map, pas ligne à ligne. Même chose pour *Importer*, *Materials*, *Surface appearance*, *Terrain* et les pages d'ambiance (*Atmosphere*, *Clouds*, *Post-processing*).
 
 ## 🟡 Connues par des résumés de recherche
 
@@ -36,11 +41,19 @@ Documentation officielle Roblox, lue depuis son [dépôt public GitHub](https://
 - *The Level Design Book* : [blockout](https://book.leveldesignbook.com/process/blockout) · [wayfinding](https://book.leveldesignbook.com/process/blockout/wayfinding) · [flow](https://book.leveldesignbook.com/process/layout/flow) · [verticality](https://book.leveldesignbook.com/process/layout/verticality)
 - Dan Taylor, *Ten Principles for Good Level Design* : [GDC Vault](https://www.gdcvault.com/play/1017803)
 - [Étude de Wellesley](https://cs.wellesley.edu/~pmwh/mvmap/papers/open_world_elements/open_world_elements.html) sur les cinq éléments de Kevin Lynch
+- **Beauté et style** (80 Level) : [scène impressionniste](https://80.lv/articles/how-to-build-a-stylized-and-painterly-scene-inspired-by-impressionist-art) · [contenu stylisé](https://80.lv/articles/tips-on-creating-stylized-3d-content) · [modules stylisés](https://80.lv/articles/creating-modules-for-stylised-environments) · [Dead End](https://80.lv/articles/dead-end-stylized-environment-exploration-part-1) · [The Strings of Environment Design](https://80.lv/articles/the-strings-of-environment-design) · [hiérarchie visuelle](https://80.lv/articles/dieselpunk-concept-art-establishing-visual-hierachy-lighting) · [contenu Unity](https://80.lv/articles/simple-stylized-content-for-unity-games)
+- **Composition** : [Neil Blevins, formes primaires, secondaires, tertiaires](http://www.neilblevins.com/art_lessons/composition_primary_secondary_and_tertiary_shapes/composition_primary_secondary_and_tertiary_shapes.htm) · [Colour scripts](https://gamedev.net/blogs/entry/2298744-colour-scripts-and-lighting-keys-agreeing-the-mood-of-every-level-before-environment-art-starts) · [Maison stylisée, Games Artist](https://gamesartist.co.uk/cute-stylized-house-environment-breakdown-tyler-lariscy/)
+- **Textures peintes** : [Merustack](https://www.merustack.com/en/blog/hand-painted-texture) · [Blender Artists](https://blenderartists.org/t/tutorial-create-stylized-textures-in-blender/673948) · [Polycount](https://polycount.com/discussion/175127/tutorial-create-stylized-textures-in-blender)
+- **Roblox en vidéo** (transcriptions) : [Reakol, environnements stylisés](https://prepublish.ai/youtube-transcript/Gfw_QrmMjPg) · [réglages de lumière](https://prepublish.ai/youtube-transcript/XgkmKxyRuWE)
+- **Équipe Roblox sur le DevForum** : [feuillage et atlas de textures](https://devforum.roblox.com/t/texture-atlases-creating-foliage-texture-and-meshes/3171224) · [import automatique des textures PBR](https://devforum.roblox.com/t/how-to-setup-pbr-materials-in-dcc-apps-for-automatic-upload-into-studio/2723999)
+- **Terrain** : [guide Mint](https://docs.mint.gg/guides/roblox-studio-terrain-editor-water-atmosphere-and-skybox-lighting-guide)
 - Compte rendu de la conférence RDC 2024 : [Note](https://note.com/moze_inc/n/nae78ec59ae77?hl=en)
 - Popularité : [Beebom](https://beebom.com/roblox-2026-replay-stats-revealed/) · [Statroblox](https://statroblox.com/top-100/2026)
 
 ## 🟠 Avis de la communauté
 
+- **Arbres stylisés** : [Ultimate Guide to Stylized Trees](https://devforum.roblox.com/t/ultimate-guide-to-stylized-trees-on-roblox/1124673) · [normales de sphère](https://devforum.roblox.com/t/trying-to-make-stylized-trees-correctly/1359589) · [liseré sombre](https://devforum.roblox.com/t/stylized-foliage-feedback/2894617)
+- **Décorer une map** : [plus belle, plus détaillée](https://devforum.roblox.com/t/how-can-i-make-my-map-look-bettermore-detailed/4679091) · [forêt plus intéressante](https://devforum.roblox.com/t/how-can-i-make-this-forest-map-more-interesting/1470531) · [Ruski, monde ouvert](https://devforum.roblox.com/t/ruskis-tutorial-5-how-to-design-an-open-world-map/3554962)
 - Taille des maps : [simulateur](https://devforum.roblox.com/t/whats-a-good-stud-size-for-a-simulator-map/592733) · [lobby](https://devforum.roblox.com/t/how-many-studs-should-i-make-a-lobby/1458696)
 - Optimisation : [blocs remplacés par des meshes](https://devforum.roblox.com/t/how-to-reduce-lag-and-optimize-map-with-many-parts/4323047)
 - Apprentissage de la 3D : [Nilo](https://nilo.io/articles/beginner-guide-roblox-3d-modeling), éditeur d'un outil concurrent
@@ -51,4 +64,6 @@ Documentation officielle Roblox, lue depuis son [dépôt public GitHub](https://
 |---|---|---|---|
 | Hauteur de saut | 5 studs (tutoriel greybox) | 7,2 studs (référence de l'API) | 7,2, avec marge |
 | Texture maximale | 4096 × 4096 | 1024 × 1024, même page | ≤ 1024 |
+| Densité de l'atmosphère | 0,15 à 0,25 | 0,5 et plus | 0,3, proche des 0,272 de la doc |
+| Lumière dans la couleur | Aucune (doc PBR) | La peindre (style peint) | Creux et arêtes légers, sans direction |
 | Budget de triangles | 1 000 000 (exemple officiel) | 500 000 (comptes rendus RDC) | Le plus prudent |

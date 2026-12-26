@@ -29,7 +29,7 @@ graph LR
 
 ## 3. Le blockout
 
-- [ ] Que des blocs, une couleur par quartier.
+- [ ] Que des volumes simples, une couleur par quartier. Ici, les cubes sont **permis** : c'est un brouillon, personne ne le verra.
 - [ ] Une silhouette de 5 studs à chaque endroit important.
 - [ ] Aucune décoration. Pas un arbre.
 
@@ -37,7 +37,7 @@ graph LR
 > « Un blockout se joue, un croquis non. » Idée centrale du Level Design Book. 🟡 [Blockout](https://book.leveldesignbook.com/process/blockout)
 
 ![[b1-blockout-aerien.jpg]]
-*Le blockout de ma map : aucun détail, mais tout est déjà décidé.*
+*Le brouillon de ma map : aucun détail, mais tout est déjà décidé. Les courbes sont venues après.*
 
 ## 4. Le test
 
@@ -46,6 +46,8 @@ graph LR
 
 ## 5. Le décor, du grand au petit
 
+- [ ] **Sculpter le terrain** sur le brouillon, puis supprimer les cubes. Voir [[Terrain et eau]].
+- [ ] **Régler la lumière tout de suite**, avant de décorer. Voir [[Lumière et ambiance]].
 - [ ] Les repères d'abord, ils structurent tout.
 - [ ] Ensuite les bâtiments, la nature, puis les petits objets.
 - [ ] Construire un objet une fois, le transformer en *package*, le répéter. 🟢 [Packages](https://create.roblox.com/docs/tutorials/curriculums/environmental-art/assemble-an-asset-library)

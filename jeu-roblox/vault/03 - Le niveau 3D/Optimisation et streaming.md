@@ -22,7 +22,7 @@ tags: [3d, performance]
 | `CollisionFidelity` | `Box` ou `Hull` (meshes) | Collisions simplifiées |
 | `RenderFidelity` | `Automatic` ou `Performance` (meshes) | Moins de détail au loin |
 
-✅ Tout cela est déjà réglé dans ma map, à un seul endroit : la fonction `Pieces.bloc`.
+✅ Tout cela est réglé automatiquement par l'Assembleur de ma map, à un seul endroit : la fonction `gabarits`. Voir [[Ouvrir et modifier la map]].
 
 ## Le streaming
 
@@ -32,11 +32,10 @@ Réglages recommandés, et déjà appliqués 🟢 [Streaming techniques](https:/
 
 | Propriété | Valeur |
 |---|---|
-| `StreamingMinRadius` | 64 |
+| `StreamingMinRadius` | 64 (128 dans ma map, pour garder le décor proche) |
 | `StreamingTargetRadius` | 1024 |
 | `StreamOutBehavior` | Opportunistic |
 | `ModelStreamingBehavior` | Improved |
-| `StreamingIntegrityMode` | PauseOutsideLoadedArea |
 
 ## SLIM : les versions légères automatiques
 
@@ -47,9 +46,14 @@ SLIM fabrique une version simplifiée de chaque modèle et l'affiche de loin. �
 > 2. **Team Create** doit être activé.
 > 3. Les modèles doivent exister **dans le fichier**, pas être créés par un script pendant la partie.
 >
-> C'est à cause du point 3 que j'ai « cuit » la map dans un vrai fichier `.rbxl` au lieu de livrer un script qui la génère au lancement.
+> C'est à cause du point 3 que l'Assembleur se lance **dans Studio**, une seule fois, et non au démarrage de la partie : les objets sont ensuite enregistrés avec le fichier.
 
-Les 212 modèles concernés font tous moins de 64 studs.
+## Si ça rame, dans cet ordre 🧭
+
+1. **Moins de feuillage** : supprimer les touffes d'herbe et fougères lointaines (290 objets).
+2. **Moins d'ombres** : couper `CastShadow` sur les buissons.
+3. **Moins de brume et d'effets** : retirer `SunRays` et `Bloom`.
+4. **Des arbres plus légers** : baisser la densité des cartes dans `source/kit.py`.
 
 > [!tip] Ne sur-optimise pas trop tôt
 > Un membre de l'équipe Roblox le rappelle sur le forum : mesure d'abord, corrige ensuite. 🟡 [DevForum 3127146](https://devforum.roblox.com/t/real-world-building-and-scripting-optimization-for-roblox/3127146)

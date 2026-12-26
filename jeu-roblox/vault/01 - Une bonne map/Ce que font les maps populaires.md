@@ -29,7 +29,7 @@ date: 2026-12-26
 
 ## Le retour du style « studs »
 
-Ce style rétro à tenons est rapide à construire et joue sur la nostalgie, d'après des articles de créateurs 🟠. Je n'ai **trouvé aucune donnée solide** montrant que le style seul rend un jeu populaire.
+Ce style rétro à tenons est rapide à construire et joue sur la nostalgie, d'après des articles de créateurs 🟠. Je n'ai **trouvé aucune donnée solide** montrant que le style seul rend un jeu populaire. Un monde lisse et peint est donc un choix tout aussi valable : c'est celui de cette map.
 
 ## Quelques ordres de grandeur
 

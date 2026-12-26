@@ -5,11 +5,17 @@ tags: [glossaire]
 
 # Glossaire
 
+**Albedo** : la couleur « nue » d'une surface, sans ombre ni reflet.
+
 **Appel de dessin** (*draw call*) : ordre envoyé à la carte graphique pour afficher un groupe d'objets identiques.
+
+**Bevel** : arrondi ajouté à une arête pour qu'elle accroche la lumière.
 
 **Blockout** ou *greybox* : version de la map en volumes simples, pour tester le plan.
 
 **Boucle de jeu** (*core loop*) : suite d'actions que le joueur répète avec plaisir.
+
+**Carte** (*card*) : petit panneau plat portant une image, par exemple une touffe de feuilles.
 
 **Hub** : lieu central, sûr, d'où partent tous les chemins.
 
@@ -19,6 +25,10 @@ tags: [glossaire]
 
 **Mesh** : objet 3D fait de triangles, créé dans un logiciel comme Blender.
 
+**Normale** : direction dans laquelle une surface « regarde ». Lissée, elle fait disparaître les facettes.
+
+**Occlusion ambiante** : ombre douce dans les creux et les coins.
+
 **Overdraw** : zone de l'écran redessinée plusieurs fois, souvent à cause de la transparence.
 
 **Package** : modèle Roblox réutilisable ; modifier l'original met à jour les copies.
@@ -27,14 +37,20 @@ tags: [glossaire]
 
 **Scintillement** (*z-fighting*) : clignotement de deux faces exactement superposées.
 
+**Smooth** : lisse. Des formes arrondies dont on ne voit pas les facettes.
+
 **SLIM** : système Roblox qui fabrique des versions légères des modèles éloignés.
 
 **Streaming** : chargement des seules zones proches du joueur.
 
-**Stud** : unité de longueur de Roblox, 28 cm. Aussi le nom des petits tenons ronds.
+**Stud** : unité de longueur de Roblox, 28 cm. Aussi le nom des petits tenons ronds du style rétro.
+
+**SurfaceAppearance** : objet Roblox qui porte les textures d'un mesh.
 
 **Trim sheet** : image unique contenant plusieurs bandes de texture partagées.
 
 **UV** : « patron » qui dit comment poser une image à plat sur un objet 3D.
+
+**Voxel** : case d'une grille en 3D. Le terrain Roblox a des voxels de 4 studs, lissés à l'affichage.
 
 **Weenie** : mot de Walt Disney pour un repère visuel qui attire les visiteurs.

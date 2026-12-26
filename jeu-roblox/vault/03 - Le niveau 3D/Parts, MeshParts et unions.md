@@ -6,11 +6,12 @@ tags: [3d, technique]
 # Parts, MeshParts et unions
 
 > [!abstract] À retenir
-> **Part** pour bâtir, **MeshPart** pour les formes uniques ou répétées très souvent, **union** seulement quand la forme l'exige.
+> Pour un monde **lisse** : **terrain** pour le sol, **MeshPart** pour tout ce qui se voit, **Part** pour l'invisible (zones, limites, brouillon). L'**union** dépanne.
 
 | Type | C'est quoi | Avantage | Limite |
 |---|---|---|---|
-| **Part** | Bloc intégré (cube, coin, cylindre) | Rapide, léger, modifiable | Formes simples |
+| **Terrain** | Sol en voxels lissés | Rond de naissance, eau et herbe incluses | Pas de détail sous 4 studs |
+| **Part** | Bloc intégré (cube, coin, cylindre) | Rapide, léger, modifiable | Aspect cubique |
 | **MeshPart** | Modèle importé de Blender | Forme libre, niveaux de détail automatiques | Demande un logiciel 3D |
 | **Union** | Blocs fusionnés ou soustraits dans Studio | Arches et trous sans Blender | Nombre de triangles peu contrôlable 🟠 |
 
@@ -26,23 +27,26 @@ tags: [3d, technique]
 
 ```mermaid
 graph TD
-    A{La forme tient en blocs ?} -->|Oui| B[Part]
-    A -->|Non| C{Juste un trou ou une arche ?}
-    C -->|Oui| D[Union]
+    A{Le joueur le voit ?} -->|Non| B[Part invisible]
+    A -->|Oui| C{C'est le sol<br>ou l'eau ?}
+    C -->|Oui| D[Terrain]
     C -->|Non| E[MeshPart]
-    B --> F{Répété des centaines de fois ?}
-    F -->|Oui| G[Envisager un mesh<br>ou SLIM]
-    F -->|Non| H[Garder les blocs]
+    E --> F{Il existe déjà<br>dans le kit ?}
+    F -->|Oui| G[Le réutiliser :<br>tourner, agrandir, teinter]
+    F -->|Non| H[Le modéliser]
 ```
 
+![[kit-ouvrages.jpg]]
+
 > [!example] Combien de triangles dans ma map ?
-> | Objet | Blocs | Triangles |
+> | Objet | MeshParts | Triangles |
 > |---|---|---|
-> | Arbre rond | 19 | 228 |
-> | Sapin | 8 | 96 |
-> | Étal de boutique | 39 | 468 |
-> | Phare complet | ≈ 75 | ≈ 900 |
+> | Arbre rond | 2 (tronc, feuilles) | 1 360 |
+> | Sapin | 2 | 1 348 |
+> | Étal de boutique | 2 | 4 440 |
+> | Phare complet | 6 | 7 544 |
 >
+> Un MeshPart par matière : c'est pour cela que le phare en compte six.
 > Pour comparer, un pack commercial d'arbres low-poly annonce 324 à 894 triangles par arbre. 🟡 [BuiltByBit](https://builtbybit.com/resources/low-poly-tree-pack-15-models.140458/)
 
 Voir aussi : [[Budgets techniques]]

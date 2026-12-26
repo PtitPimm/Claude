@@ -14,6 +14,14 @@ tags: [méthode, checklist]
 - [ ] Chaque impasse contient quelque chose
 - [ ] La première activité s'atteint en moins de 20 secondes 🧭
 
+## La beauté
+
+- [ ] Aucun objet ne jure : même style, mêmes textures, même palette. Voir [[Les 8 clés d'un beau monde]]
+- [ ] Test des yeux plissés réussi à l'arrivée, sur la place et au point haut
+- [ ] Aucun objet ne flotte, aucun raccord visible avec le sol
+- [ ] Les ombres ont une couleur, elles ne sont pas grises
+- [ ] Quelque chose bouge dans chaque vue
+
 ## La technique
 
 - [ ] Tout ce qui est immobile est `Anchored`

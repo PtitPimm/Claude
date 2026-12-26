@@ -5,48 +5,85 @@ tags: [ma-map, tutoriel]
 
 # Ouvrir et modifier la map
 
-## Les trois fichiers
+> [!abstract] En bref
+> Deux fichiers, trois gestes : **ouvrir** l'île, **importer** le kit d'objets, **coller une ligne**. Compte une dizaine de minutes, surtout d'attente. 🧭
 
-Ils sont dans le dossier `jeu-roblox/map/`, à côté de ce vault.
+## Les deux fichiers
 
-| Fichier | Pour quoi faire |
+Ils sont dans `jeu-roblox/map/`, à côté de ce vault.
+
+| Fichier | Ce qu'il contient |
 |---|---|
-| `IlesDuPhare.rbxl` | La map complète. **Commence par celui-ci.** |
-| `IlesDuPhare_Blockout.rbxl` | La même en volumes simples, pour revoir le plan |
-| `IlesDuPhare.rbxm` | À insérer dans un jeu existant |
+| `IlesDuPhare.rbxl` | L'île : relief, eau, herbe, ciel, lumière, zones, et l'**Assembleur** |
+| `KitIlesDuPhare.glb` | Les 58 objets lisses et leurs textures |
 
-## Ouvrir
+> [!question] Pourquoi pas un seul fichier ?
+> Dans Roblox, les meshes et les images importés doivent être **envoyés sur ton compte**. Je ne peux pas le faire à ta place. Studio s'en charge pendant l'import, et l'Assembleur pose ensuite les 1 003 objets tout seul.
 
-1. Installe **Roblox Studio** (gratuit) depuis [create.roblox.com](https://create.roblox.com).
-2. Double-clique sur `IlesDuPhare.rbxl`, ou dans Studio : **File > Open from File**.
-3. Appuie sur **Play** (`F5`) et marche jusqu'au phare.
-4. Pour garder ton travail en ligne : **File > Save to Roblox**. C'est aussi ce qui permet d'activer SLIM, voir [[Optimisation et streaming]].
+## Étape 1 : ouvrir l'île
 
-> [!warning] Première ouverture
-> Je n'ai pas Roblox Studio dans mon environnement. Le fichier a été écrit puis **relu sans erreur** par le même outil (*lune*), mais **jamais ouvert dans Studio**. Si quelque chose te semble étrange, note le message affiché : ça se corrige vite.
+1. Installe **Roblox Studio** (gratuit) depuis [create.roblox.com](https://create.roblox.com) et connecte-toi.
+2. **File > Open from File**, choisis `IlesDuPhare.rbxl`. Tu vois l'île nue : relief, plage, mer.
+3. **File > Save to Roblox**. Cela crée le jeu sur ton compte ; il reste **privé** tant que tu ne le rends pas public.
+
+## Étape 2 : importer le kit
+
+1. **File > Import**, choisis `KitIlesDuPhare.glb`. 🟢 [Importer](https://create.roblox.com/docs/studio/importer)
+2. Laisse **tous les réglages par défaut**. Vérifie seulement que **Add to Workspace** est coché et **Merge Meshes** décoché.
+3. Clique sur **Import** et attends la fin de l'envoi.
+4. Un modèle apparaît dans la scène, avec tous les objets alignés. **Ne le déplace pas, ne le renomme pas.**
+
+## Étape 3 : une seule ligne
+
+1. Ouvre la **barre de commande** : **Window > Script > Command Bar**, ou `Ctrl + 9` (`⌘ 9` sur Mac). 🟢 [Command Bar](https://create.roblox.com/docs/studio/overview#command-bar)
+2. Colle cette ligne, puis **Entrée** (ou le bouton **Run**) :
+
+```lua
+require(game.ServerStorage.Assembleur)()
+```
+
+3. La fenêtre **Output** affiche une ligne ✅ avec le nombre de pièces posées : **1629** attendues.
+4. **Play** (`F5`). Marche jusqu'au phare, puis enregistre.
+
+> [!warning] Ce que je n'ai pas pu vérifier
+> Je n'ai pas Roblox Studio dans mon environnement. Le fichier a été écrit puis **relu à l'identique**, et l'Assembleur a réussi cinq essais **simulés** : voir [[Contrôles effectués]]. Mais **l'import réel n'a jamais été fait**. Si un message t'étonne, copie-le-moi.
+
+## Si quelque chose coince
+
+| Message ou symptôme | Que faire |
+|---|---|
+| « Kit introuvable » | L'étape 2 n'est pas finie : importe le `.glb`, puis relance la ligne |
+| « Le kit a été déplacé ou déformé » | Supprime le kit, réimporte-le sans y toucher |
+| « pièces sans texture » | L'envoi des images n'est pas fini. Attends une minute et réimporte. Des pannes de ce genre ont déjà été signalées. 🟡 [DevForum](https://devforum.roblox.com/t/pbr-textures-fail-to-load-in-game-and-texturepack-uploads-return-http-429/5045469) |
+| Certains objets sont absents, puis arrivent | Ils sont en cours de vérification par Roblox : patiente |
+| Tu veux recommencer | Relance la ligne : elle efface d'abord ce qu'elle avait posé |
+
+> [!danger] Relancer la ligne efface tes déplacements
+> Elle remet **tous** les objets à leur place d'origine. Range tes propres ajouts dans un dossier à toi, hors de `Objets`.
 
 ## S'y retrouver dans l'Explorer
 
 ```text
 Workspace
-└─ IlesDuPhare
-   ├─ Terrain      le sol, découpé en secteurs de 60 studs
-   ├─ Eau, Mer
-   ├─ Escaliers, Ponts
-   ├─ Quartiers    Arrivee, Place, Parcelles, Port, Foret, Ruines, Phare, Crique, Extension
-   ├─ Decor        arbres, rochers, fleurs
-   ├─ Horizon      les trois îlots lointains
-   ├─ Limites      murs invisibles, au large
-   └─ Zones        8 boîtes invisibles, étiquetées « Zone », prêtes pour tes scripts
+├─ Terrain       relief, eau, herbe, nuages
+├─ Objets        créé par l'Assembleur
+│  ├─ Reperes    phare, moulin, arbre géant, arche, voilier, portail
+│  ├─ Batiments, Ouvrages, Mobilier, Rochers, Nature
+├─ Jouable       point d'arrivée, 8 zones, 6 parcelles, limites
+└─ Vie           fumée, embruns, lucioles
+ServerStorage
+├─ Assembleur
+└─ KitIlesDuPhare   le kit, prêt pour tes ajouts
 ```
 
-Chaque parcelle porte un attribut `Numero`. Les ailes du moulin sont un modèle à part, `Moulin_Ailes`, pour pouvoir les animer.
+Les zones portent l'étiquette « Zone », les parcelles « Parcelle » avec un attribut `Numero` : tes scripts pourront les retrouver.
 
-## Deux façons de modifier
+## Ajouter un objet
 
-**À la main, dans Studio.** La plus simple. Déplace, recolore, supprime.
+1. Dans `Workspace > Objets`, copie un objet qui te plaît (`Ctrl + D`).
+2. Déplace-le, tourne-le, agrandis-le.
+3. Pour changer sa couleur : ouvre l'objet, sélectionne `Texture`, puis sa propriété `Color`.
 
-**Par la configuration.** Pour changer un grand morceau d'un coup : les hauteurs, les chemins et les couleurs sont dans `jeu-roblox/source/config.luau`. Le mode d'emploi est dans `jeu-roblox/README.md`.
+## Changer le plan entier (facultatif)
 
-> [!danger] Ne mélange pas les deux
-> Régénérer la map **écrase** les fichiers du dossier `map/`. Dès que tu commences à travailler à la main, enregistre sous un autre nom.
+Relief, chemins, parcelles et bâtiments sont décrits dans `jeu-roblox/source/plan.py`. Le mode d'emploi est dans `jeu-roblox/README.md`. Régénérer **remplace** les fichiers de `map/` : garde une copie de ton travail.

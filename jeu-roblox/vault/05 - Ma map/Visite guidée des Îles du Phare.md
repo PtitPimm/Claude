@@ -7,58 +7,62 @@ aliases: [Îles du Phare]
 # Visite guidée des Îles du Phare
 
 > [!abstract] L'intention
-> Une île compacte, lisible en cinq secondes, prête à recevoir plusieurs types de jeu : simulateur, collection, *tycoon*, aventure, jeu de rôle.
+> Une île ronde et douce, lisible en cinq secondes, prête à recevoir plusieurs types de jeu : simulateur, collection, *tycoon*, aventure, jeu de rôle.
 
-> [!note] Mes choix, à valider par toi 🧭
-> Tu n'avais précisé ni genre ni style. J'ai pris une **map centrale polyvalente** et le **style à studs**, parce qu'il se construit sans Blender et reste léger. Tout peut changer.
+> [!note] Le style
+> Tu as demandé : **rien de cubique, du smooth, des textures travaillées**. J'ai donc remplacé les blocs par un terrain sculpté, 58 objets arrondis et 15 matières peintes. Le genre de jeu, lui, reste à choisir. 🧭
 
 ![[02-plan.jpg]]
 *Le nord est en haut. L'arrivée est au sud, le phare au nord.*
+
+> [!info] Ces images sont des aperçus
+> Elles viennent de **Blender**, avec les vrais objets, les vraies textures et le vrai relief. La lumière de Roblox sera un peu différente ; l'herbe animée et les nuages n'apparaissent pas ici.
 
 ## Le trajet, comme le vit le joueur
 
 ### 1. L'arrivée : un but
 ![[03-arrivee-joueur.jpg]]
-On apparaît en hauteur. Le portique **encadre** le phare et la cascade. Un seul grand chemin, mais aussi des talus à sauter sur les côtés.
+On apparaît sur une butte. L'arche de bois **encadre** le phare et la cascade. Le chemin descend en ondulant vers la place.
 
 ### 2. La place : le choix
 ![[04-place.jpg]]
-Zone sûre, quatre boutiques, une fontaine coiffée d'un **mini-phare** qui rappelle le but. Depuis le bord de la place, les quatre autres repères apparaissent.
+Zone sûre, étals garnis, fontaine au centre. Les chemins partent en étoile vers les quartiers.
 
 ### 3. Les parcelles : chez soi
 ![[05-parcelles.jpg]]
-Six terrains de 36 × 36 studs, **strictement identiques** donc équitables, face à face pour qu'on voie ceux des autres. Le moulin donne envie d'aller au bout.
+Six terrains **ronds** de 36 studs de diamètre, tous identiques donc équitables. Le moulin donne envie d'aller au bout ; ses ailes tournent.
 
 ### 4. Le port : le large
 ![[06-port.jpg]]
-Au ras de l'eau, plus bas que le reste. Grand espace libre pour des échanges ou des événements.
+Au ras de l'eau, plus bas que le reste. Du sable, des pontons et un voilier à quai.
 
 ### 5. La forêt : on perd le phare
 ![[07-foret.jpg]]
-Dense et sombre. Le phare disparaît derrière les arbres, le pin géant prend le relais. Des lanternes vertes servent de miettes de pain.
+Dense et sombre. L'arbre géant prend le relais comme repère. Lanternes, champignons et lucioles servent de miettes de pain.
 
 ### 6. Les ruines : l'autre route
 ![[08-ruines.jpg]]
-Ouvertes et pâles, tout l'inverse de la forêt. Colonnes de hauteurs inégales, un cristal suspendu comme seul accent lumineux.
+Ouvertes et pâles, tout l'inverse de la forêt. Colonnes de hauteurs inégales, cristaux violets comme seul accent.
 
 ### 7. Le phare : la récompense
 ![[09-phare.jpg]]
-Le point haut. De là, on revoit tout le chemin parcouru.
+Le point haut, à 41 studs au-dessus de la mer. De là, on revoit tout le chemin parcouru.
 ![[11-vue-du-phare.jpg]]
 
 ### 8. Les secrets
 ![[10-crique.jpg]]
-La **crique** est cachée en contrebas, au bout d'un sentier étroit : un coffre attend. Au sud-est, un **pont interrompu** et trois îlots à l'horizon promettent la suite.
+La **crique** est cachée en contrebas, au bout d'un sentier étroit : un coffre attend. Au sud-est, un **pont interrompu** et des îlots à l'horizon (volcan, neige, cerisiers, désert) promettent la suite.
 
 ## Fiche technique
 
 | | |
 |---|---|
-| Taille | ≈ 450 × 450 studs (≈ 125 m de côté) |
-| Hauteurs de sol | 2, 4, 8, 12, 16, 20 et 28 studs |
+| Taille de l'île | ≈ 440 × 450 studs (≈ 125 m de côté) |
+| Hauteurs | de 0 (plage) à 41 studs (plateau du phare) |
+| Pente la plus forte d'un chemin | 24° |
 | Quartiers | 8 |
 | Parcelles | 6, donc 6 joueurs par serveur si chacun a la sienne 🧭 |
-| Blocs visibles | 6 579 |
-| Triangles | 78 948 |
+| Objets posés | 1 003, à partir de 58 modèles |
+| Îlots lointains | 4 |
 
 ➡️ [[Ouvrir et modifier la map]] · [[Contrôles effectués]] · [[Idées pour la suite]]

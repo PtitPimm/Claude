@@ -7,6 +7,7 @@ tags: [map, ambiance]
 
 > [!abstract] À retenir
 > Le relief crée des émotions, la lumière montre le chemin, la couleur dit où l'on est.
+> Cette note parle de **guider le joueur**. Pour rendre le monde **beau**, va voir [[Les 8 clés d'un beau monde]].
 
 ## Relief
 
@@ -28,14 +29,16 @@ tags: [map, ambiance]
 
 | Quartier de ma map | Couleur du sol | Accent |
 |---|---|---|
-| Arrivée | Vert vif | Rouge |
-| Place | Lavande | Turquoise |
-| Parcelles | Sable | Jaune |
-| Port | Bois | Bleu |
-| Forêt | Vert sapin | Lanternes vertes |
-| Ruines | Vert pâle, pavés lavande | Cristal violet |
-| Phare | Vert vif, cerisiers roses | Rouge |
-| Crique | Sable clair | Turquoise |
+| Arrivée | Herbe claire, sentier ocre | Fleurs et lampions |
+| Place | Pavés crème | Auvents colorés |
+| Parcelles | Terre brune, clôtures de bois | Moulin aux ailes claires |
+| Port | Sable et pontons de bois | Voilier |
+| Forêt | Sol sombre, sapins | Lanternes et lucioles |
+| Ruines | Pierre pâle | Cristaux violets |
+| Phare | Herbe claire | Rayures corail |
+| Crique | Sable doré | Coffre |
 
 > [!tip] Un seul accent lumineux par zone
-> Le néon marque **l'objet important**. S'il y en a partout, il ne montre plus rien. 🟢 guide *studify*
+> Ce qui brille marque **l'objet important**. S'il y en a partout, il ne montre plus rien. 🧭
+
+➡️ Les réglages précis de la lumière sont dans [[Lumière et ambiance]].
