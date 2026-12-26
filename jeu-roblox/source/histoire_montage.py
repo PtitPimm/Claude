@@ -1,0 +1,272 @@
+"""Montage du court vertical : `python histoire_montage.py DOSSIER sortie.mp4 [plan ...]` (sans le son : voir histoire_son.py).
+Un petit moteur de « shaders » : le décor et les personnages sont recalés à 60 images par seconde (on connaît la place exacte de chaque point), puis viennent, comme dans un jeu : ombres portées (shadow map),
+occlusion au contact, mer qui monte (reflet, réfraction, écume), flou de profondeur, rayons du soleil, halo, étalonnage. Enfin les sous-titres."""
+import sys, os, json, math, subprocess as sp, numpy as np, cv2, OpenEXR
+from numba import njit, prange
+from functools import lru_cache
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+import trailer_montage as tm
+from histoire import secousse
+
+IPS = 60; W, H = SORTIE = (1080, 1920); tm.CLE = tm.IPS = IPS; ICI = Path(__file__).resolve().parent; POLICE = str(ICI.parent / 'trailer/police/Fredoka-Bold.ttf')
+SOLEIL = np.array([math.sin(math.radians(214)) * math.cos(math.radians(36)), math.cos(math.radians(214)) * math.cos(math.radians(36)), math.sin(math.radians(36))])       # vers le soleil, repère Blender
+lin = lambda x: np.where(x <= .04045, x / 12.92, ((np.maximum(x, 0) + .055) / 1.055) ** 2.4).astype(np.float32)
+
+# ------------------------------------------------------------------ pièces rigides : dessin exact à l'instant voulu
+@njit(cache=True, fastmath=True, parallel=True)
+def mondes(V, dv, ids, M, vu, out):
+    for a in prange(len(ids)):
+        if vu[a]:
+            m = M[a]
+            for i in range(dv[ids[a]], dv[ids[a] + 1]):
+                x, y, z = V[i, 0], V[i, 1], V[i, 2]
+                for c in range(3): out[i, c] = m[c, 0] * x + m[c, 1] * y + m[c, 2] * z + m[c, 3]
+@njit(cache=True, fastmath=True, parallel=True)
+def dessiner(P, F, df, ids, vu, C, ortho, Z, I, bandes=8):
+    """Triangles -> profondeur et numéro de pièce. C : caméra (œil, droite, haut, avant, focale, cx, cy). ortho : vue parallèle (soleil, dessus)."""
+    H, W = Z.shape
+    for b in prange(bandes):
+        h0, h1 = H * b // bandes, H * (b + 1) // bandes; sx, sy, sz = np.empty(3), np.empty(3), np.empty(3)
+        for a in range(len(ids)):
+            if not vu[a]: continue
+            for t in range(df[ids[a]], df[ids[a] + 1]):
+                bon = True
+                for k in range(3):
+                    p = P[F[t, k]]; x, y, z = p[0] - C[0], p[1] - C[1], p[2] - C[2]; d = x * C[9] + y * C[10] + z * C[11]
+                    if not ortho and d < .25: bon = False; break
+                    q = C[12] if ortho else C[12] / d; sx[k] = C[13] + (x * C[3] + y * C[4] + z * C[5]) * q; sy[k] = C[14] - (x * C[6] + y * C[7] + z * C[8]) * q; sz[k] = d if ortho else 1. / d
+                if not bon: continue
+                y0, y1 = max(h0, int(np.ceil(min(sy[0], sy[1], sy[2]) - .5))), min(h1 - 1, int(np.floor(max(sy[0], sy[1], sy[2]) - .5)))
+                if y1 < y0: continue
+                A = (sx[1] - sx[0]) * (sy[2] - sy[0]) - (sx[2] - sx[0]) * (sy[1] - sy[0])
+                if abs(A) < 1e-9: continue
+                x0, x1 = max(0, int(np.ceil(min(sx[0], sx[1], sx[2]) - .5))), min(W - 1, int(np.floor(max(sx[0], sx[1], sx[2]) - .5))); u = 1. / A
+                for i in range(y0, y1 + 1):
+                    for j in range(x0, x1 + 1):
+                        X, Y = j + .5, i + .5; w1 = ((X - sx[0]) * (sy[2] - sy[0]) - (sx[2] - sx[0]) * (Y - sy[0])) * u; w2 = ((sx[1] - sx[0]) * (Y - sy[0]) - (X - sx[0]) * (sy[1] - sy[0])) * u; w0 = 1 - w1 - w2
+                        if w0 < 0 or w1 < 0 or w2 < 0: continue
+                        d = w0 * sz[0] + w1 * sz[1] + w2 * sz[2]; d = d if ortho else 1. / d
+                        if d < Z[i, j]: Z[i, j] = d; I[i, j] = a
+@njit(cache=True, fastmath=True, parallel=True)
+def dilater(Z, I, n):
+    """Prolonge les pièces d'un pixel dans le vide, pour que les bords aient une couleur."""
+    H, W = Z.shape; Z2, I2 = Z.copy(), I.copy()
+    for i in prange(H):
+        for j in range(W):
+            if I[i, j] >= 0: continue
+            for di in range(-n, n + 1):
+                for dj in range(-n, n + 1):
+                    x, y = i + di, j + dj
+                    if 0 <= x < H and 0 <= y < W and I[x, y] >= 0 and Z[x, y] < Z2[i, j]: Z2[i, j] = Z[x, y]; I2[i, j] = I[x, y]
+    return Z2, I2
+@njit(cache=True, fastmath=True, parallel=True)
+def relire(ZT, IT, CT, R, CK, IK, ZK, mu, mv, ok):
+    """Où se trouvait, dans l'image clé, chaque point visible maintenant ? R[pièce] : matrice instant voulu -> image clé."""
+    H, W = ZT.shape; h, w = IK.shape
+    for i in prange(H):
+        for j in range(W):
+            ok[i, j] = 0.; a = IT[i, j]
+            if a < 0: mu[i, j] = mv[i, j] = -9.; continue
+            D = ZT[i, j]; x = (j + .5 - CT[13]) / CT[12] * D; y = -(i + .5 - CT[14]) / CT[12] * D; p = CT[0] + CT[3] * x + CT[6] * y + CT[9] * D; q = CT[1] + CT[4] * x + CT[7] * y + CT[10] * D; r = CT[2] + CT[5] * x + CT[8] * y + CT[11] * D; m = R[a]
+            X, Y, Z = m[0, 0] * p + m[0, 1] * q + m[0, 2] * r + m[0, 3] - CK[0], m[1, 0] * p + m[1, 1] * q + m[1, 2] * r + m[1, 3] - CK[1], m[2, 0] * p + m[2, 1] * q + m[2, 2] * r + m[2, 3] - CK[2]; d = X * CK[9] + Y * CK[10] + Z * CK[11]
+            if d < .2: mu[i, j] = mv[i, j] = -9.; continue
+            k = CK[12] / d; u = CK[13] + (X * CK[3] + Y * CK[4] + Z * CK[5]) * k - .5; v = CK[14] - (X * CK[6] + Y * CK[7] + Z * CK[8]) * k - .5; mu[i, j] = u; mv[i, j] = v; n = 0
+            for di in range(-1, 2):
+                for dj in range(-1, 2):
+                    g, l = int(v + .5) + di, int(u + .5) + dj
+                    if 0 <= g < h and 0 <= l < w and IK[g, l] == a and abs(ZK[g, l] - d) < .02 * d + .06: n += 1
+            ok[i, j] = max(0., (n - 2) / 7.)
+@njit(cache=True, fastmath=True, parallel=True)
+def voisins(I, P, A, R=10):
+    """Une zone jamais vue nettement reprend la couleur de sa propre pièce, tout près."""
+    H, W = P.shape; J = I.copy()
+    for i in prange(H):
+        for j in range(W):
+            if A[i, j] < 0 or P[i, j] >= .12: continue
+            a = b = c = s = 0.
+            for r in range(1, R + 1):
+                for x in range(max(0, i - r), min(H, i + r + 1)):
+                    for y in range(max(0, j - r), min(W, j + r + 1)):
+                        if max(abs(x - i), abs(y - j)) == r and P[x, y] >= .12 and A[x, y] == A[i, j]: w = 1. / ((x - i) ** 2 + (y - j) ** 2); a += w * I[x, y, 0]; b += w * I[x, y, 1]; c += w * I[x, y, 2]; s += w
+                if s > .6: break
+            if s > 0: J[i, j, 0], J[i, j, 1], J[i, j, 2] = a / s, b / s, c / s
+    return J
+
+def vue(o, avant, ech, w, h):
+    f = np.asarray(avant, float) / np.linalg.norm(avant); d = np.cross(f, [0, 0, 1] if abs(f[2]) < .99 else [0, 1, 0]); d /= np.linalg.norm(d); return np.r_[o, d, np.cross(d, f), f, ech, w / 2, h / 2]
+class Acteurs:
+    """Les personnages d'un plan : images calculées une fois sur trois, le reste recalé pièce par pièce."""
+    def __init__(s, dossier, p, G):
+        z = np.load(dossier / f"poses_{p['nom']}.npz"); s.M, s.O, s.ids, s.cles = z['M'].astype(np.float64), z['O'], z['ids'].astype(np.int64), z['cles'].tolist(); s.p, s.d, s.G = p, dossier, G; s.vide = len(s.ids) == 0; s.lire = lru_cache(6)(s._lire); s.P = np.zeros((len(G['V']), 3)); s.petit = ~G['tortue'][s.ids] if not s.vide else None
+    def geo(s, i): mondes(s.G['V'], s.G['dv'], s.ids, s.M[i], s.O[i], s.P); return s.P
+    def tampon(s, i, C, w, h, ortho=False, vu=None): Z = np.full((h, w), 1e9); I = np.full((h, w), -1, np.int32); dessiner(s.P, s.G['F'], s.G['df'], s.ids, s.O[i] if vu is None else vu, C, ortho, Z, I); return Z, I
+    def _lire(s, k):
+        f = s.d / 'persos' / f"{s.p['nom']}_{k:03d}.exr"
+        if not f.exists(): return None
+        L = OpenEXR.File(str(f)).parts; c = {}; [c.update({q.name().split('.')[-1] + '.' + n: v.pixels for n, v in q.channels.items()}) for q in L]; a = next(v for n, v in c.items() if n.startswith('Combined')); a = a.astype(np.float32); x0, y0, x1, y1 = json.load(open(f.with_suffix('.json'))); im = np.zeros((H, W, 4), np.float32); h, w = min(a.shape[0], H - y0), min(a.shape[1], W - x0); im[y0:y0 + h, x0:x0 + w] = a[:h, :w]
+        al = im[..., 3:]; c = np.where(al > .03, im[..., :3] / np.maximum(al, .03), 0); m = (al[..., 0] > .5).astype(np.float32)[..., None]; e = cv2.blur(c * m, (7, 7)); q = cv2.blur(m[..., 0], (7, 7))[..., None]; c = np.where(m > 0, c, e / np.maximum(q, 1e-3)).astype(np.float32)          # couleur prolongée hors du contour
+        C = tm.camera(s.p, k, W, H); s.geo(k); Z, I = s.tampon(k, C, W, H); return np.clip(c, 0, 4), Z, I, C
+    def image(s, i):
+        """Renvoie couleur (linéaire), couverture, profondeur."""
+        C = tm.camera(s.p, i, W, H); s.geo(i); C2 = C.copy(); C2[12:] *= 2; Z2, I2 = s.tampon(i, C2, 2 * W, 2 * H); al = cv2.resize((I2 >= 0).astype(np.float32), (W, H), interpolation=cv2.INTER_AREA); a = np.minimum(np.minimum(Z2[::2, ::2], Z2[1::2, ::2]), np.minimum(Z2[::2, 1::2], Z2[1::2, 1::2])); Q = np.stack([Z2[::2, ::2], Z2[1::2, ::2], Z2[::2, 1::2], Z2[1::2, 1::2]]); J = np.stack([I2[::2, ::2], I2[1::2, ::2], I2[::2, 1::2], I2[1::2, 1::2]]); w = Q.argmin(0)[None]; I = np.take_along_axis(J, w, 0)[0]; Z, I = dilater(a, I, 1)
+        if not (I >= 0).any(): return None
+        cles = [k for k in s.cles if (s.d / 'persos' / f"{s.p['nom']}_{k:03d}.exr").exists()]; av = [k for k in cles if k <= i][-1:]; ap = [k for k in cles if k > i][:1]; U = ([(av[0], 1.)] if av and av[0] == i else [(k, 1 / max(.3, abs(k - i))) for k in av + ap]) or [(cles[0], 1.)]; som = np.zeros((H, W, 3), np.float32); pds = np.zeros((H, W), np.float32); mu, mv, ok = (np.zeros((H, W), np.float32) for _ in range(3)); E = np.zeros((len(s.ids), 4, 4)); E[:, 3, 3] = 1; E[:, :3] = s.M[i]; vu = s.O[i]
+        inv = np.zeros_like(E); inv[vu] = np.linalg.inv(E[vu])
+        for k, w in U:
+            c, ZK, IK, CK = s.lire(k); K = np.zeros_like(E); K[:, 3, 3] = 1; K[:, :3] = s.M[k]; R = (K @ inv)[:, :3]; relire(Z, I, C, R, CK, IK, ZK, mu, mv, ok); r = cv2.remap(c, mu, mv, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); q = w * (cv2.blur(ok, (3, 3)) * ok + 1e-4); som += np.clip(r, 0, 4) * q[..., None]; pds += q
+        som /= pds[..., None] + 1e-9; som = voisins(som, pds, I); return som, al, Z.astype(np.float32), I
+
+# ------------------------------------------------------------------ lumière du jeu
+@njit(cache=True, fastmath=True, parallel=True)
+def ombrer(D, C, S, ZS, U, ZU, soleil, out, cont):
+    """Shadow map : chaque point du décor regarde vers le soleil (pénombre douce) et vers le haut (contact des pieds)."""
+    H, W = D.shape; h, w = ZS.shape; hu, wu = ZU.shape
+    for i in prange(H):
+        for j in range(W):
+            d = D[i, j]; out[i, j] = 1.; cont[i, j] = 1.
+            if d > 900: continue
+            x = (j + .5 - C[13]) / C[12] * d; y = -(i + .5 - C[14]) / C[12] * d; X = C[0] + C[3] * x + C[6] * y + C[9] * d; Y = C[1] + C[4] * x + C[7] * y + C[10] * d; Z = C[2] + C[5] * x + C[8] * y + C[11] * d
+            a, b, c = X - S[0], Y - S[1], Z - S[2]; u = S[13] + (a * S[3] + b * S[4] + c * S[5]) * S[12]; v = S[14] - (a * S[6] + b * S[7] + c * S[8]) * S[12]; p = a * S[9] + b * S[10] + c * S[11]
+            if 4 < u < w - 5 and 4 < v < h - 5:
+                m = ZS[int(v), int(u)]; e = 0.; n = 0
+                for di in range(-3, 4):
+                    for dj in range(-3, 4):
+                        z = ZS[int(v) + di, int(u) + dj]
+                        if z < p - .12: e += p - z; n += 1
+                if n:
+                    r = 1. + min(3., e / n * S[12] * .011); s = 0.; t = 0.
+                    for di in range(-3, 4):
+                        for dj in range(-3, 4):
+                            f, g = v + di * r * .55, u + dj * r * .55; k0, l0 = int(f), int(g)
+                            if 0 <= k0 < h and 0 <= l0 < w: t += 1; s += ZS[k0, l0] < p - .12
+                    out[i, j] = 1 - s / max(t, 1.)
+            a, b = X - U[0], Y - U[1]; u = U[13] + (a * U[3] + b * U[4]) * U[12]; v = U[14] - (a * U[6] + b * U[7]) * U[12]
+            if 6 < u < wu - 7 and 6 < v < hu - 7:
+                s = 0.
+                for di in range(-6, 7, 2):
+                    for dj in range(-6, 7, 2):
+                        z = U[2] - Z + ZU[int(v) + di, int(u) + dj]           # hauteur du dessous du personnage au-dessus de ce point
+                        if -.3 < z < 2.2: s += 1 - max(z, 0.) / 2.2
+                cont[i, j] = 1 - .62 * min(1., s / 34.)
+def ombres(act, i, D, C):
+    """Couleur du décor à multiplier. Ombre bleutée, comme le ciel."""
+    v = act.O[i] & act.petit
+    if not v.any(): return None
+    act.geo(i)
+    pts = act.M[i][v][:, :3, 3]; c = (pts.min(0) + pts.max(0)) / 2; r = max(7., np.abs(pts - c).max() + 5.); n = 1536; S = vue(c + SOLEIL * 200, -SOLEIL, n / (2.3 * r), n, n); ZS, _ = act.tampon(i, S, n, n, True, v); m = 768; U = vue(np.r_[c[:2], 0.], [0, 0, 1], m / (2.2 * r), m, m); ZU, _ = act.tampon(i, U, m, m, True, v); ZU = np.where(ZU > 1e8, 1e6, ZU)
+    o, k = np.ones(D.shape, np.float32), np.ones(D.shape, np.float32); ombrer(D, C, S, ZS, U, ZU, SOLEIL, o, k); return cv2.GaussianBlur(o, (0, 0), 1.1), cv2.GaussianBlur(k, (0, 0), 2.2)
+
+def bruit(x, y, g): x, y = x + 7. * np.sin(y * .13 + g), y + 5. * np.sin(x * .17 - g); return np.sin(x * 1.0 + g) * np.sin(y * 1.27 - g * 1.3) + .5 * np.sin(x * 2.3 - y * 1.7 + g * 2.1) + .25 * np.sin(x * 4.9 + y * 3.7 + g * 3.3)
+def maree(I, D, C, niveau, t):
+    """La mer monte : pour chaque pixel, le rayon touche-t-il l'eau avant le décor ? Puis réfraction, couleur selon l'épaisseur, reflet du ciel, éclats et écume."""
+    v, u = np.mgrid[0:H, 0:W].astype(np.float32); x = (u + .5 - C[13]) / C[12]; y = -(v + .5 - C[14]) / C[12]; d = np.stack([C[3 + a] * x + C[6 + a] * y + C[9 + a] for a in range(3)], -1).astype(np.float32); q = (niveau - C[2]) / np.minimum(d[..., 2], -1e-4); eau = (d[..., 2] < -1e-3)
+    X, Y = C[0] + d[..., 0] * q, C[1] + d[..., 1] * q; loin = np.clip(1 - q / 500, .05, 1); a = bruit(X * .55, Y * .55, t * 2.6) * loin; e = .02; nx = (bruit(X * .55 + e, Y * .55, t * 2.6) * loin - a) / e; ny = (bruit(X * .55, Y * .55 + e, t * 2.6) * loin - a) / e; q2 = q + a * .22 / np.maximum(-d[..., 2], .08); ep = D - q2; m = eau & (ep > 0) & (q2 > .3); ep = ep * np.linalg.norm(d, axis=-1)
+    f = 14 * np.clip(ep / 6, 0, 1); R = cv2.remap(I, u + nx * f, v + ny * f, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); k = 1 - np.exp(-ep / 7.)[..., None]; bas = R * (1 - k) * np.array([.72, .96, .98], np.float32) + k * (np.array([.03, .36, .46], np.float32) * (1 - np.clip(ep / 60, 0, 1))[..., None] + np.array([.01, .17, .34], np.float32) * np.clip(ep / 60, 0, 1)[..., None])
+    n = np.stack([-nx * .10, -ny * .10, np.ones_like(nx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); d /= np.linalg.norm(d, axis=-1, keepdims=True); c = np.clip(-(d * n).sum(-1), 0, 1); F = (.03 + .97 * (1 - c) ** 5)[..., None]; r = d + 2 * c[..., None] * n; h = np.clip(r[..., 2], 0, 1)[..., None]; ciel = np.array([.62, .80, .92], np.float32) * (1 - h) + np.array([.10, .32, .72], np.float32) * h; spec = np.clip((r * SOLEIL).sum(-1), 0, 1)[..., None] ** 260 * 5
+    J = bas * (1 - F) + ciel * F + spec * np.array([1, .9, .7], np.float32); g = bruit(X * 1.7, Y * 1.7, t * 1.7); w = np.clip(1.25 - ep / (1.5 + .5 * g), 0, 1) ** .7 + .7 * np.clip(1 - np.abs(ep - 4.2 - .7 * g - .8 * math.sin(t * 5)) / .5, 0, 1); w = np.clip(w, 0, 1)[..., None]; J = J * (1 - w) + np.array([.93, .97, .98], np.float32) * w; return np.where(m[..., None], J, I).astype(np.float32), np.where(m, q2, D)
+
+def _disque(r): n = int(math.ceil(r)); y, x = np.mgrid[-n:n + 1, -n:n + 1]; k = np.clip(r + .5 - np.hypot(x, y), 0, 1); return (k / k.sum()).astype(np.float32)
+def flou(I, D, net, force, seuil=1.):
+    """Flou de profondeur à disque : net à la distance `net`, bulles de lumière derrière."""
+    f = np.abs(1 - net / np.maximum(D, .1)) * force; f = np.clip(f - seuil * .4, 0, 13); f = cv2.GaussianBlur(cv2.erode(f.astype(np.float32), np.ones((3, 3))), (0, 0), 1.4); h = I * (1 + 1.6 * np.clip(I.max(-1, keepdims=True) - .72, 0, 1)); p = cv2.resize(h, (W // 2, H // 2), interpolation=cv2.INTER_AREA); N = [I]; R = [0.]
+    for r in (1.6, 3.4, 6.6): b = cv2.filter2D(p, -1, _disque(r)); N.append(cv2.resize(b, (W, H), interpolation=cv2.INTER_LINEAR)); R.append(r * 2)
+    out = I.copy()
+    for a in range(3): k = np.clip((f - R[a]) / (R[a + 1] - R[a]), 0, 1)[..., None]; out = out * (1 - k) + N[a + 1] * k
+    return out
+def rayons(I, D, C, force):
+    """Rayons du soleil : la lumière du ciel « bave » à l'opposé du soleil, sauf là où un objet la cache."""
+    f = SOLEIL @ C[9:12]
+    if f < .05: return I
+    k = C[12] / f; sx, sy = C[13] + SOLEIL @ C[3:6] * k, C[14] - SOLEIL @ C[6:9] * k; w, h = W // 4, H // 4; m = cv2.resize((D > 1500).astype(np.float32), (w, h), interpolation=cv2.INTER_AREA); v, u = np.mgrid[0:h, 0:w].astype(np.float32); r = np.hypot(u - sx / 4, v - sy / 4); s = m * np.exp(-(r / (h * .42)) ** 2)
+    for e in (.045, .09, .18):
+        a = np.zeros_like(s)
+        for i in range(8): q = 1 - e * i / 2; a += cv2.remap(s, sx / 4 + (u - sx / 4) * q, sy / 4 + (v - sy / 4) * q, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        s = a / 8
+    s = cv2.resize(cv2.GaussianBlur(s, (0, 0), 1.5), (W, H), interpolation=cv2.INTER_CUBIC)[..., None]; return I + force * s * np.array([1., .80, .50], np.float32)
+def halo(I, force):
+    p = cv2.resize(np.clip(I - .68, 0, 3), (W // 4, H // 4), interpolation=cv2.INTER_AREA); s = sum(k * cv2.GaussianBlur(p, (0, 0), e) for e, k in ((3, .5), (9, .32), (26, .28))); return I + force * cv2.resize(s, (W, H), interpolation=cv2.INTER_LINEAR) * np.array([1.05, 1., .9], np.float32)
+_y, _x = np.mgrid[-1:1:H * 1j, -1:1:W * 1j]; VIGNETTE = (1 - .24 * np.clip((_x ** 2 * .7 + _y ** 2) / 1.7, 0, 1) ** 1.7)[..., None].astype(np.float32)
+def etalonner(I, chaud=1.):
+    """Linéaire -> écran : contraste filmique doux, ombres froides, lumières chaudes, couleurs franches."""
+    J = tm.srgb(np.clip(I, 0, 8) / (1 + np.clip(I - .8, 0, 8) * .55)); J = J + .16 * (J * J * (3 - 2 * J) - J) * 2; g = (J @ np.array([.3, .59, .11], np.float32))[..., None]; J = g + (J - g) * 1.17; J = J + (1 - g) ** 3 * np.array([-.012, .004, .026], np.float32) + chaud * g ** 1.5 * np.array([.034, .012, -.03], np.float32); return np.clip(J, 0, 1) * VIGNETTE
+
+# ------------------------------------------------------------------ sous-titres
+@lru_cache(None)
+def mot(texte, taille, couleur):
+    F = ImageFont.truetype(POLICE, taille); l = int(F.getlength(texte)); m = 40; b = max(9, taille // 9); im = Image.new('RGBA', (l + 2 * m, int(taille * 1.5) + 2 * m), 0); d = ImageDraw.Draw(im); d.text((m, m), texte, font=F, fill=(12, 16, 34, 255), stroke_width=b, stroke_fill=(12, 16, 34, 255)); o = np.asarray(im, np.float32) / 255; s = cv2.GaussianBlur(np.roll(o[..., 3], 9, 0), (0, 0), 7) * .55; im2 = Image.new('RGBA', im.size, 0); ImageDraw.Draw(im2).text((m, m), texte, font=F, fill=(*couleur, 255)); c = np.asarray(im2, np.float32) / 255
+    a = np.maximum(o[..., 3], s); rgb = np.where(o[..., 3:] > 0, np.array([12, 16, 34]) / 255, 0) * o[..., 3:] ; rgb = rgb * (1 - c[..., 3:]) + c[..., :3] * c[..., 3:]; return np.dstack([rgb, np.maximum(a, c[..., 3])]).astype(np.float32), l, m
+def coller(I, S, cx, cy, ech):
+    """Pose une image prémultipliée, centrée, à l'échelle voulue."""
+    h, w = S.shape[:2]; A = np.float32([[ech, 0, cx - w * ech / 2], [0, ech, cy - h * ech / 2]]); x0, x1, y0, y1 = max(0, int(cx - w * ech / 2) - 1), min(W, int(cx + w * ech / 2) + 2), max(0, int(cy - h * ech / 2) - 1), min(H, int(cy + h * ech / 2) + 2)
+    if x1 <= x0 or y1 <= y0: return
+    A[0, 2] -= x0; A[1, 2] -= y0; q = cv2.warpAffine(S, A, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR); I[y0:y1, x0:x1] = I[y0:y1, x0:x1] * (1 - q[..., 3:]) + q[..., :3]
+JAUNE, BLANC, ROUGE = (255, 214, 52), (255, 255, 255), (255, 92, 70); CLES = {'JUMPS': JAUNE, 'NOON': JAUNE, 'ME': JAUNE, 'NEW': JAUNE, 'BAKER': JAUNE, 'FISHERMAN': JAUNE, 'CHICKEN': JAUNE, 'WHY': JAUNE, 'NEVER': ROUGE, 'STILL': JAUNE, 'TURNED': ROUGE, 'MOVED': ROUGE, 'GONE': ROUGE, 'LIGHTHOUSE': JAUNE, 'SAW': JAUNE, 'TURTLE': JAUNE, 'COUNTS': ROUGE, 'JUMPED': JAUNE, 'TWICE': JAUNE}
+def sous_titres(I, t, mots, y=1270, taille=104):
+    """Deux ou trois mots à la fois, chacun arrive quand la voix le dit."""
+    for bloc in mots:
+        if not bloc[0][1] - .02 <= t < bloc[-1][2]: continue
+        L = [mot(m.upper(), taille, CLES.get(m.upper().strip('.,!'), BLANC)) for m, _, _ in bloc]; e = taille * .30; larg = sum(l for _, l, _ in L) + e * (len(L) - 1); k = min(1, 940 / larg); x = W / 2 - larg * k / 2
+        for (S, l, m), (_, a, b) in zip(L, bloc):
+            u = t - a
+            if u >= -.02: z = 1 + .28 * math.exp(-max(u, 0) * 16) * math.cos(max(u, 0) * 26); coller(I, S, x + l * k / 2, y, k * z)
+            x += (l + e) * k
+    return I
+def decouper(L, D, plans):
+    """Répliques -> blocs de mots datés (secondes dans la vidéo). La durée d'un mot suit sa longueur."""
+    out = []
+    for p in plans:
+        for r, dep in p['voix']:
+            M = L[r].replace('...', '').split(); d = D[r]; P = [len(m) + 1.6 + (2.2 if m[-1] in '.,' else 0) for m in M]; c = np.cumsum([0] + P) / sum(P) * d + p['debut'] / IPS + dep; W_ = [[m, c[i], c[i + 1]] for i, m in enumerate(M)]; fin = min((p['debut'] + p['n']) / IPS, c[-1] + .5); b = []
+            for i, w in enumerate(W_):
+                b.append(w)
+                if len(b) == 3 or sum(len(q[0]) for q in b) >= 12 or w[0][-1] in '.,' or i == len(W_) - 1: out.append(b); b = []
+            out[-1][-1][2] = max(out[-1][-1][2], fin)
+    for a, b in zip(out, out[1:]): a[-1][2] = min(a[-1][2], b[0][1] - .001) if b[0][1] > a[0][1] else a[-1][2]
+    return out
+
+REGLAGES = {n: dict(net=n_, flou=f, rayons=r, halo=h) for n, n_, f, r, h in (('place', 17., 9, 0, .5), ('sauf', None, 17, 0, .5), ('boulanger', None, 9, 0, .5), ('pecheur', None, 10, 0, .55), ('poule', None, 13, 0, .5), ('question', None, 14, 0, .5), ('ancien', None, 17, 0, .5), ('midi', None, 7, 0, .5), ('regards', 13., 12, 0, .5), ('tremble', None, 15, 0, .5), ('plage', 40., 3, 0, .6), ('course', None, 9, 0, .55), ('choc', None, 14, 0, .5), ('tete', 400., 7, .55, .8), ('ile', 500., 0, 0, .7), ('oeil', None, 0, .35, .8), ('saute', None, 9, 0, .5), ('boucle', None, 14, 0, .5))}
+def brume_lointaine(I, D, force): k = (force * (1 - np.exp(-np.maximum(D - 120, 0) / 1400)) * (D < 4000))[..., None].astype(np.float32); return I * (1 - k) + np.array([.62, .78, .92], np.float32) * k
+
+class Scene:
+    def __init__(s, dossier, p, G): s.p, s.a, s.f = p, Acteurs(dossier, p, G), tm.Plan(dossier / 'fonds', p, 0); s.r = REGLAGES[p['nom']]; s.i0 = None
+    def image(s, i, t_abs):
+        n = s.p['nom']; I = lin(s.f.image(i)); D = s.f.DT.astype(np.float32); C = tm.camera(s.p, i, W, H); t = i / IPS; act = None if s.a.vide else s.a.image(i); net = s.r['net']
+        if n == 'plage': I, D = maree(I, D, C, -.1 + 7.4 * (max(0, t - .12) / 1.1) ** 1.5, t)
+        if act is not None:
+            o = ombres(s.a, i, D.astype(np.float64), C)
+            if o: g = (o[0] * 1)[..., None]; I = I * (g + (1 - g) * np.array([.22, .29, .43], np.float32)) * o[1][..., None]
+            c, al, Z, ids = act; dev = np.clip((D * 1.004 + .05 - Z) / (.02 * np.maximum(Z, 1)) * .5 + .5, 0, 1).astype(np.float32); al = al * (cv2.GaussianBlur(dev, (0, 0), .7) if (dev < 1).any() else 1)
+            if net is None: m = al > .5; net = s.net(i)
+            if n in ('tete', 'ile'): u = s.a.G['tortue'][s.a.ids][np.maximum(ids, 0)] & (ids >= 0); k = (u * (.20 if n == 'tete' else .10)).astype(np.float32)[..., None]; c = c * (1 - k) + np.array([.62, .78, .92], np.float32) * k          # la tortue est loin : un peu d'air entre elle et nous
+            I = I * (1 - al[..., None]) + c * al[..., None]; D = np.where(al > .5, Z, D)
+        if s.r['flou']: I = flou(I, D, net, s.r['flou'])
+        if s.r['rayons']: I = rayons(I, D, C, s.r['rayons'])
+        return etalonner(halo(I, s.r['halo']))
+    def net(s, i):
+        """Distance du héros du plan (celui qui est le plus près du centre et le plus proche)."""
+        C = tm.camera(s.p, i, W, H); q = s.a.M[i][s.a.O[i] & s.a.petit][:, :3, 3] - C[:3]; z = q @ C[9:12]; return float(np.percentile(z[z > 1], 25)) if len(z) else 20.
+
+def finir(I, p, i, t_abs, mots, total):
+    """Secousse, sous-titres, petits gags et éclair d'impact."""
+    n, t = p['nom'], i / IPS; f = {'tremble': 26 * min(1, max(0, (t - .3) / .2)), 'tete': 13 * (1 - .5 * t / 1.7), 'plage': 5, 'oeil': 7 * math.exp(-max(0, t - .1) * 5)}.get(n, 0); ch = 14 * math.exp(-t * 11) if n in ('ile', 'choc') else 0; f += ch
+    if f > .2: dx, dy = secousse(t_abs, f); z = 1 + f / 300; I = cv2.warpAffine(I, np.float32([[z, 0, W / 2 * (1 - z) + dx], [0, z, H / 2 * (1 - z) + dy]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    if n in ('ile', 'choc', 'oeil') and t < .16: I = I + (1 - I) * .5 * (1 - t / .16) ** 2
+    if n == 'regards' and t > .42: k = .22 * min(1, (t - .42) / .1); g = I.mean(-1, keepdims=True); I = I * (1 - k * 2) + g * k * 2 * .92
+    I = np.ascontiguousarray(np.clip(I, 0, 1).astype(np.float32))
+    if n == 'oeil' and t > .95: u = t - .95; S, _, _ = mot('MISSED: 1', 92, ROUGE); coller(I, S, W / 2, 470, 1 + .6 * math.exp(-u * 14) * math.cos(u * 22))
+    return sous_titres(I, t_abs, mots)
+
+def pieces(dossier): z = np.load(dossier / 'pieces.npz'); G = {k: z[k] for k in z}; G['V'] = G['V'].astype(np.float64); G['F'] = G['F'].astype(np.int64) + np.repeat(G['dv'][:-1], np.diff(G['df']))[:, None]; return G      # triangles numérotés sur l'ensemble des pièces
+if __name__ == '__main__':
+    dossier, sortie, *choix = sys.argv[1:]; dossier = Path(dossier); plans = json.load(open(dossier / 'plans.json')); G = pieces(dossier); L, D = json.load(open(dossier / 'voix/l.json')); mots = decouper(L, D, plans); total = sum(p['n'] for p in plans); pas = int(os.environ.get('PASF', 0))
+    ff = None if pas else sp.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % SORTIE, '-r', str(IPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '12', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', sortie], stdin=sp.PIPE)
+    for p in plans:
+        if choix and p['nom'] not in choix: continue
+        s = Scene(dossier, p, G)
+        for i in range(0, p['n'], pas or 1):
+            J = finir(s.image(i, (p['debut'] + i) / IPS), p, i, (p['debut'] + i) / IPS, mots, total); B = tm.octets(np.ascontiguousarray(J).astype(np.float32), tm.GRAIN, i)
+            if ff: ff.stdin.write(B.tobytes())
+            else: Image.fromarray(B).save(f"{sortie}/r_{p['nom']}_{i:03d}.jpg", quality=92)
+        print(p['nom'], p['n'], flush=True)
+    if ff: ff.stdin.close(); sys.exit(ff.wait())

@@ -8,7 +8,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent; IPS = 60; pi = math.pi
 # nom, durée (s), images clés du décor, [(réplique, départ)], clés de caméra (œil, cible, focale). Repère de la map : x est, y haut, z sud.
 PLANS = [
-    ('place', 2.05, 4, [(0, .06)], [((6.4, 14.6, 42.4), (.2, 17.4, 0), 25), ((5.4, 14.6, 40.2), (.2, 17.6, 0), 25)]),
+    ('place', 2.05, 4, [(0, .06)], [((6.2, 14.4, 42.4), (-1.9, 16.6, 0), 28), ((5.0, 14.4, 40.0), (-1.7, 16.8, 0), 28)]),
     ('sauf', 1.55, 2, [(1, .12)], [((2.6, 14.4, 30.6), (.1, 14.3, 21), 27), ((1.7, 14.3, 28.9), (.1, 14.2, 21), 27)]),
     ('boulanger', .98, 1, [(2, .04)], [((15.5, 12.2, -1.5), (26.6, 15.6, -9.6), 26), ((16.2, 12.3, -2.2), (26.6, 15.6, -9.6), 26)]),
     ('pecheur', .98, 1, [(3, .04)], [((176.5, 9.0, 12.5), (189, 12.3, 4), 25), ((177.2, 9.1, 11.9), (189, 12.4, 4), 25)]),
@@ -19,11 +19,11 @@ PLANS = [
     ('regards', 1.60, 2, [(8, .30)], [((2.2, 13.4, 36.2), (.3, 15.8, 16), 28), ((1.6, 13.5, 33.2), (.3, 15.4, 16), 28)]),
     ('tremble', 1.50, 2, [(9, .12)], [((-3.2, 13.0, 30.6), (0, 14.4, 21), 26), ((-2.4, 13.2, 29.4), (0, 14.4, 21), 26)]),
     ('plage', 1.25, 1, [(10, .15)], [((-112, 17, 110), (-135, 3, 150), 26), ((-112.6, 17.4, 111), (-135, 3, 150), 26)]),
-    ('course', 1.40, 12, [(11, .08)], [((-74, 47.5, -173), (-50, 51, -182), 24), ((-61, 47.2, -172.5), (-34, 53.0, -183), 24), ((-49, 46.8, -172), (-18, 56, -184), 24)]),
+    ('course', 1.40, 12, [(11, .08)], [((-72.5, 47.2, -177.6), (-50, 51, -183), 24), ((-60, 46.6, -177.2), (-34, 53.0, -184), 24), ((-47.5, 46.0, -176.8), (-18, 57, -185), 24)]),
     ('choc', 1.10, 1, [(12, .20)], [((1.6, 45.0, -159.2), (0, 45.6, -168), 32), ((1.0, 45.2, -160.8), (0, 45.5, -168), 32)]),
     ('tete', 1.70, 3, [], [((-10.5, 47.6, -171.5), (6, 57, 0), 24), ((-9.8, 47.2, -170.2), (6, 60, 0), 24)]),
-    ('ile', 2.40, 5, [(13, .30)], [((-120, 215, 610), (0, 40, 60), 30), ((-150, 265, 720), (0, 40, 70), 30), ((-165, 290, 770), (0, 40, 74), 30)]),
-    ('oeil', 1.75, 1, [(14, .60)], [((-9.6, 44.8, -171.0), (-4, 52, -140), 25), ((-9.0, 44.6, -169.8), (-4, 52, -140), 25)]),
+    ('ile', 2.40, 5, [(13, .30)], [((-62, 240, 600), (0, 44, 80), 30), ((-84, 305, 735), (0, 40, 74), 30), ((-94, 334, 795), (0, 40, 72), 30)]),
+    ('oeil', 1.75, 1, [(14, .60)], [((-10.6, 47.0, -170.4), (15, 57.5, -143), 26), ((-10.0, 46.7, -169.6), (15, 57.5, -143), 27)]),
     ('saute', 2.10, 3, [(15, .05), (16, 1.22)], [((-2.4, 44.6, -156.6), (0, 47.0, -168), 25), ((-1.6, 44.7, -157.6), (0, 46.9, -168), 25)]),
     ('boucle', .85, 1, [(17, .10)], [((.3, 45.9, -162.0), (0, 46.4, -168), 26), ((.2, 45.9, -162.5), (0, 46.4, -168), 26)]),
 ]
@@ -88,11 +88,11 @@ class Troupe:
         elif nom == 'choc':
             la('kid'); m = rebond(t, .28, .25); k.visage('oh' if m > .4 else 'plat', .8 + .55 * m, -.2 - .9 * m); H.repos(k, s.pt(0, -168), t * 2.2, cap=.05, bras=((.15, .1), (.15, .1)), penche=.10 * m, tete=(-.16 * m, 0, 0))
         elif nom == 'tete':
-            la('kid'); H.repos(k, s.pt(-6.2, -160), t, cap=0, bras=((.1, .15), (.1, .15)), tete=(-.14 * doux(t, .3, 1.2), 0, 0)); s.t.montrer(True, False); m = .10 + .86 * doux(t, -.2, 1.5); s.t.E = 125; s.t.tete.scale = (125,) * 3; s.t.poser(B((10, 0, 330))[:2], m, cap=pi + .0, pique=-.10 + .12 * m, clin=.75, temps=t); sec = .18 * (1 - t / T)
+            la('kid'); H.repos(k, s.pt(-6.2, -160), t, cap=0, bras=((.1, .15), (.1, .15)), tete=(-.14 * doux(t, .3, 1.2), 0, 0)); s.t.montrer(True, False); m = .15 + 1.12 * doux(t, -.25, 1.55); s.t.E = 125; s.t.tete.scale = (125,) * 3; s.t.poser(B((10, 0, 330))[:2], m, cap=pi + .0, pique=-.10 + .12 * m, clin=.75, temps=t); sec = .18 * (1 - t / T)
         elif nom == 'ile':
             s.t.montrer(True); s.t.E = 78; s.t.tete.scale = (78,) * 3; s.t.poser(B((0, 0, 318))[:2], 1., cap=-.45 + .15 * t, pique=.02, clin=.35, regard=(-.25, .1), temps=t, ile=B((-8, 0, -14))[:2], rayon=(232, 226))
         elif nom == 'oeil':
-            la('kid'); H.repos(k, s.pt(-6.2, -160), 0, cap=0, tete=(-.1, 0, 0)); s.t.montrer(True, False); [setattr(o, 'hide_render', True) for o in s.t.ecume]; s.t.E = 46; s.t.tete.scale = (46,) * 3; o = 1 - doux(t, .12, .62) + (.95 if .95 < t < 1.07 else 0); s.t.poser(B((30, 0, -112))[:2], 0, cap=0, clin=min(1.05, o * 1.0 - .02)); s.t.cou.location = (*B((32, 0, -98))[:2], 51); s.t.cou.rotation_euler = (0, 0, 2.52); m = doux(t, .62, .85); [setattr(r, 'rotation_euler', ((.35 - .15 * m), 0, .30 * (1 - m) + .12)) for r in s.t.yeux]
+            la('kid'); H.repos(k, s.pt(-3.4, -163), 0, cap=.75, tete=(-.22, 0, 0)); s.t.montrer(True, False); [setattr(o, 'hide_render', True) for o in s.t.ecume]; s.t.E = 46; s.t.tete.scale = (46,) * 3; o = 1 - doux(t, .12, .62) + (.95 if .95 < t < 1.07 else 0); s.t.poser(B((30, 0, -112))[:2], 0, cap=0, clin=min(1.05, o * 1.0 - .02)); s.t.cou.location = (*B((32, 0, -98))[:2], 51); s.t.cou.rotation_euler = (0, 0, 2.52); m = doux(t, .62, .85); [setattr(r, 'rotation_euler', ((.35 - .15 * m), 0, .30 * (1 - m) + .12)) for r in s.t.yeux]
         elif nom in ('saute', 'boucle'):
             la('kid'); p = s.pt(0, -168)
             if nom == 'saute':
@@ -128,3 +128,31 @@ if __name__ == '__main__':
         json.dump(sols, open(fs, 'w')); T.sols = sols; cam = trailer.reglages((W // 3, Hh // 3), 5, False); sc = bpy.context.scene; sc.render.threads_mode = 'FIXED' if th else 'AUTO'; sc.render.threads = th or 4; print('prêt', round(time.time() - t0), 's', flush=True)
         for q in reste or [p['nom'] for p in L]:
             nom, _, v = q.partition('@'); p = next(p for p in L if p['nom'] == nom); D = p['n'] / IPS; t = float(v) if v else D * .5; i = min(p['n'], round(t * IPS)); regler(t, p['oeil'][i]); T.jouer(nom, t, D); trailer.filmer(cam, p['oeil'][i], p['cible'][i], p['focale'][i], sortie / f'r_{nom}_{t:.2f}.jpg'); print(nom, round(time.time() - t0), 's', flush=True)
+    if mode in ('persos', 'poses'):
+        """poses : la forme et la position de chaque pièce, à chaque image. persos : l'image des personnages, une fois sur trois (et à chaque changement de visage) ; le montage déduit les autres."""
+        import histoire_persos as H; from mathutils import Vector; from bpy_extras.object_utils import world_to_camera_view as vue
+        apercu.vider(); sc = bpy.context.scene; apercu.ciel(*SOL); T = Troupe(H, sols); pieces = [o for a in [*T.g.values(), T.t] for o in a.objets if o.type == 'MESH']
+        def jouer(p, i): T.jouer(p['nom'], i / IPS, p['n'] / IPS); bpy.context.view_layer.update(); return [k for k, o in enumerate(pieces) if not o.hide_render]
+        if mode == 'poses':
+            V, F, dv, df = [], [], [0], [0]
+            for o in pieces: me = o.data; me.calc_loop_triangles(); v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); t = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', t); V.append(v.reshape(-1, 3)); F.append(t.reshape(-1, 3)); dv.append(dv[-1] + len(V[-1])); df.append(df[-1] + len(F[-1]))
+            np.savez(sortie / 'pieces.npz', V=np.concatenate(V), F=np.concatenate(F), dv=dv, df=df, tortue=[o in T.t.objets for o in pieces])
+            for p in L:
+                if reste and p['nom'] not in reste: continue
+                vus = [jouer(p, i) for i in range(p['n'] + 1)]; ids = sorted(set().union(*vus)); M = np.zeros((p['n'] + 1, len(ids), 3, 4), np.float32); O = np.zeros((p['n'] + 1, len(ids)), bool); rang = {k: j for j, k in enumerate(ids)}
+                for i in range(p['n'] + 1):
+                    for k in jouer(p, i): M[i, rang[k]] = np.array(pieces[k].matrix_world)[:3]; O[i, rang[k]] = True
+                cles = sorted({0, p['n'] - 1, *range(0, p['n'], 3), *[j for i in range(1, p['n']) if vus[i] != vus[i - 1] for j in (i - 1, i)]}); np.savez(sortie / f"poses_{p['nom']}.npz", M=M, O=O, ids=ids, cles=cles); print(p['nom'], len(ids), 'pièces', len(cles), 'images', flush=True)
+            sys.exit()
+        q, m = map(int, reste[0].split('/')); noms = reste[1:]; (sortie / 'persos').mkdir(exist_ok=True); sols_y = dict(pecheur=4.8, poule=10.3, course=41., choc=41., tete=41., oeil=41., saute=41., boucle=41., ile=-.1)
+        mt = bpy.data.materials.new('Rebond'); mt.use_nodes = True; mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.36, .34, .27, 1); mt.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 1; me = bpy.data.meshes.new('plan'); me.from_pydata([(-900, -900, 0), (900, -900, 0), (900, 900, 0), (-900, 900, 0)], [], [(0, 1, 2, 3)]); me.materials.append(mt); sol = bpy.data.objects.new('plan', me); sc.collection.objects.link(sol); sol.visible_camera = False      # le sol renvoie sa lumière mais n'est pas dessiné
+        l = bpy.data.lights.new('Appoint', 'SUN'); l.energy = 1.4; l.angle = .5; l.color = (.75, .88, 1); l.use_shadow = False; ap = bpy.data.objects.new('Appoint', l); sc.collection.objects.link(ap); cam = trailer.reglages((W, Hh), int(os.environ.get('ECH', 6)), True); bpy.context.view_layer.use_pass_z = False; r = sc.render; r.threads_mode = 'FIXED'; r.threads = th or 2; r.film_transparent = True; r.image_settings.color_mode = 'RGBA'; r.image_settings.exr_codec = 'DWAA'; r.use_border = r.use_crop_to_border = True; sc.cycles.denoising_prefilter = 'FAST'; k = 0
+        for p in sorted(L, key=lambda p: noms.index(p['nom']) if p['nom'] in noms else 99):
+            if noms and p['nom'] not in noms: continue
+            for i in np.load(sortie / f"poses_{p['nom']}.npz")['cles'].tolist():
+                k += 1; f = sortie / 'persos' / f"{p['nom']}_{i:03d}.exr"
+                if k % m != q or f.exists(): continue
+                t0 = time.time(); ids = jouer(p, i); cam.location = B(p['oeil'][i]); cam.rotation_euler = (Vector(B(p['cible'][i])) - Vector(B(p['oeil'][i]))).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = p['focale'][i]; ap.rotation_euler = cam.rotation_euler; ap.hide_render = p['nom'] not in ('tete', 'oeil'); sol.location.z = sols_y.get(p['nom'], 10.); bpy.context.view_layer.update(); inv = cam.matrix_world.inverted(); U = np.array([vue(sc, cam, w) for j in ids for v in pieces[j].bound_box for w in (pieces[j].matrix_world @ Vector(v),) if (inv @ w).z < -.3] or np.zeros((0, 3)))
+                a, b = (np.clip(U[:, :2].min(0) - .01, 0, 1), np.clip(U[:, :2].max(0) + .01, 0, 1)) if len(U) else (np.zeros(2),) * 2
+                if (b - a).min() < .01: continue
+                x0, x1, y0, y1 = int(a[0] * W), min(W, int(b[0] * W) + 1), int((1 - b[1]) * Hh), min(Hh, int((1 - a[1]) * Hh) + 1); r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / W, x1 / W, 1 - y1 / Hh, 1 - y0 / Hh; sc.cycles.seed = i; part = f.with_name('_' + f.name); r.filepath = str(part); bpy.ops.render.render(write_still=True); json.dump([x0, y0, x1, y1], open(f.with_suffix('.json'), 'w')); os.replace(part, f); print(p['nom'], i, round(time.time() - t0, 1), 's', flush=True)

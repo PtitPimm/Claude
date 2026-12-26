@@ -107,7 +107,7 @@ class Plan:
         d = DT.astype(np.float32); bord = (cv2.dilate(d, np.ones((3, 3))) > 1.04 * cv2.erode(d, np.ones((3, 3)))).astype(np.float32)[..., None] * .8; som = np.clip(som * (1 - bord) + cv2.GaussianBlur(som, (0, 0), .75) * bord, 0, 1)      # contours adoucis
         if t in cles and egal:      # une image calculée est plus nette que ses voisines : ramenée au même niveau, sinon la vidéo « bat »
             f = cv2.GaussianBlur(som, (0, 0), .8); A, B, V = nettete(som), nettete(f), nettete(s.image(t + CLE / IPS if t < n else t - CLE / IPS, egal=False)); k = np.clip((A - V) / max(A - B, 1e-6), 0, 1); som = som * (1 - k) + f * k
-        return som
+        s.DT = DT; return som
 
 def etalonner(I):
     """Agrandit, puis un peu de contraste, de chaleur et de halo sur les blancs."""
