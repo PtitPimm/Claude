@@ -211,7 +211,7 @@ def rayons(I, D, C, force):
     """Rayons du soleil : la lumière du ciel « bave » à l'opposé du soleil, sauf là où un objet la cache."""
     f = SOLEIL @ C[9:12]
     if f < .05: return I
-    k = C[12] / f; sx, sy = C[13] + SOLEIL @ C[3:6] * k, C[14] - SOLEIL @ C[6:9] * k; w, h = W // 4, H // 4; m = cv2.resize((D > 1500).astype(np.float32), (w, h), interpolation=cv2.INTER_AREA); v, u = np.mgrid[0:h, 0:w].astype(np.float32); r = np.hypot(u - sx / 4, v - sy / 4); s = m * np.exp(-(r / (h * .42)) ** 2)
+    k = C[12] / f; sx, sy = float(C[13] + SOLEIL @ C[3:6] * k), float(C[14] - SOLEIL @ C[6:9] * k); w, h = W // 4, H // 4; m = cv2.resize((D > 1500).astype(np.float32), (w, h), interpolation=cv2.INTER_AREA); v, u = np.mgrid[0:h, 0:w].astype(np.float32); r = np.hypot(u - sx / 4, v - sy / 4); s = m * np.exp(-(r / (h * .42)) ** 2)
     for e in (.045, .09, .18):
         a = np.zeros_like(s)
         for i in range(8): q = 1 - e * i / 2; a += cv2.remap(s, sx / 4 + (u - sx / 4) * q, sy / 4 + (v - sy / 4) * q, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -281,7 +281,7 @@ def sous_titres(I, t, mots, y=1270, taille=104):
         L = [mot(m.upper(), taille, CLES.get(m.upper().strip('.,!'), BLANC)) for m, _, _ in bloc]; e = taille * .30; larg = sum(l for _, l, _ in L) + e * (len(L) - 1); k = min(1, 940 / larg); x = W / 2 - larg * k / 2
         for (S, l, m), (_, a, b) in zip(L, bloc):
             u = t - a
-            if u >= -.02: z = 1 + min(.28, 1.5 * e / l) * math.exp(-max(u, 0) * 16) * math.cos(max(u, 0) * 26); coller(I, S, x + l * k / 2, y, k * z)
+            if u >= -.02: z = 1 + min(.28, 1.1 * e / l) * math.exp(-max(u, 0) * 16) * math.cos(max(u, 0) * 26); coller(I, S, x + l * k / 2, y, k * z)
             x += (l + e) * k
     return I
 def decouper(L, D, plans):
