@@ -1,75 +1,243 @@
 1
-00:00:00,060 --> 00:00:02,067
+00:00:00,060 --> 00:00:01,940
 In this town, everybody jumps at noon.
 
 2
-00:00:02,187 --> 00:00:02,692
-Except me.
+00:00:02,187 --> 00:00:03,327
+Except me. I'm new here.
 
 3
-00:00:02,693 --> 00:00:03,600
-I'm new here.
-
-4
-00:00:03,640 --> 00:00:04,583
+00:00:03,640 --> 00:00:04,520
 The baker jumps.
 
-5
-00:00:04,623 --> 00:00:05,567
+4
+00:00:04,623 --> 00:00:05,513
 The fisherman jumps.
 
-6
-00:00:05,627 --> 00:00:06,867
+5
+00:00:05,627 --> 00:00:06,767
 Even the chicken jumps.
 
-7
-00:00:06,967 --> 00:00:08,167
+6
+00:00:06,967 --> 00:00:08,077
 Nobody tells me why.
 
-8
-00:00:08,267 --> 00:00:09,700
+7
+00:00:08,267 --> 00:00:09,577
 They just say: never miss one.
 
-9
-00:00:09,800 --> 00:00:11,433
-So at noon I stood still.
+8
+00:00:09,800 --> 00:00:11,150
+So at noon… I stood still.
 
-10
-00:00:11,733 --> 00:00:13,033
+9
+00:00:11,733 --> 00:00:12,973
 And everybody turned around.
 
-11
-00:00:13,153 --> 00:00:14,533
-Then the ground moved.
+10
+00:00:13,153 --> 00:00:14,353
+Then… the ground moved.
 
-12
-00:00:14,683 --> 00:00:15,783
+11
+00:00:14,683 --> 00:00:15,593
 The beach was gone.
 
-13
-00:00:15,863 --> 00:00:17,183
+12
+00:00:15,863 --> 00:00:17,093
 I ran up to the lighthouse.
 
-14
-00:00:17,383 --> 00:00:18,283
+13
+00:00:17,383 --> 00:00:18,193
 And I saw it.
 
-15
-00:00:20,283 --> 00:00:21,953
-Our town is a turtle.
+14
+00:00:20,283 --> 00:00:21,453
+Our town… is a turtle.
 
-16
-00:00:23,000 --> 00:00:24,150
+15
+00:00:23,000 --> 00:00:23,720
 And it counts.
 
-17
-00:00:24,200 --> 00:00:25,369
+16
+00:00:24,200 --> 00:00:24,960
 So I jumped.
 
-18
-00:00:25,370 --> 00:00:26,250
+17
+00:00:25,370 --> 00:00:26,070
 Twice.
 
+18
+00:00:26,350 --> 00:00:28,560
+The next day, everybody jumped. Even me.
+
 19
-00:00:26,350 --> 00:00:27,100
-Because…
+00:00:28,937 --> 00:00:30,527
+But she still counted one missing.
+
+20
+00:00:30,867 --> 00:00:31,977
+So who wasn't jumping?
+
+21
+00:00:32,180 --> 00:00:34,140
+I asked the baker. He stopped smiling.
+
+22
+00:00:34,430 --> 00:00:36,590
+I asked the fisherman. He jumped in the sea.
+
+23
+00:00:37,150 --> 00:00:38,840
+The chicken just stared at one house.
+
+24
+00:00:39,150 --> 00:00:41,140
+The old man said: don't look at it too long.
+
+25
+00:00:41,350 --> 00:00:42,120
+It looks back.
+
+26
+00:00:42,450 --> 00:00:43,670
+So I watched it all day.
+
+27
+00:00:43,900 --> 00:00:45,310
+Monday. Up by the lighthouse.
+
+28
+00:00:45,550 --> 00:00:46,690
+Tuesday. Under the cliff.
+
+29
+00:00:46,950 --> 00:00:48,620
+Wednesday… right behind the fountain.
+
+30
+00:00:49,100 --> 00:00:50,270
+But houses don't walk.
+
+31
+00:00:50,670 --> 00:00:51,370
+Right?
+
+32
+00:00:51,600 --> 00:00:53,050
+That night, I followed the tracks.
+
+33
+00:00:53,200 --> 00:00:54,770
+Round ones. As big as a table.
+
+34
+00:00:55,050 --> 00:00:56,340
+They stopped at the front door.
+
+35
+00:00:56,500 --> 00:00:57,290
+So I knocked.
+
+36
+00:00:58,250 --> 00:00:59,590
+The door was warm. Like bread.
+
+37
+00:01:00,000 --> 00:01:01,320
+And then… the house breathed.
+
+38
+00:01:01,850 --> 00:01:02,820
+The windows blinked.
+
+39
+00:01:03,650 --> 00:01:04,480
+And it stood up.
+
+40
+00:01:07,050 --> 00:01:08,040
+That was not a house.
+
+41
+00:01:08,500 --> 00:01:09,320
+It was a baby.
+
+42
+00:01:10,150 --> 00:01:12,220
+It lost its shell. So it borrowed a house.
+
+43
+00:01:12,650 --> 00:01:14,490
+Every day at noon, it heard us jump.
+
+44
+00:01:14,700 --> 00:01:16,060
+But it was too scared to try.
+
+45
+00:01:16,470 --> 00:01:17,350
+So I showed it.
+
+46
+00:01:17,900 --> 00:01:18,640
+Jump one.
+
+47
+00:01:19,200 --> 00:01:20,820
+Jump two. It fell on its face.
+
+48
+00:01:21,350 --> 00:01:22,780
+Jump ninety-one. Still nothing.
+
+49
+00:01:23,650 --> 00:01:24,880
+And then, the sun came up.
+
+50
+00:01:25,250 --> 00:01:26,880
+Noon. The whole town held its breath.
+
+51
+00:01:27,470 --> 00:01:28,170
+Three.
+
+52
+00:01:28,270 --> 00:01:28,970
+Two.
+
+53
+00:01:29,250 --> 00:01:29,950
+One.
+
+54
+00:01:31,770 --> 00:01:33,010
+The whole town went flying.
+
+55
+00:01:35,550 --> 00:01:37,220
+And far out there, somebody smiled.
+
+56
+00:01:37,850 --> 00:01:39,060
+She was never counting us.
+
+57
+00:01:39,250 --> 00:01:40,500
+She was counting her baby.
+
+58
+00:01:41,450 --> 00:01:43,940
+So now, in this town, everybody jumps at noon.
+
+59
+00:01:44,050 --> 00:01:44,890
+Even the house.
+
+60
+00:01:45,500 --> 00:01:46,370
+But last night…
+
+61
+00:01:47,200 --> 00:01:48,220
+something jumped back.

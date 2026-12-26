@@ -22,7 +22,7 @@ date: 2026-12-26
 
 ## Le court vertical pour TikTok et YouTube Shorts
 
-`jeu-roblox/viral/In-This-Town.mp4` : 27 secondes, 1080 × 1920, 60 images par seconde. Une histoire au format « In this town… », en anglais, dans le décor de la map.
+`jeu-roblox/viral/In-This-Town.mp4` : 1 minute 49, 1080 × 1920, 60 images par seconde. Une histoire au format « In this town… », en anglais, dans le décor de la map : tout le monde saute à midi, sauf une maison.
 
 - Le titre, la description, les mots-clés, le commentaire à épingler et les conseils sont dans `jeu-roblox/viral/Posting-kit.md`.
 - Même limite que le trailer : ce sont des images de Blender. Ne l'envoie pas comme vidéo de page Roblox.
