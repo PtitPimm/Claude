@@ -48,6 +48,10 @@ SLIM fabrique une version simplifiée de chaque modèle et l'affiche de loin. �
 >
 > C'est à cause du point 3 que l'Assembleur se lance **dans Studio**, une seule fois, et non au démarrage de la partie : les objets sont ensuite enregistrés avec le fichier.
 
+## Les effets transparents
+
+Eau, brume et fumée redessinent plusieurs fois les mêmes pixels. La méthode : du **plein** pour le volume, une **seule** couche animée devant, et une coupure à distance. L'exemple chiffré est dans [[Eau et cascades]].
+
 ## Si ça rame, dans cet ordre 🧭
 
 1. **Moins de feuillage** : supprimer les touffes d'herbe et fougères lointaines (290 objets).

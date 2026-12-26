@@ -6,10 +6,10 @@ Fondations d'un jeu Roblox : une île lisse et peinte, et un vault Obsidian qui 
 
 | Dossier | Contenu |
 |---|---|
-| `map/` | `IlesDuPhare.rbxl` (l'île) et `KitIlesDuPhare.glb` (les 58 objets et leurs textures) |
+| `map/` | `IlesDuPhare.rbxl` (l'île) et `KitIlesDuPhare.glb` (les 72 modèles et leurs textures) |
 | `vault/` | Le vault Obsidian : *Open folder as vault*, puis ouvrir `Accueil` |
 | `trailer/` | Le trailer (MP4) et la police de ses titres |
-| `textures/` | Les 15 matières peintes, en PNG |
+| `textures/` | Les 15 matières peintes et les 3 images d'effets d'eau, en PNG |
 | `source/` | Le générateur. Facultatif : inutile pour jouer ou modifier à la main |
 
 ## Ouvrir la map
@@ -47,7 +47,8 @@ python trajets.py                  # temps de marche depuis l'arrivée
 | `formes.py`, `kit.py` | Formes lisses, puis les objets |
 | `textures.py` | Couleur, relief et rugosité de chaque matière |
 | `terrain.py`, `grille_lisse.py` | Relief en voxels, au format du terrain Roblox |
-| `roblox/` | `Assembleur.luau` (pose le kit) et `Ambiance.client.luau` (ailes du moulin) |
+| `roblox/` | `Assembleur.luau` (pose le kit) et `Ambiance.client.luau` (ailes du moulin, écume, effets coupés de loin) |
+| `rives.py`, `effets.py` | Écume le long des côtes ; voile et particules pour les aperçus |
 
 ## Aperçus (facultatif)
 

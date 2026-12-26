@@ -10,7 +10,7 @@ aliases: [Îles du Phare]
 > Une île ronde et douce, lisible en cinq secondes, prête à recevoir plusieurs types de jeu : simulateur, collection, *tycoon*, aventure, jeu de rôle.
 
 > [!note] Le style
-> Tu as demandé : **rien de cubique, du smooth, des textures travaillées**. J'ai donc remplacé les blocs par un terrain sculpté, 58 objets arrondis et 15 matières peintes. Le genre de jeu, lui, reste à choisir. 🧭
+> Tu as demandé : **rien de cubique, du smooth, des textures travaillées**. J'ai donc remplacé les blocs par un terrain sculpté, 72 modèles arrondis et 15 matières peintes. Le genre de jeu, lui, reste à choisir. 🧭
 
 ![[02-plan.jpg]]
 *Le nord est en haut. L'arrivée est au sud, le phare au nord.*
@@ -47,7 +47,7 @@ Ouvertes et pâles, tout l'inverse de la forêt. Colonnes de hauteurs inégales,
 
 ### 7. Le phare : la récompense
 ![[09-phare.jpg]]
-Le point haut, à 41 studs au-dessus de la mer. De là, on revoit tout le chemin parcouru.
+Le point haut, à 41 studs au-dessus de la mer. De là, on revoit tout le chemin parcouru. La source passe à ses pieds, puis tombe de 32 studs vers la place : voir [[Eau et cascades]].
 ![[11-vue-du-phare.jpg]]
 
 ### 8. Les secrets
@@ -63,7 +63,8 @@ La **crique** est cachée en contrebas, au bout d'un sentier étroit : un coffre
 | Pente la plus forte d'un chemin | 24° |
 | Quartiers | 8 |
 | Parcelles | 6, donc 6 joueurs par serveur si chacun a la sienne 🧭 |
-| Objets posés | 1 003, à partir de 58 modèles |
+| Objets posés | 1 027, à partir de 72 modèles |
+| Cascades | 2, dont une à l'embouchure de la rivière |
 | Îlots lointains | 4 |
 
 ➡️ [[Ouvrir et modifier la map]] · [[Contrôles effectués]] · [[Idées pour la suite]]

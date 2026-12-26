@@ -33,10 +33,11 @@ def festons(n, pas, r):
         l, a = r.uniform(4, 12), r.uniform(.5, 2.1); i = np.arange(int(np.ceil(t / pas)), min(n, int(np.ceil((t + l) / pas)))); w[i] = .4 + a * np.sin(np.pi * (i * pas - t) / l)**.7; t += l
     return w
 
-def ruban(P, N, w, dedans=2.4, haut=.25):
-    """Trois rangs : sous le sable, crête, bord arrondi dans l'eau."""
+def ruban(P, N, w, dedans=2.4, haut=.25, bouts=None):
+    """Trois rangs : sous le sable, crête, bord arrondi dans l'eau. `bouts` : 1 au milieu, 0 aux deux pointes."""
+    b = np.ones(len(P)) if bouts is None else bouts; w = w * b + .02; bas = -.2 * (1 - b)
     f = lambda o, y: np.c_[P[:, 0] + N[:, 0] * o, np.full(len(P), y) if np.isscalar(y) else y, P[:, 1] + N[:, 1] * o]
-    V = np.vstack([f(np.full(len(P), -dedans), haut + .1), f(w * .55, haut * .8), f(w, -.22)]); n = len(P); i = np.arange(n - 1); F = np.vstack([np.c_[i + a * n, i + 1 + a * n, i + 1 + (a + 1) * n, i + (a + 1) * n] for a in (0, 1)])
+    V = np.vstack([f(-dedans * b, (haut + .1) * b + bas), f(w * .55, haut * .8 * b + bas), f(w, -.22)]); n = len(P); i = np.arange(n - 1); F = np.vstack([np.c_[i + a * n, i + 1 + a * n, i + 1 + (a + 1) * n, i + (a + 1) * n] for a in (0, 1)])
     Q = np.c_[N[:, 0], np.zeros(n), N[:, 1]]; nor = np.vstack([Q * 0 + [0, 1, 0], Q * .1 + [0, 1, 0], Q * .35 + [0, 1, 0]]); nor /= np.linalg.norm(nor, axis=1, keepdims=True); return V, F, nor
 
 def lentille(P, N, o, haut=.16):
@@ -65,8 +66,7 @@ def toutes():
     for P, N, _, ferme in lignes(d, 8, 1.5):                        # rivière et bassin : un trait fin. La source, calme, ne mousse pas
         if np.hypot(*P.mean(0)) > 330: continue
         w = festons(len(P), 1.5, r) * .4
-        if not ferme: w *= np.clip(np.minimum(np.arange(len(P)), np.arange(len(P))[::-1]) / 3, .05, 1)
-        ajoute('Rive_Riviere', ruban(P, N, w, 1.1, .16))
+        i = np.arange(len(P)); ajoute('Rive_Riviere', ruban(P, N, w, 1.1, .16, None if ferme else np.sin(np.clip(np.minimum(i, i[::-1]) / 7, 0, 1) * np.pi / 2)))
     for i, (nom, G) in enumerate(sorted(groupes.items())):
         A = np.vstack([v for v, _, _ in G]); c = np.array([(A[:, 0].min() + A[:, 0].max()) / 2, 8. if 'Riviere' in nom else 0., (A[:, 2].min() + A[:, 2].max()) / 2]); c = np.round(c, 2)
         _cache[nom] = ([(v - [c[0], 0, c[2]], f, n) for v, f, n in G], c.tolist(), round(i * .83 % 6.28, 2))

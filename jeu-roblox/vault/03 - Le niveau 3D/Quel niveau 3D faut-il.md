@@ -6,7 +6,7 @@ tags: [3d, débutant]
 # Quel niveau 3D faut-il ?
 
 > [!abstract] Réponse courte
-> **Pour modifier cette map : aucun.** Le kit de 58 objets est fourni ; tu poses, tournes, agrandis et teintes dans Studio.
+> **Pour modifier cette map : aucun.** Le kit de 72 modèles est fourni ; tu poses, tournes, agrandis et teintes dans Studio.
 > **Pour créer tes propres objets lisses : un niveau intermédiaire en Blender.** Il faut savoir arrondir, lisser et déplier un objet simple.
 > **Pour du réalisme : un niveau avancé**, et souvent une équipe.
 

@@ -21,6 +21,7 @@ tags: [ma-map, idées]
 - [ ] **Un chemin rapide** : le voilier du port, ou une tyrolienne du phare vers la place
 - [ ] Un faisceau qui tourne en haut du phare
 - [ ] Une musique ou un bruit d'ambiance par quartier, avec les boîtes `Zones`
+- [ ] Le bruit de la cascade, plus fort quand on approche. Le tutoriel officiel fournit un son prêt à l'emploi. 🟢 [Add 3D audio](https://create.roblox.com/docs/tutorials/use-case-tutorials/audio/add-3D-audio)
 - [ ] Un intérieur pour le phare et les maisons
 - [ ] Un cycle jour/nuit : les lanternes et les lucioles prendraient tout leur sens
 - [ ] Ouvrir un des quatre îlots une fois le pont réparé

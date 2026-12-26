@@ -122,6 +122,8 @@ def relief():
     eau = np.where((src < 2) & (Z < -116), NIVEAU_SOURCE, eau)
     u = np.abs(X - 2); est = 3 * lissage(4, 7, X - 2); k = lissage(30, 17, u) * lissage(-115.2 + est, -117.6 + est, Z) * lissage(-146, -139, Z)      # la roche porte la lèvre et l'encadre : l'eau ne pend jamais dans le vide
     h = h * (1 - k) + np.maximum(h, np.interp(u, [4.4, 7.2, 15], [37, 41, 41.5])) * k
+    k = lissage(174, 178, X) * lissage(189, 186, X)                                                        # petite chute : un seuil de roche tient la rivière de chaque côté
+    h = h * (1 - k) + np.maximum(h, np.interp(np.abs(Z + 73), [8.4, 10.5, 15, 19], [-99, 9.5, 9.5, -99])) * k
     eau = np.where((u < 7.4) & (Z > -146) & (Z < -116), NIVEAU_SOURCE, np.where(Z < -116, np.where((u >= 7.4) & (Z > -124), np.where(eau == NIVEAU_SOURCE, -999., eau), eau), eau))                    # et l'eau remplit tout le creux, jusqu'à la roche
     dou = np.minimum(bas, riv); k = lissage(9, 1, dou) * (Z > -114) * lissage(1, 6, d); lit = np.interp(dou, [-20, -6, -1.5, 1, 4], [.5, 2.5, 6, 8.6, 10])
     lit = np.where((X > 150) & (dou < 0), np.maximum(lit, 7 * lissage(14, 8, d)), lit)      # seuil rocheux : la rivière tombe dans la mer

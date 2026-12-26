@@ -15,10 +15,10 @@ Ils sont dans `jeu-roblox/map/`, à côté de ce vault.
 | Fichier | Ce qu'il contient |
 |---|---|
 | `IlesDuPhare.rbxl` | L'île : relief, eau, herbe, ciel, lumière, zones, et l'**Assembleur** |
-| `KitIlesDuPhare.glb` | Les 58 objets lisses et leurs textures |
+| `KitIlesDuPhare.glb` | Les 72 modèles lisses et leurs textures |
 
 > [!question] Pourquoi pas un seul fichier ?
-> Dans Roblox, les meshes et les images importés doivent être **envoyés sur ton compte**. Je ne peux pas le faire à ta place. Studio s'en charge pendant l'import, et l'Assembleur pose ensuite les 1 003 objets tout seul.
+> Dans Roblox, les meshes et les images importés doivent être **envoyés sur ton compte**. Je ne peux pas le faire à ta place. Studio s'en charge pendant l'import, et l'Assembleur pose ensuite les 1 027 objets tout seul.
 
 ## Étape 1 : ouvrir l'île
 
@@ -42,7 +42,7 @@ Ils sont dans `jeu-roblox/map/`, à côté de ce vault.
 require(game.ServerStorage.Assembleur)()
 ```
 
-3. La fenêtre **Output** affiche une ligne ✅ avec le nombre de pièces posées : **1629** attendues.
+3. La fenêtre **Output** affiche une ligne ✅ avec le nombre de pièces posées : **1652** attendues.
 4. **Play** (`F5`). Marche jusqu'au phare, puis enregistre.
 
 > [!warning] Ce que je n'ai pas pu vérifier
@@ -68,7 +68,8 @@ Workspace
 ├─ Terrain       relief, eau, herbe, nuages
 ├─ Objets        créé par l'Assembleur
 │  ├─ Reperes    phare, moulin, arbre géant, arche, voilier, portail
-│  ├─ Batiments, Ouvrages, Mobilier, Rochers, Nature
+│  ├─ Batiments, Mobilier, Rochers, Nature
+│  ├─ Ouvrages    ponts, cascades, rubans d'écume
 ├─ Jouable       point d'arrivée, 8 zones, 6 parcelles, limites
 └─ Vie           fumée, embruns, lucioles
 ServerStorage

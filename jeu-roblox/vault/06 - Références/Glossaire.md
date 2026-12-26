@@ -9,6 +9,8 @@ tags: [glossaire]
 
 **Appel de dessin** (*draw call*) : ordre envoyé à la carte graphique pour afficher un groupe d'objets identiques.
 
+**Beam** : ruban Roblox tendu entre deux points, dont l'image peut défiler. Idéal pour l'eau qui tombe.
+
 **Bevel** : arrondi ajouté à une arête pour qu'elle accroche la lumière.
 
 **Blockout** ou *greybox* : version de la map en volumes simples, pour tester le plan.
@@ -30,6 +32,8 @@ tags: [glossaire]
 **Occlusion ambiante** : ombre douce dans les creux et les coins.
 
 **Overdraw** : zone de l'écran redessinée plusieurs fois, souvent à cause de la transparence.
+
+**Particule** : petite image qui vit quelques secondes puis disparaît : goutte, fumée, étincelle.
 
 **Package** : modèle Roblox réutilisable ; modifier l'original met à jour les copies.
 

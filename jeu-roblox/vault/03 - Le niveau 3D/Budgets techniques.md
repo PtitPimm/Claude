@@ -35,17 +35,17 @@ tags: [3d, performance]
 
 | Mesure | Valeur | Marge |
 |---|---|---|
-| Triangles dans le champ de vision | ≈ 373 000 au pire | Sous le repère mobile de 500 000 |
-| Triangles, monde entier | 657 785 | Jamais affichés tous ensemble |
+| Triangles dans le champ de vision | ≈ 382 000 au pire | Sous le repère mobile de 500 000 |
+| Triangles, monde entier | 677 949 | Jamais affichés tous ensemble |
 | Plus gros mesh | 9 300 triangles | 2 fois sous la limite |
-| Objets posés | 1 003, soit 1 629 MeshParts | Issus de 133 meshes seulement |
-| Textures | 46 images, ≤ 1024 px | – |
+| Objets posés | 1 027, soit 1 652 MeshParts | Issus de 150 meshes seulement |
+| Textures | 55 images, ≤ 1024 px | – |
 | Appels de dessin | **non mesuré** | À lire dans Studio : `Maj + F2` |
 
 Le premier chiffre est une **estimation** sur six points de vue, en supposant que Roblox réduit les objets lointains de moitié puis au quart. 🧭
 
 > [!info] Le prix du « smooth »
-> Ma première version en blocs tenait en 78 948 triangles. Le monde lisse en demande environ huit fois plus. La marge est donc **plus mince** : c'est le premier endroit où regarder si ça rame.
+> Ma première version en blocs tenait en 78 948 triangles. Le monde lisse en demande environ neuf fois plus. La marge est donc **plus mince** : c'est le premier endroit où regarder si ça rame.
 
 > [!warning] Ces chiffres ne garantissent pas la fluidité
 > Seul un test sur un vrai téléphone le dira. Roblox recommande 10 à 15 minutes, pour voir l'effet de la chauffe. 🟢 [Test on hardware](https://create.roblox.com/docs/performance-optimization/test-on-hardware)

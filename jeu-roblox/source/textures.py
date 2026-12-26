@@ -291,12 +291,12 @@ def paves(n=1024, nom='Paves', nb=62, g=130, joint=(176, 150, 108), cles=((.15, 
 def sentier(n=1024):
     paves(n, 'Sentier', 150, 140, (206, 164, 112), ((.15, (184, 156, 126)), (.5, (212, 186, 152)), (.9, (236, 214, 180))), 20, .3)
 
-def gouttes(n, nb, graine, larg, long, ond=10):
+def gouttes(n, nb, graine, larg, long, ond=10, tete=1.7):
     """Longues mèches d'eau en forme de goutte, peintes une à une, répétables dans les deux sens. Renvoie 0..1 (1 : cœur de la mèche)."""
     r = np.random.default_rng(graine); yy, xx = np.mgrid[0:n, 0:n] + .5; e = n / 512; t = ond * e * (np.sin(2 * np.pi * yy / n + r.random() * 6) + .5 * np.sin(4 * np.pi * yy / n + r.random() * 6)); out = np.zeros((n, n)); rang = (np.arange(nb) + r.uniform(-.35, .35, nb)) / nb
     for x0, y0 in zip(rang * n, r.permutation(nb) / nb * n + r.uniform(0, n / nb, nb)):
         w, l = r.uniform(*larg) * e, r.uniform(*long) * e; dy = (yy - y0 + n / 2) % n - n / 2; dx = (xx + t - x0 + n / 2) % n - n / 2; u = np.clip(dy / l * .5 + .5, 0, 1)      # 0 : pointe du haut, 1 : tête ronde
-        prof = w * np.sin(np.pi * np.clip(u, 0, 1)**1.7)**.75; out = np.maximum(out, lisse(-1.6 * e, 2.4 * e, prof - np.abs(dx)) * lisse(.4 * e, 2 * e, prof))
+        prof = w * np.sin(np.pi * np.clip(u, 0, 1)**tete)**.75; out = np.maximum(out, lisse(-1.6 * e, 2.4 * e, prof - np.abs(dx)) * lisse(.4 * e, 2 * e, prof))
     return out
 
 def chute(n=512):
@@ -307,8 +307,9 @@ def chute(n=512):
     ecrire('Chute', c, np.clip(h, 0, 1), 3, .3, creux=.1, arete=.15)
 
 def eau(n=512):
-    """Le voile qui coule devant la chute : des mèches blanches, vides entre elles, fondues sur les bords (image étirée en hauteur dans le jeu)."""
-    a = np.maximum(gouttes(n, 6, 160, (12, 30), (50, 110), 22), .6 * gouttes(n, 4, 161, (34, 52), (45, 80), 22)); x = (np.arange(n) + .5) / n
+    """Le voile qui coule devant la chute : des mèches blanches, vides entre elles, fondues sur les bords (image étirée en hauteur dans le jeu).
+    Les mèches sont symétriques (`tete=1`) : elles restent justes même si Roblox pose l'image tête en bas."""
+    a = np.maximum(gouttes(n, 6, 160, (11, 26), (60, 125), 22, 1), .6 * gouttes(n, 4, 161, (28, 42), (60, 100), 22, 1)); x = (np.arange(n) + .5) / n
     ecrire('Eau', np.ones((n, n, 3)) * np.array([244, 252, 255]) / 255, a * 0 + .5, 1, .4, alpha=a * lisse(0, .09, np.minimum(x, 1 - x))[None], creux=0, arete=0)
 
 def disque(n):

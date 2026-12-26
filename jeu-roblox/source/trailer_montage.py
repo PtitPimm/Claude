@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-IPS, PAS, SORTIE = 24, 3, (1920, 1080); FIN = 60                      # FIN : images tenues après le dernier plan
+IPS, SORTIE = 24, (1920, 1080); FIN = 60                      # FIN : images tenues après le dernier plan
 TITRES = {'mer': "Cap sur l'île", 'place': 'Une place pour se retrouver', 'moulin': 'Six parcelles, un moulin', 'port': 'Un port au bord du monde', 'foret': 'Une forêt profonde', 'ruines': 'Des ruines oubliées', 'crique': 'Une crique secrète', 'cascade': 'Et tout là-haut, le phare'}
 AILES = np.array([-199.8, 0., 41.])                                   # axe du moulin, repère Blender (x, -z, y)
 
@@ -57,7 +57,7 @@ class Plan:
     def _lire(s, i):
         L = OpenEXR.File(str(s.d / f"{s.p['nom']}_{i:03d}.exr")).parts; c = {q.name().split('.')[-1]: next(iter(q.channels.values())).pixels for q in L}; D = np.minimum(np.nan_to_num(c['Depth'], nan=5000, posinf=5000), 5000).astype(np.float64); net = np.where(D > 1.04 * cv2.erode(D, np.ones((5, 5))), .03, 1.).astype(np.float32); return srgb(c['Combined'][..., :3].astype(np.float32)), D, camera(s.p, i, D.shape[1], D.shape[0]), net      # net : faible là où un premier plan déteint sur le fond
     def image(s, t, sauf=None):
-        n = s.p['n']; cles = [k for k in range(max(0, (t - 4) // PAS * PAS), min(n, t + 4) + 1, PAS) if abs(k - t) < 4.5 and k != sauf]; a = lambda i, j: -np.radians(14) * (j - i) / IPS     # angle des ailes entre deux images
+        n, pas = s.p['n'], s.p['pas']; r = 1.5 * pas; cles = [k for k in range(max(0, (t - int(r)) // pas * pas), min(n, t + int(r)) + 1, pas) if abs(k - t) < r and k != sauf]; a = lambda i, j: -np.radians(14) * (j - i) / IPS     # angle des ailes entre deux images
         D0 = s.lire(cles[0])[1]; H, W = D0.shape; CT = camera(s.p, t, W, H)
         if t in cles: DT = s.lire(t)[1]
         else:
@@ -67,7 +67,7 @@ class Plan:
             if trou.any(): e = np.where(trou, 0, DT).astype(np.float32); g = cv2.dilate(e, np.ones((5, 5))); DT = np.where(trou, np.where(g > 0, g, 5000), DT).astype(np.float64)
         som = np.zeros((H, W, 3), np.float32); pds = np.zeros((H, W), np.float32); mu, mv, ok = (np.zeros((H, W), np.float32) for _ in range(3))
         for k in cles:
-            I, D, C, net = s.lire(k); w = max(0, 1 - abs(k - t) / 4.5)
+            I, D, C, net = s.lire(k); w = max(0, 1 - abs(k - t) / r)
             if k == t: som += I * w; pds += w; continue
             chercher(DT, CT, C, D, a(t, k), mu, mv, ok); J = cv2.remap(I, mu, mv, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); q = w * (cv2.blur(ok, (3, 3)) * ok * cv2.remap(net, mu, mv, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) + 1e-4); som += J * q[..., None]; pds += q
         return np.clip(som / pds[..., None], 0, 1)

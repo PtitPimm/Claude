@@ -47,7 +47,7 @@ Un guide indépendant conseille 16 à 32 studs par carreau pour un terrain. 🟡
 
 ## L'eau
 
-![[12-cascade.jpg]]
+![[15-rive.jpg]]
 
 | Propriété du terrain 🟢 [doc](https://create.roblox.com/docs/parts/terrain#water-appearance) | Ma valeur | Effet recherché |
 |---|---|---|
@@ -56,6 +56,6 @@ Un guide indépendant conseille 16 à 32 studs par carreau pour un terrain. 🟡
 | `WaterReflectance` | 0,35 | Le ciel s'y reflète un peu |
 | `WaterWaveSize` | 0,16 | Mer calme |
 
-L'eau du terrain reste **plate** : elle ne peut pas tomber. La cascade est donc un mesh courbe, avec un voile animé (`Beam`) et des embruns (`ParticleEmitter`). 🟢 [Beams](https://create.roblox.com/docs/effects/beams)
+L'eau du terrain reste **plate** : elle ne peut pas tomber. La cascade est donc un mesh plein, avec un voile animé devant. La recette complète, et son coût, sont dans [[Eau et cascades]].
 
-➡️ Ensuite : [[Lumière et ambiance]]
+➡️ Ensuite : [[Eau et cascades]] · [[Lumière et ambiance]]
