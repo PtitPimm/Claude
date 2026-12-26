@@ -78,4 +78,7 @@ if __name__ == '__main__':
     somm = ''.join(f'<section><h3>{ech(titre(d))}</h3><ul>' + ''.join(f'<li><a class="note" href="#{n["id"]}">{ech(n["nom"])}</a></li>' for n in N if n['dossier'] == d) + '</ul></section>' for d in dossiers)
     acc = next(n for n in N if n['nom'] == 'Accueil')['html']; ess = re.search(r'<aside class="abstract">.*?(<ol>.*?</ol>)', acc, re.S)[1]
     for a, b in {'<!--ARTICLES-->': arts, '<!--SOMMAIRE-->': somm, '<!--ESSENTIEL-->': ess, '/*PRAIRIE*/null': json.dumps(prairie(), separators=(',', ':')), '<!--NB-->': str(len(N) - 1)}.items(): assert a in page, a; page = page.replace(a, b)
+    if not (out / 'trailer.mp4').exists():                               # pas encore de vidéo : ni bloc, ni lien vide
+        page = re.sub(r'<section class="bande film" id="trailer">.*?</section>', '', page, flags=re.S).replace('<a href="#trailer">Trailer</a>', '')
+    page = ''.join(t if k % 2 else re.sub(r' (?=[:;?!»])|(?<=«) ', '\u00a0', t) for k, t in enumerate(re.split(r'(<(?:script|style|pre|code)\b.*?</(?:script|style|pre|code)>|<[^>]*>)', page, flags=re.S)))      # espaces insécables
     (out / 'index.html').write_text(page); print(len(N) - 1, 'notes,', round(len(page) / 1e3), 'ko ;', sum(f.stat().st_size for f in out.rglob('*') if f.is_file()) // 1000, 'ko en tout')
