@@ -1,0 +1,73 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#bfe6fa}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+ren.shadowMap.enabled=true; ren.shadowMap.type=THREE.PCFShadowMap; ren.shadowMap.autoUpdate=false;
+ren.toneMapping=THREE.NoToneMapping;
+document.body.append(ren.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#a9dcf8'); scene.fog=new THREE.Fog('#bfe6fa',420,1500);
+const cam=new THREE.PerspectiveCamera(70,1,0.5,4000);
+scene.add(new THREE.HemisphereLight('#e8f2ff','#c9b8c8',1.75));
+const sun=new THREE.DirectionalLight('#fff2d8',2.1); sun.position.set(-260,420,190); sun.castShadow=true;
+sun.shadow.mapSize.set(4096,4096); Object.assign(sun.shadow.camera,{left:-300,right:300,top:300,bottom:-300,near:50,far:1100}); sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.4;
+scene.add(sun,sun.target);
+// Motif de tenons calculé en repère local, comme les SurfaceType de Roblox (approximation)
+function matiere(neon,transp){
+  const m=neon?new THREE.MeshBasicMaterial():new THREE.MeshLambertMaterial();
+  if(transp){m.transparent=true;m.opacity=1-transp;m.depthWrite=false}
+  if(neon) return m;
+  m.onBeforeCompile=s=>{
+    s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
+      attribute float motif; varying float vM; varying vec3 vP; varying vec3 vN2;`)
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+      vec3 ech=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+      vP=(position+0.5)*ech; vN2=normal; vM=motif;`);
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+      varying float vM; varying vec3 vP; varying vec3 vN2;`)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+      vec2 uv=abs(vN2.y)>.5?vP.xz:(abs(vN2.x)>.5?vP.zy:vP.xy);
+      float net=clamp(1.-max(length(dFdx(uv)),length(dFdy(uv)))*2.2,0.,1.);
+      vec2 q=fract(uv)-.5; float mm=abs(vN2.y)>.5?mod(vM,10.):floor(vM/10.); float k=0.;
+      if(mm>.5&&mm<1.5){float d=length(q);k=smoothstep(.36,.31,d)*.07-smoothstep(.40,.36,d)*smoothstep(.31,.35,d)*(q.y*.55+.10);}
+      else if(mm>1.5&&mm<2.5){vec2 c=floor(uv);float d=length(q);float p=mod(c.x+c.y,2.);k=(p<.5?1.:-1.)*smoothstep(.37,.31,d)*.075-smoothstep(.42,.37,d)*smoothstep(.31,.36,d)*.09;}
+      else if(mm>2.5&&mm<3.5){float d=min(abs(q.x-q.y),abs(q.x+q.y));k=-smoothstep(.09,.05,d)*.11;}
+      else if(mm>3.5){vec2 a=abs(q);k=-smoothstep(.33,.29,max(a.x,a.y))*.07;}
+      diffuseColor.rgb*=1.+k*net;`);
+  };
+  return m;
+}
+const box=new THREE.BoxGeometry(1,1,1);
+const CODE={Smooth:0,Studs:1,Universal:2,Weld:3,Inlet:4};
+const textes=[];
+window.charger=async(url)=>{
+  const d=await (await fetch(url)).json(); const lots={};
+  for(const p of d){ if(p.t>=1) continue; const k=[p.neon?1:0,p.t,p.omb?1:0].join('|'); (lots[k]??=[]).push(p); }
+  const M=new THREE.Matrix4(),c=new THREE.Color();
+  for(const [k,l] of Object.entries(lots)){
+    const [neon,t,omb]=k.split('|').map(Number); const g=box.clone();
+    g.setAttribute('motif',new THREE.InstancedBufferAttribute(new Float32Array(l.map(p=>CODE[p.top]+10*CODE[p.cote])),1));
+    const im=new THREE.InstancedMesh(g,matiere(neon,t),l.length); im.castShadow=!!omb; im.receiveShadow=!neon; im.frustumCulled=false;
+    l.forEach((p,i)=>{const f=p.f,s=p.s; M.set(f[3]*s[0],f[4]*s[1],f[5]*s[2],f[0], f[6]*s[0],f[7]*s[1],f[8]*s[2],f[1], f[9]*s[0],f[10]*s[1],f[11]*s[2],f[2], 0,0,0,1);
+      im.setMatrixAt(i,M); c.setRGB(...p.r,THREE.SRGBColorSpace); im.setColorAt(i,c);});
+    if(t) im.renderOrder=2; scene.add(im);
+  }
+  for(const p of d) if(p.texte){ // texte sur la face avant (-Z local)
+    const cv=document.createElement('canvas'),e=48; cv.width=p.s[0]*e; cv.height=p.s[1]*e; const x=cv.getContext('2d');
+    x.fillStyle=`rgb(${p.texte.c.map(v=>v*255|0)})`; let h=cv.height*.82; x.font=`900 ${h}px "DejaVu Sans",sans-serif`; const w=x.measureText(p.texte.t).width; if(w>cv.width*.92) h*=cv.width*.92/w;
+    x.font=`900 ${h}px "DejaVu Sans",sans-serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(p.texte.t,cv.width/2,cv.height*.54);
+    const tx=new THREE.CanvasTexture(cv); tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=8;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(p.s[0],p.s[1]),new THREE.MeshBasicMaterial({map:tx,transparent:true}));
+    const f=p.f; m.matrixAutoUpdate=false;
+    m.matrix.set(f[3],f[4],f[5],f[0],f[6],f[7],f[8],f[1],f[9],f[10],f[11],f[2],0,0,0,1).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeTranslation(0,0,p.s[2]/2+0.06)); scene.add(m);
+  }
+  ren.shadowMap.needsUpdate=true; return d.length;
+};
+// silhouette d'un joueur de 5 studs, pour l'échelle
+window.joueur=(x,y,z,a=0)=>{const g=new THREE.Group();const b=(w,h,d,px,py,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(px,py,0);m.castShadow=true;g.add(m)};
+ b(.95,2,.95,-.5,1,'#3a4a8c');b(.95,2,.95,.5,1,'#3a4a8c');b(2,2,1,0,3,'#ffd454');b(.95,2,.95,-1.5,3,'#f3b98c');b(.95,2,.95,1.5,3,'#f3b98c');b(1.25,1.2,1.2,0,4.6,'#f3b98c');g.position.set(x,y,z);g.rotation.y=a*Math.PI/180;scene.add(g);ren.shadowMap.needsUpdate=true;};
+window.vue=(w,h,dpr,p,t,fov=70,ortho=0)=>{ren.setPixelRatio(dpr);ren.setSize(w,h);let c=cam;
+ if(ortho){c=new THREE.OrthographicCamera(-ortho*w/h,ortho*w/h,ortho,-ortho,1,2000);c.up.set(0,0,-1);const f=scene.fog;scene.fog=null;c.position.set(...p);c.lookAt(...t);ren.render(scene,c);scene.fog=f;return}
+ cam.fov=fov;cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.set(...p);cam.lookAt(...t);ren.render(scene,cam)};
+window.pret=true;
+</script>

@@ -1,0 +1,268 @@
+{
+ "nodes": [
+  {
+   "id": "a474219e5e9503c8",
+   "type": "group",
+   "x": -1180,
+   "y": -420,
+   "width": 980,
+   "height": 860,
+   "label": "1. Une bonne map",
+   "color": "4"
+  },
+  {
+   "id": "88069f4e45ea28c2",
+   "type": "group",
+   "x": 480,
+   "y": -420,
+   "width": 720,
+   "height": 860,
+   "label": "2. Le niveau 3D",
+   "color": "5"
+  },
+  {
+   "id": "ce552f91e9dc7913",
+   "type": "group",
+   "x": -1180,
+   "y": 560,
+   "width": 980,
+   "height": 320,
+   "label": "3. Méthode",
+   "color": "3"
+  },
+  {
+   "id": "3e399c46e9652dad",
+   "type": "group",
+   "x": 480,
+   "y": 560,
+   "width": 1060,
+   "height": 320,
+   "label": "4. Ma map",
+   "color": "1"
+  },
+  {
+   "id": "fa25baee7bacec5c",
+   "type": "text",
+   "x": -120,
+   "y": -60,
+   "width": 520,
+   "height": 260,
+   "text": "# Une bonne map Roblox\n\nOù suis-je ? Où puis-je aller ? Pourquoi irais-je ?\n\n**La forme d'abord, la beauté ensuite.**",
+   "color": "6"
+  },
+  {
+   "id": "b29814cf5792e684",
+   "type": "file",
+   "x": -120,
+   "y": -420,
+   "width": 520,
+   "height": 300,
+   "file": "images/01-vue-aerienne.jpg"
+  },
+  {
+   "id": "b3a11199b23284b0",
+   "type": "file",
+   "x": -1140,
+   "y": -360,
+   "width": 300,
+   "height": 220,
+   "file": "01 - Une bonne map/Les 10 principes d'une bonne map.md"
+  },
+  {
+   "id": "1215964c3b27241c",
+   "type": "file",
+   "x": -820,
+   "y": -360,
+   "width": 300,
+   "height": 220,
+   "file": "01 - Une bonne map/Repères et lignes de vue.md"
+  },
+  {
+   "id": "2e55f7b18423d8a3",
+   "type": "file",
+   "x": -500,
+   "y": -360,
+   "width": 300,
+   "height": 220,
+   "file": "01 - Une bonne map/Chemins et circulation.md"
+  },
+  {
+   "id": "a7a0db52c10381ef",
+   "type": "file",
+   "x": -1140,
+   "y": -100,
+   "width": 300,
+   "height": 220,
+   "file": "01 - Une bonne map/La première minute.md"
+  },
+  {
+   "id": "b5077ca7c0587f80",
+   "type": "file",
+   "x": -820,
+   "y": -100,
+   "width": 300,
+   "height": 220,
+   "file": "01 - Une bonne map/Échelle et mesures.md"
+  },
+  {
+   "id": "26a7278778583632",
+   "type": "file",
+   "x": -500,
+   "y": -100,
+   "width": 300,
+   "height": 220,
+   "file": "01 - Une bonne map/Relief, lumière et couleur.md"
+  },
+  {
+   "id": "21691917b7a03830",
+   "type": "file",
+   "x": -1140,
+   "y": 160,
+   "width": 940,
+   "height": 240,
+   "file": "01 - Une bonne map/Ce que font les maps populaires.md"
+  },
+  {
+   "id": "9afd6e9ee3f937bf",
+   "type": "file",
+   "x": 520,
+   "y": -360,
+   "width": 300,
+   "height": 220,
+   "file": "02 - Le niveau 3D/Quel niveau 3D faut-il.md"
+  },
+  {
+   "id": "59bb9118e189eacb",
+   "type": "file",
+   "x": 850,
+   "y": -360,
+   "width": 300,
+   "height": 220,
+   "file": "02 - Le niveau 3D/Parts, MeshParts et unions.md"
+  },
+  {
+   "id": "0eaced237e93f9c2",
+   "type": "file",
+   "x": 520,
+   "y": -100,
+   "width": 300,
+   "height": 220,
+   "file": "02 - Le niveau 3D/Budgets techniques.md"
+  },
+  {
+   "id": "e35b0df6da9cac17",
+   "type": "file",
+   "x": 850,
+   "y": -100,
+   "width": 300,
+   "height": 220,
+   "file": "02 - Le niveau 3D/Textures et matériaux.md"
+  },
+  {
+   "id": "68ddf720b7bbb6a9",
+   "type": "file",
+   "x": 520,
+   "y": 160,
+   "width": 300,
+   "height": 220,
+   "file": "02 - Le niveau 3D/Optimisation et streaming.md"
+  },
+  {
+   "id": "fe27fa7bc12da82b",
+   "type": "file",
+   "x": 850,
+   "y": 160,
+   "width": 300,
+   "height": 220,
+   "file": "02 - Le niveau 3D/Apprendre Blender pour Roblox.md"
+  },
+  {
+   "id": "ddadcfba723bb002",
+   "type": "file",
+   "x": -1140,
+   "y": 620,
+   "width": 300,
+   "height": 220,
+   "file": "03 - Méthode/Méthode pas à pas.md"
+  },
+  {
+   "id": "0a19a661e10c2062",
+   "type": "file",
+   "x": -820,
+   "y": 620,
+   "width": 300,
+   "height": 220,
+   "file": "03 - Méthode/Questions de playtest.md"
+  },
+  {
+   "id": "6e3975122dc6fd9e",
+   "type": "file",
+   "x": -500,
+   "y": 620,
+   "width": 300,
+   "height": 220,
+   "file": "03 - Méthode/Checklist avant publication.md"
+  },
+  {
+   "id": "200c6979187c99d9",
+   "type": "file",
+   "x": 520,
+   "y": 620,
+   "width": 300,
+   "height": 220,
+   "file": "04 - Ma map/Visite guidée des Îles du Phare.md"
+  },
+  {
+   "id": "cf6ad6c4eb4c0283",
+   "type": "file",
+   "x": 860,
+   "y": 620,
+   "width": 300,
+   "height": 220,
+   "file": "04 - Ma map/Ouvrir et modifier la map.md"
+  },
+  {
+   "id": "2ca0c3e91e2de581",
+   "type": "file",
+   "x": 1200,
+   "y": 620,
+   "width": 300,
+   "height": 220,
+   "file": "04 - Ma map/Contrôles effectués.md"
+  }
+ ],
+ "edges": [
+  {
+   "id": "73fad525735f552b",
+   "fromNode": "fa25baee7bacec5c",
+   "fromSide": "left",
+   "toNode": "a474219e5e9503c8",
+   "toSide": "right",
+   "label": "quoi viser"
+  },
+  {
+   "id": "301050a4c06d4c3e",
+   "fromNode": "fa25baee7bacec5c",
+   "fromSide": "right",
+   "toNode": "88069f4e45ea28c2",
+   "toSide": "left",
+   "label": "avec quoi"
+  },
+  {
+   "id": "9b7da84ae72c2976",
+   "fromNode": "fa25baee7bacec5c",
+   "fromSide": "bottom",
+   "toNode": "ce552f91e9dc7913",
+   "toSide": "right",
+   "label": "comment"
+  },
+  {
+   "id": "aa393d6b6fc83465",
+   "fromNode": "fa25baee7bacec5c",
+   "fromSide": "bottom",
+   "toNode": "3e399c46e9652dad",
+   "toSide": "left",
+   "label": "un exemple"
+  }
+ ]
+}
