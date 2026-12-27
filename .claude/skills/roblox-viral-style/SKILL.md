@@ -1,9 +1,11 @@
 ---
 name: roblox-viral-style
-description: Crée des mobs, œufs et maps Roblox dans le style « studs / tenons » des jeux viraux de 2025-2026 (Steal An Egg, Snipe For Animals, Steal a Brainrot, Grow a Garden) avec des créatures originales. Fournit la recherche de style, les palettes mesurées, une boîte à outils Blender/Python qui sort des .glb et des places .rbxl, les textures de tenons et les scripts Luau. À utiliser dès que l'utilisateur demande un mob, un animal, un pet, un gardien, un œuf, une map, un couloir de biomes, un stand de tir, un simulateur ou un tycoon Roblox « comme les jeux viraux », « style studs », « style Steal An Egg », « style Snipe For Animals », « tir à distance sur un animal », ou un viral Roblox game style / studded map / studded pet. Ne pas utiliser pour un jeu que l'utilisateur veut lisse et sans tenons.
+description: Boîte à outils technique (scripts Blender/Python et Luau) qui fabrique des fichiers Roblox à tenons - mobs et œufs en .glb, places .rbxl, textures, aperçus. À utiliser seulement quand l'utilisateur demande explicitement de produire ces fichiers. Pour savoir comment concevoir une map ou un mob, utiliser d'abord roblox-map-virale ou roblox-mobs-viraux.
 ---
 
 # Style des jeux Roblox viraux à tenons
+
+> Ce skill est l'atelier. Les règles de conception sont dans `roblox-map-virale` et `roblox-mobs-viraux` : les lire d'abord, et ne lancer les scripts que si l'utilisateur veut des fichiers.
 
 Le but : produire des mobs et des maps qu'on croirait sortis d'un de ces jeux, **sans rien copier**. On reprend les règles de style (formes, couleurs, tenons, composition), jamais les modèles, noms, logos ou images d'un jeu existant.
 
