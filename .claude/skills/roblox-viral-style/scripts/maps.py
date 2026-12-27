@@ -33,12 +33,12 @@ def couloir():
     S.group = "Hub"; S.checker("Sol", -HW, HW, 0, HH, 0, g1, g2)
     wall(0, -4, 2 * HW + 16, 8, WH, w1, w2, cap, (0, 1))
     for s in (-1, 1): wall(s * (HW + 4), HH / 2, 8, HH, WH, w1, w2, cap, (-s, 0)); wall(s * ((HW + W + 8) / 2 + .3), HH + 3.7, HW - W + 7.4, 8, WH, w1, w2, cap, (0, -1))
-    S.box("LigneSure", (0, HH - 5, .1), (2 * W, 1.4, .3), "#e8262d", mat="glow"); S.box("BandeSure", (0, HH - 9, .06), (2 * W, 6, .2), "#ffffff", mat="smooth"); S.label("ZONE SURE", (0, HH - 9, 5), "#ffffff", 4)
+    S.box("LigneSure", (0, HH - 5, .1), (2 * W, 1.4, .3), "#e8262d", mat="glow"); S.box("BandeSure", (0, HH - 9, .06), (2 * W, 6, .2), "#ffffff", mat="smooth"); S.label("ZONE SÛRE", (0, HH - 9, 5), "#ffffff", 4)
     # enclos : 3 de chaque cote, tapis de course et panneau devant
     pets = (("Poule", "Renard"), ("Ourson", "Grenouille"), ("Renard", "Ourson"), ("Grenouille", "Poule"), ("Ourson", "Renard"), ("Poule", "Grenouille"))
     for i in range(6):
         s = -1 if i < 3 else 1; yc = 32 + (i % 3) * 54; S.group = f"Enclos{i + 1}"; x0, x1 = sorted((s * 60, s * 106)); fence(S, x0, x1, yc - 21, yc + 21, 0, "#4e3941", "#b8561c", gap=("x1" if s < 0 else "x0", yc, 13))
-        panneau(S, s * 57, yc + 12, 0, 9, 6, "#26304c", "#33406a", "#e5322f", "OEUF : $1K", rz=90 * s); tapis(S, s * 45, yc - 6, s, ("#dfe4f2", "#8fc4ec") if i % 3 == 0 else ("#f5b81f", "#6b4a16") if i % 3 == 1 else ("#4a7fe0", "#1d3f96"))
+        panneau(S, s * 57, yc + 12, 0, 9, 6, "#26304c", "#33406a", "#e5322f", "ŒUF : $1K", rz=90 * s); tapis(S, s * 45, yc - 6, s, ("#dfe4f2", "#8fc4ec") if i % 3 == 0 else ("#f5b81f", "#6b4a16") if i % 3 == 1 else ("#4a7fe0", "#1d3f96"))
         for j, p in enumerate(pets[i]): S.mob("glb", p, (s * (74 + 18 * j), yc + (-8 if j else 7), 0), 90 * s + (40 if j else -30), 1); 
         S.mob("oeuf", pets[i][0], (s * 97, yc + 10, 0), 0)
     S.group = "Boutiques"; awning(S, -26, 14, 0, 18, 9, "#f7c92b", label="TRAINEES", lab_col="#ffe14a"); awning(S, 26, 14, 0, 18, 9, "#e5322f", label="VENDRE", lab_col="#ff5a52"); machine(S, 0, 13, 0)
