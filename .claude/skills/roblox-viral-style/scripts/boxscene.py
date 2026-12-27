@@ -2,6 +2,8 @@
 La meme liste donne l'apercu Blender ET la place Roblox (.rbxlx), donc l'image montre bien ce qui est dans le fichier."""
 import math, random, base64, struct
 from xml.sax.saxutils import escape
+import bpy  # a charger avant mathutils
+import numpy as np
 from mathutils import Vector, Matrix, Euler
 from studkit import Builder, STUD, PLAIN, GLOW, rgb, shade, greedy
 
@@ -39,6 +41,42 @@ class Scene:
 
     def mob(self, kind, name, pos, rz=0, scale=1.0, **k):
         self.spots.append(dict(kind=kind, name=name, pos=tuple(pos), rz=rz, scale=scale, **k))
+
+    # ---------------------------------------------------------------- controle
+    def faces_confondues(self, tol=.004, aire=.3):
+        """Paires de pieces de couleurs differentes dont une face visible est au meme endroit : elles scintillent dans Roblox."""
+        P = [p for p in self.parts if not any(p["rot"]) and p["tr"] < 1]; c, s = (np.array([p[k] for p in P], float) for k in ("c", "s")); lo, hi = c - s / 2, c + s / 2; out = []
+        for ax in range(3):
+            u, v = [a for a in range(3) if a != ax]
+            for sens, F in ((1, hi), (-1, lo)):
+                if ax == 2 and sens < 0: continue                         # le dessous ne se voit pas
+                ordre = np.argsort(F[:, ax]); val = F[ordre, ax]
+                for n, i in enumerate(ordre):
+                    m = n + 1
+                    while m < len(ordre) and val[m] - val[n] < tol:
+                        j = ordre[m]; m += 1
+                        if P[i]["color"] == P[j]["color"]: continue
+                        a0, a1 = max(lo[i, u], lo[j, u]), min(hi[i, u], hi[j, u]); b0, b1 = max(lo[i, v], lo[j, v]), min(hi[i, v], hi[j, v])
+                        if a1 - a0 < .05 or b1 - b0 < .05 or (a1 - a0) * (b1 - b0) < aire: continue
+                        vu = 0                                            # la zone commune est-elle cachee par une autre piece ?
+                        for fu in (.1, .5, .9):
+                            for fv in (.1, .5, .9):
+                                q = np.zeros(3); q[ax] = F[i, ax] + sens * .06; q[u] = a0 + (a1 - a0) * fu; q[v] = b0 + (b1 - b0) * fv
+                                vu += not np.any(np.all((lo < q) & (hi > q), axis=1))
+                        if vu: out.append((P[i], P[j], ax, sens, round((a1 - a0) * (b1 - b0), 1)))
+        return out
+
+    def decoller(self, pas=.03, tours=8):
+        """Recule de quelques centiemes de stud la plus grosse piece de chaque paire confondue. A appeler en fin de map."""
+        for _ in range(tours):
+            R = self.faces_confondues()
+            if not R: return self
+            fait = set()
+            for p, q, ax, sens, _a in R:
+                g = max(p, q, key=lambda k: math.prod(k["s"])); cle = (id(g), ax, sens)
+                if cle in fait: continue
+                fait.add(cle); c, t = list(g["c"]), list(g["s"]); t[ax] -= pas; c[ax] -= sens * pas / 2; g["c"], g["s"] = tuple(c), tuple(t)
+        return self
 
     # ---------------------------------------------------------------- Blender
     def to_blender(self, coll=None):

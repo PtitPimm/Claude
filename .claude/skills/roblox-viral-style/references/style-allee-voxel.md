@@ -29,7 +29,7 @@ Mesures employées par la démo (en studs) :
 - **Quai de tir** en haut, bordure à damier jaune et orange, ligne blanche lumineuse. On tire vers le bas, puis le sol remonte : toutes les zones restent visibles.
 - **Falaises** : damier de terre, herbe qui pend de 8, 12, 16 ou 20 studs, jamais deux longueurs égales de suite. Au-dessus, trois terrasses plantées.
 - **Grottes** : ouverture noire en escalier, cadre clair. C'est de là que sortent les animaux ; deux par côté et par zone.
-- **Distances écrites** dans l'allée, grosses, blanches, contour noir.
+- **Distances écrites** dans l'allée (100m, 200m…), grosses, blanches, contour noir, sur une ligne blanche en travers, en alternant gauche et droite.
 - **Arbres** : tronc carré, 4 à 6 dalles de feuillage décalées ; une forme par zone (acacia plat, sapin, arbre mort).
 - **Hub** : 4 enclos au fond, un mannequin d'entraînement devant chacun, armurerie, échoppe, coffre.
 - **Changer toute la palette** à chaque zone (sol, herbe, roche, cadre) : de loin, on doit voir des bandes de couleur nettes.

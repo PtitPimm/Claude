@@ -41,7 +41,7 @@ Les scripts sont dans `scripts/` et marchent ensemble :
 - `studkit.py` : la boîte à outils (blocs chanfreinés, corps lissés, rayures, cornes, flammes, voxels, contour, rendu, export).
 - `mobs_couloir.py`, `mobs_voxel.py` : 8 créatures par famille, à lire comme exemples puis à compléter.
 - `boxscene.py`, `maps.py` : une map = une liste de pavés, qui donne à la fois l'aperçu et le fichier Roblox.
-- `build.py` : les commandes. `finaliser.luau` : contrôle et conversion en `.rbxl`.
+- `build.py` : les commandes. `controle.py` : cherche les faces superposées. `finaliser.luau` : contrôle et conversion en `.rbxl`.
 
 Installation, une fois par session (Python **3.13** exigé par ce paquet `bpy`) :
 
@@ -56,6 +56,7 @@ Commandes (depuis `scripts/`, avec le Python du venv) :
 python build.py planche familiers /chemin/essai.png 1000 420 6   # essai rapide : largeur, hauteur, qualité
 python build.py vue couloir 0 /chemin/vue.png 800 450 5          # vues 0 à 6 (couloir), 0 à 5 (allee)
 python build.py glb /chemin/mobs                                 # tous les mobs, œufs, nid
+python controle.py couloir                                       # doit afficher 0 face confondue
 python build.py place couloir /chemin/xml                        # map en .rbxlx
 lune run finaliser.luau /chemin/xml /chemin/maps ../assets/luau  # contrôle + .rbxl léger
 ```
@@ -77,7 +78,7 @@ lune run finaliser.luau /chemin/xml /chemin/maps ../assets/luau  # contrôle + .
 
 ## 4. Pièges déjà rencontrés
 
-- **Rectangles noirs dans l'aperçu** (et scintillement dans Roblox) : deux faces au même endroit. Décaler d'au moins 0,04 stud.
+- **Rectangles noirs dans l'aperçu** (et scintillement dans Roblox) : deux faces au même endroit. Finir chaque map par `return S.decoller()`, qui les écarte tout seul, puis lancer `controle.py`.
 - **Mob tourné vers un mur** : les créatures regardent vers +Y dans les scripts, soit l'avant (−Z) dans Roblox. Vérifier `rz`.
 - **Image délavée** : trop de soleil. Garder le soleil vers 1,5 et l'ambiance vers 0,8.
 - **Tenons étirés** : ne jamais agrandir un maillage sans refaire les UV. Changer la taille dans le script.

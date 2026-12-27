@@ -53,7 +53,7 @@ def couloir():
         for k, (dx, dy, q) in enumerate(((-26, 26, 1), (-34, 6, .62), (-12, 34, .7), (8, 30, .55))): S.mob("nid", pet, (gx + side * (dx - (32 if nom == "LAC" else 0)), gy + dy, 0), k * 40, q)
         deco_a(S, nom, y0, y1, W, side, R)
     S.group = "Fond"; y = HH + 5 * L; wall(0, y + 4, 2 * W + 16, 8, WH + 12, "#2a2238", "#221b2e", "#8a5cff", (0, -1))
-    return S
+    return S.decoller()
 
 
 def tapis(S, x, y, s, cols):
@@ -187,12 +187,12 @@ def allee():
         for k in range(math.ceil(d / 8)): hh = min(8, d - k * 8); S.box("Herbe", (x, -HY - 1.4, WH - k * 8 - hh / 2), (8, 5 - k + (i % 2) * .6, hh), f[3] if (i + k) % 2 else f[4])
         S.box("Terrasse", (x, -HY - 8.4, WH + 3.1), (8, 14, 8), f[3] if i % 2 else f[4])
     for s in (-1, 1): 
-        S.box("Falaise", (s * (W + HX) / 2, 6, WH / 2 - 8), (HX - W, 12, WH + 16), f[5])
+        S.box("Falaise", (s * (W + HX) / 2, 6, WH / 2 - 8.15), (HX - W - .6, 12, WH + 15.7), f[5])
         for i in range(6):
             x = s * (W + (i + .5) * 8); d = R.choice((8, 12, 16)); 
             for k in range(5):
                 if (i + k) % 2: S.box("Case", (x, .42, WH - (k + .5) * 8), (8, 1, 8), f[6])
-            for k in range(math.ceil(d / 8)): hh = min(8, d - k * 8); S.box("Herbe", (x, 1.4, WH - k * 8 - hh / 2), (8, 5 - k + (i % 2) * .6, hh), f[3] if (i + k) % 2 else f[4])
+            for k in range(math.ceil(d / 8)): hh = min(8, d - k * 8); S.box("Herbe", (x + s * .1 * (i == 0), 1.4, WH - k * 8 - hh / 2), (8 - .2 * (i == 0), 5 - k + (i % 2) * .6, hh), f[3] if (i + k) % 2 else f[4])
     # ligne de tir
     S.group = "LigneDeTir"
     for i in range(24):
@@ -214,6 +214,7 @@ def allee():
             paroi(y0, y1, s * W, s, z, c, z + 50 if bi == 0 else z + 44)
             for yy in (y0 + 30, y0 + 82): grotte(S, s * W, yy, z, s, c[7])
         top = (z + 50 if bi == 0 else z + 44)
+        yd = y0 + L - 7; S.box("LigneDistance", (0, yd, z + .07), (2 * W, 1.6, .24), "#ffffff", mat="smooth", collide=False); S.label(f"{(bi + 1) * 100}m", (15 * (1 if bi % 2 else -1), yd - 2, z + 4.5), "#ffffff", 8)      # repere de distance
         kind, col, tr, fr = {"FERME": ("feuillu", "#5be01f", "#8a3f17", "#ffd52b"), "FORET": ("feuillu", "#a83aa0", "#f1ede6", None), "SAVANE": ("acacia", "#8fc42e", "#8a5228", None), "MARAIS": ("feuillu", "#2f8f4d", "#4f4030", None),
                              "NEIGE": ("sapin", "#bfe6ff", "#6a4326", None), "HANTE": ("mort", "#1c1426", "#1c1426", None), "VOLCAN": ("mort", "#241a22", "#241a22", None)}[nom]
         for s in (-1, 1):
@@ -222,7 +223,7 @@ def allee():
         petits(S, nom, y0, z, W, R)
         for k, a in enumerate(c[8]): S.mob("voxel", a, (((-1) ** k) * (6 + 5 * (k % 3)) + (4 if k % 3 == 0 else -4), y0 + 16 + k * (L - 34) / max(1, len(c[8]) - 1), z), 180 + (-1) ** k * 38, {"Dragon": 1.2}.get(a, 1.0))
     S.group = "Fond"; y = 2 + len(BIOMES_B) * L; S.box("MurFond", (0, y + 6, 40), (2 * W + 24, 12, 110), "#2e2129"); S.label("TIRE SUR UN ANIMAL !", (0, 40, 44), "#ffffff", 7)
-    return S
+    return S.decoller()
 
 
 def petits(S, nom, y0, z, W, R):
