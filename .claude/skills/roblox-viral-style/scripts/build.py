@@ -20,7 +20,7 @@ def texte(l, cam):
     if FONT: c.font = bpy.data.fonts.load(FONT, check_existing=True)
     for k, (col, off, dz) in enumerate(((l["color"], 0, .12), ((8, 8, 12), l["size"] * .05, 0))):
         d = c if k == 0 else c.copy(); d.offset = off; d.materials.clear(); m = bpy.data.materials.new("t"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); e = nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = lin(col); o = nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(e.outputs[0], o.inputs[0]); d.materials.append(m)
-        ob = bpy.data.objects.new("t", d); q = (cam.location - Vector(l["pos"])).to_track_quat("Z", "Y"); ob.rotation_mode = "QUATERNION"; ob.rotation_quaternion = q; ob.location = Vector(l["pos"]) + q @ Vector((0, 0, dz)); bpy.context.scene.collection.objects.link(ob); ob.visible_shadow = False
+        ob = bpy.data.objects.new("t", d); q = (Matrix.Rotation(math.radians(l["plat"][0]), 3, "Z") @ Vector((0, 1, 0)) if l.get("plat") else cam.location - Vector(l["pos"])).to_track_quat("Z", "Y"); ob.rotation_mode = "QUATERNION"; ob.rotation_quaternion = q; ob.location = Vector(l["pos"]) + q @ Vector((0, 0, dz * (.5 if l.get("plat") else 1))); bpy.context.scene.collection.objects.link(ob); ob.visible_shadow = False
 
 
 def voxels_de(s):
@@ -61,7 +61,7 @@ def vue(nom, n, out, w=1280, h=720, sp=16):
     world(("#1e8be6", "#a6dcf4") if nom == "couloir" else ("#0b62ec", "#64b4ff"), sun=1.55, sun_rot=(34, 0, 150) if nom == "couloir" else (27, 0, 165), ambient=.8); render(out, w, h, sp); return len(S.parts)
 
 
-def planche(nom, out, w=1600, h=800, sp=24):
+def planche(nom, out, w=1440, h=540, sp=20):
     reset(); x = 0; H = 0
     G = dict(familiers=("A", ["Poule", "Renard", "Ourson", "Grenouille"], 35), gardiens=("A", ["TRex", "Mammouth", "Poulpe", "Drake"], 48), voxel1=("B", ["Poussin", "Cochon", "Vache", "Champi", "Crocodile"], 35), voxel2=("B", ["Elephant", "Araignee", "Dragon"], 35), variantes=("B", ["Vache", "Vache:Or", "Vache:Argent", "Vache:Rubis"], 35))
     fam, names, ang = G[nom]
@@ -71,10 +71,10 @@ def planche(nom, out, w=1600, h=800, sp=24):
         o.rotation_euler.z = math.radians(-ang); x += r; o.location = (x - cy * s, -cy * c, 0); x += r + 2.5; H = max(H, max(b.z for b in bb))
         if fam == "A" and nom == "familiers": e = A.OEUFS[a]().build(); outline(e, .07); e.location = (x + 1.5, 3, 0); x += 6.5
     g = Builder("sol", 1.0 if fam == "A" else 2.0); c1, c2 = ("#8fdc3a", "#99e83f") if fam == "A" else ("#43eb15", "#58ff1c")
-    for i in range(-16, int(x / 8) + 16):
-        for j in range(-14, 9): g.box((i * 8 + 4, j * 8 + 4, -.5), (8, 8, 1), c1 if (i + j) % 2 else c2)
+    for i in range(-26, int(x / 8) + 26):
+        for j in range(-44, 9): g.box((i * 8 + 4, j * 8 + 4, -.5), (8, 8, 1), c1 if (i + j) % 2 else c2)
     g.build(0); p = A.perso().build(); p.location = (-4, 4, 0); outline(p, .06); W = x + 6
-    world(("#2f8fe0", "#a8dcf5") if fam == "A" else ("#0b68f0", "#5fb0ff"), sun=1.8, sun_rot=(48, 0, 150), ambient=.68); camera((x / 2 - 2, W * .95 + H * .8, H * .8 + W * .2), (x / 2 - 2, 0, H * .4), 48); render(out, w, h, sp)
+    world(("#2f8fe0", "#a8dcf5") if fam == "A" else ("#0b68f0", "#5fb0ff"), sun=1.8, sun_rot=(48, 0, 150), ambient=.68); cx = x / 2 - 3.5; D = max(W * 1.08, H * 1.3 * w / h) / (2 * math.tan(math.radians(17))); camera((cx, D, H * .5 + D * .24), (cx, 0, H * .46), 34); render(out, w, h, sp)      # cadre serre sur les mobs
 
 
 def glb(d):
@@ -101,7 +101,7 @@ def place(nom, d):
 
 
 def apercus(d, lot):
-    J = [(vue, ("couloir", i, "map_couloir_%d.png" % (i + 1), 1600, 900, 20)) for i in range(7)] + [(vue, ("allee", i, "map_allee_%d.png" % (i + 1), 1600, 900, 20)) for i in range(6)] + [(planche, (n, "planche_%s.png" % n, 1600, 800, 20)) for n in ("familiers", "gardiens", "voxel1", "voxel2", "variantes")]
+    J = [(planche, (n, "planche_%s.png" % n, 1440, 540, 16)) for n in ("familiers", "gardiens", "voxel1", "voxel2", "variantes")] + [(vue, ("couloir", i, "map_couloir_%d.png" % (i + 1), 1280, 720, 14)) for i in range(7)] + [(vue, ("allee", i, "map_allee_%d.png" % (i + 1), 1280, 720, 14)) for i in range(6)]
     k, n = map(int, lot.split("/")); os.makedirs(d, exist_ok=True)
     for f, a in J[k::n]: a = list(a); i = 2 if f is vue else 1; a[i] = os.path.join(d, a[i]); f(*a); print("fait", a[i], flush=True)
 

@@ -62,6 +62,7 @@ def lapin_voxel():
 
 - `S.on(nom, x, y, z, taille, couleur)` pose un pavé **sur** la hauteur z ; `S.box` le centre.
 - `S.checker(...)` sol à damier ; `fence`, `awning`, `panneau` : clôture, échoppe, panneau d'amélioration.
+- `S.label(texte, pos, couleur, taille)` : texte flottant qui suit la caméra. `S.ecrit(texte, pos, rz, largeur, hauteur, couleur)` : texte à plat sur un panneau.
 - `S.group = "Biome_X"` range les pièces dans un dossier du même nom dans Roblox.
 - `S.mob(genre, nom, position, rz, échelle)` ; genre = `glb`, `oeuf`, `nid` ou `voxel`.
 - Changer la graine de `Scene(nom, tenon, graine)` change les tirages au hasard, sans perdre la reproductibilité.

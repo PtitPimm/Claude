@@ -10,7 +10,7 @@ Observé sur des images de vidéos publiques, puis reproduit dans `mobs_voxel.py
 - Œil : 1 à 2 cubes noirs et 1 cube blanc.
 - Aplats très saturés ; motifs francs (taches, rayures, tapis de selle), pas de dégradé.
 - Pattes de 2 × 2 ou 3 × 3, bien séparées, visibles de loin.
-- **Variantes** : même mob repeint en une seule teinte (Or, Argent, Rubis) en gardant clair et foncé (`variante()`). Beaucoup de contenu pour presque aucun travail.
+- **Variantes** : même mob repeint en une seule teinte (Or, Argent, Rubis) en gardant clair, foncé et les **yeux noirs** (`variante()`). Beaucoup de contenu pour presque aucun travail.
 - **Œuf** : même grille de cubes, les 3 couleurs dominantes de l'animal en bandes ondulées (automatique).
 
 ## La map

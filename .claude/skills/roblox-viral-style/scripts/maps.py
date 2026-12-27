@@ -72,7 +72,7 @@ def machine(S, x, y, z):
     S.box("Tuyau", (x - 7.3, y, z + 6), (1.6, 3, 7), "#e2434b"); S.label("MACHINE A FUSION", (x, y + 2, z + 21), "#5fc2ff", 3.2); S.label("?", (x, y + 5.4, z + 7), "#2b62e8", 5)
 
 
-def panneau_bois(S, x, y, v): S.on("Pied", x, y, 0, (1.8, 1.4, 3), "#a9501f"); S.on("Planche", x, y, 2.6, (10, 1.5, 5), "#b85a22"); S.label(v + " conseillé", (x, y - 3.2, 5.6), "#d8ff3a", 1.7)
+def panneau_bois(S, x, y, v): S.on("Pied", x, y, 0, (1.8, 1.4, 3), "#a9501f"); S.on("Planche", x, y, 2.6, (10, 1.5, 5), "#b85a22"); S.ecrit(v + "\nconseillé", (x, y - .83, 5.1), 180, 9, 4.4, "#d8ff3a")
 
 
 def deco_a(S, nom, y0, y1, W, side, R):

@@ -53,7 +53,7 @@ python3.13 -m venv "$TRAVAIL/venv" && "$TRAVAIL/venv/bin/pip" install bpy pillow
 Commandes (depuis `scripts/`, avec le Python du venv) :
 
 ```bash
-python build.py planche familiers /chemin/essai.png 1000 500 6   # essai rapide : largeur, hauteur, qualité
+python build.py planche familiers /chemin/essai.png 1000 420 6   # essai rapide : largeur, hauteur, qualité
 python build.py vue couloir 0 /chemin/vue.png 800 450 5          # vues 0 à 6 (couloir), 0 à 5 (allee)
 python build.py glb /chemin/mobs                                 # tous les mobs, œufs, nid
 python build.py place couloir /chemin/xml                        # map en .rbxlx
@@ -81,6 +81,7 @@ lune run finaliser.luau /chemin/xml /chemin/maps ../assets/luau  # contrôle + .
 - **Mob tourné vers un mur** : les créatures regardent vers +Y dans les scripts, soit l'avant (−Z) dans Roblox. Vérifier `rz`.
 - **Image délavée** : trop de soleil. Garder le soleil vers 1,5 et l'ambiance vers 0,8.
 - **Tenons étirés** : ne jamais agrandir un maillage sans refaire les UV. Changer la taille dans le script.
+- **Texte coupé par un panneau** : un texte flottant traverse le bois dès qu'on le regarde de biais. Sur un panneau, utiliser `S.ecrit`, pas `S.label`.
 - **Trop de contours** : Roblox affiche au plus 255 `Highlight` à la fois. En réserver aux mobs.
 
 ## 5. Mettre dans Roblox Studio

@@ -28,8 +28,14 @@ class Scene:
             for j in range(ny):
                 if (i + j) % 2: self.box("Case", (x0 + (i + .5) * cell, y0 + (j + .5) * cell, z - .5 + .04), (cell - .04, cell - .04, 1), dark)
 
-    def label(self, text, pos, color="#ffffff", size=3.0, sub=None):
+    def label(self, text, pos, color="#ffffff", size=3.0):
+        """texte flottant, toujours tourne vers la camera"""
         self.labels.append(dict(text=text, pos=tuple(pos), color=rgb(color), size=size, group=self.group))
+
+    def ecrit(self, text, pos, rz, w, h, color="#ffffff"):
+        """texte a plat sur un panneau, dans un cadre w x h. rz = 0 : lisible depuis +Y ; \\n = nouvelle ligne"""
+        L = text.split("\n"); size = min(h / len(L) * .8, w / (max(map(len, L)) * .52))
+        self.labels.append(dict(text=text, pos=tuple(pos), color=rgb(color), size=size, group=self.group, plat=(rz, w, h)))
 
     def mob(self, kind, name, pos, rz=0, scale=1.0, **k):
         self.spots.append(dict(kind=kind, name=name, pos=tuple(pos), rz=rz, scale=scale, **k))
@@ -62,11 +68,14 @@ class Scene:
         for p in self.parts: groups.setdefault(p["group"], []).append(part(p["name"], p["c"], p["s"], p["color"], eul(p["rot"]), p["mat"], p["tr"], p["collide"]))
         for l in self.labels:
             r, g, b_ = (v / 255 for v in l["color"]); w = l["size"] * max(4, len(l["text"])) * .75
-            ui = (f'<Item class="BillboardGui" referent="{ref()}"><Properties><string name="Name">Etiquette</string><UDim2 name="Size"><XS>{w:.1f}</XS><XO>0</XO><YS>{l["size"]:.1f}</YS><YO>0</YO></UDim2><bool name="AlwaysOnTop">false</bool><float name="MaxDistance">400</float></Properties>'
+            plat = l.get("plat")
+            cadre = (f'<Item class="SurfaceGui" referent="{ref()}"><Properties><string name="Name">Etiquette</string><token name="Face">5</token><token name="SizingMode">1</token><float name="PixelsPerStud">40</float></Properties>' if plat else
+                     f'<Item class="BillboardGui" referent="{ref()}"><Properties><string name="Name">Etiquette</string><UDim2 name="Size"><XS>{w:.1f}</XS><XO>0</XO><YS>{l["size"]:.1f}</YS><YO>0</YO></UDim2><bool name="AlwaysOnTop">false</bool><float name="MaxDistance">400</float></Properties>')
+            ui = (cadre +
                   f'<Item class="TextLabel" referent="{ref()}"><Properties><string name="Name">Texte</string><string name="Text">{escape(l["text"])}</string><bool name="TextScaled">true</bool><float name="BackgroundTransparency">1</float><UDim2 name="Size"><XS>1</XS><XO>0</XO><YS>1</YS><YO>0</YO></UDim2>'
                   f'<Color3 name="TextColor3"><R>{r:.4f}</R><G>{g:.4f}</G><B>{b_:.4f}</B></Color3><Font name="FontFace"><Family><url>rbxasset://fonts/families/FredokaOne.json</url></Family><Weight>400</Weight><Style>Normal</Style></Font></Properties>'
                   f'<Item class="UIStroke" referent="{ref()}"><Properties><string name="Name">Contour</string><Color3 name="Color"><R>0</R><G>0</G><B>0</B></Color3><float name="Thickness">3</float></Properties></Item></Item></Item>')
-            t = part("Etiquette_" + l["text"][:20], l["pos"], (1, 1, 1), (255, 255, 255), Matrix.Identity(3), "smooth", 1, False)
+            t = part("Etiquette_" + l["text"][:20].replace("\n", " "), l["pos"], (plat[1], .1, plat[2]) if plat else (1, 1, 1), (255, 255, 255), eul((0, 0, plat[0] if plat else 0)), "smooth", 1, False)
             groups.setdefault(l["group"], []).append(t[:-len("</Item>")] + ui + "</Item>")
         ws = "".join(folder("Folder", g, "".join(ps)) for g, ps in groups.items())
         mobs = []
@@ -136,4 +145,4 @@ def panneau(S, x, y, z, w, h, frame, fill, btn, lines, rz=0):
     for sx in (-1, 1): S.box("Montant", P(sx * w / 2, 0, (h + 2.4) / 2), (1.5, 1.5, h + 2.4), frame, (0, 0, rz))
     S.box("Traverse", P(0, 0, h + 2), (w + 3, 1.8, 1.2), frame, (0, 0, rz)); S.box("Traverse", P(0, 0, 2.2), (w - 1.5, 1.3, 1), frame, (0, 0, rz)); S.box("Fond", P(0, 0, h / 2 + 2.05), (w - 1.5, .7, h - 1.2), fill, (0, 0, rz))
     S.box("Bouton", P(0, .5, 3.7), (w - 4, .5, 1.5), btn, (0, 0, rz), mat="smooth")
-    if lines: S.label(lines, P(0, 1.5, h / 2 + 3), "#ffffff", 1.35)
+    if lines: S.ecrit(lines, P(0, .45, h / 2 + 2.95), rz, w - 2, h - 3.6)

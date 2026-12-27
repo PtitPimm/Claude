@@ -127,6 +127,7 @@ def variante(v, nom):
     from studkit import rgb
     a, b = (rgb(c) for c in VAR[nom]); o = Vox()
     for k, c in v.items():
+        if c == K: o[k] = K; continue          # les yeux restent noirs : c'est eux qui donnent la vie
         base = c[0] if isinstance(c, tuple) and len(c) == 2 else c; r = rgb(base); l = round((.3 * r[0] + .59 * r[1] + .11 * r[2]) / 255 * 3) / 3; l = .35 + .65 * l
         o[k] = tuple(int(b[i] + (a[i] - b[i]) * l) for i in range(3))
     return o

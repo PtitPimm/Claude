@@ -11,10 +11,10 @@
 
 ## Ce que dit la documentation officielle
 
-- 20 000 triangles au plus par maillage ; formats `.fbx`, `.gltf`, `.glb`, `.obj` ([maillages](https://create.roblox.com/docs/art/modeling/specifications), [importeur 3D](https://create.roblox.com/docs/studio/importer)).
-- `MaterialVariant` : `ColorMap` et `NormalMap` ne se modifient que depuis Studio (barre de commande ou plugin), pas depuis un script de jeu ([référence](https://create.roblox.com/docs/reference/engine/classes/MaterialVariant)).
-- 255 `Highlight` au plus en même temps ([référence](https://create.roblox.com/docs/reference/engine/classes/Highlight)).
-- Le texte source de ces pages est dans le dépôt [Roblox/creator-docs](https://github.com/Roblox/creator-docs).
+- 20 000 triangles au plus par maillage ; formats `.fbx`, `.gltf`, `.glb`, `.obj` ([maillages](https://github.com/Roblox/creator-docs/blob/main/content/en-us/art/modeling/specifications.md), [importeur 3D](https://github.com/Roblox/creator-docs/blob/main/content/en-us/studio/importer.md)).
+- `MaterialVariant` : `ColorMap` et `NormalMap` ne se modifient que depuis Studio (barre de commande ou plugin), pas depuis un script de jeu ([référence](https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/engine/classes/MaterialVariant.yaml)).
+- 255 `Highlight` au plus en même temps ([référence](https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/engine/classes/Highlight.yaml)).
+- Unité d'import par défaut : le stud. Pivot du modèle placé à l'origine de la scène, donc sous les pieds du mob ([importeur 3D](https://github.com/Roblox/creator-docs/blob/main/content/en-us/studio/importer.md)).
 
 ## Si quelque chose cloche
 
@@ -22,7 +22,7 @@
 |---|---|
 | Mob tout blanc ou gris | réimporter avec « Ignore Vertex Colors » décoché |
 | Mob qui regarde du mauvais côté | tourner le repère `Emplacement_…` de 180°, relancer le script |
-| Mob trop petit ou trop grand | unité de l'importeur sur « Stud » ; l'attribut `Echelle` du repère règle le reste |
+| Mob trop petit ou trop grand | « Scale Unit » de l'importeur sur « Studs » ; l'attribut `Echelle` du repère règle le reste |
 | Tenons trop gros ou trop fins | changer `ECART` en haut d'`InstallerTenons.luau` |
 | Pas de tenons sur les mobs importés | ils portent leur propre texture ; vérifier qu'elle a été importée avec le `.glb` |
 
