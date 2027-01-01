@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maître Bâtisseur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Couleurs de la maquette : braise (écrans de jeu) et nuit (écrans d'explication) */
+:root{color-scheme:dark;--fond:#1a1312;--atelier:#2a211e;--ink:#f6f1ea;--soft:#dccfc2;--acc:#ff9a3c;--titre:#ffb566;--creux:#4a3d36;--bois:#3a2e29;--bord:#75645a;--panneau:rgba(24,18,17,.9);--or:#ffe08a;--xp:#8fd06a;--pixel:"Pixelify Sans",monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--fond);color:var(--ink);font-family:"Work Sans",sans-serif;min-height:100dvh;display:flex;flex-direction:column;overflow-x:clip}
+h1,h2,p{margin:0}
+h1,h2{font-family:var(--pixel);font-weight:700}
+[hidden]{display:none!important}
+button{border:0;font:700 20px var(--pixel);background:var(--bois);color:var(--ink);cursor:pointer}
+button[aria-pressed=true],nav [aria-current]{background:var(--acc);color:var(--fond)}
+button:disabled{background:#241b18;color:#b3a498;cursor:not-allowed}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px max(16px,2vw);background:#120d0c}
+nav button{min-height:44px;padding:0 14px}
+nav span{margin-left:auto;color:var(--soft);font-size:15px}
+main{flex:1;display:grid;place-items:center}
+.ecran{width:1280px;height:800px;position:relative;overflow:hidden}
+.gros{font-size:46px;line-height:1.05}
+.principal{background:var(--acc);color:var(--fond)}
+
+/* Écran 1 : la forge reconnue */
+#forge{display:flex;background:#1b2130;color:#eef1f6}
+#forge>svg{flex:none}
+.cote{width:440px;padding:44px 40px;display:flex;flex-direction:column;gap:26px}
+.cote>div:not(.regles){display:flex;flex-direction:column;gap:10px}
+.cote p{font-size:17px;line-height:1.45}
+.cote .intro,#gestes .intro{color:#c3cad8}
+.regles{display:grid;grid-template-columns:32px 1fr;gap:12px 14px;align-items:center;font-size:18px}
+.regles b{background:var(--acc);color:#1b2130;text-align:center;line-height:32px;font-family:var(--pixel)}
+.cote .debloque{gap:12px;padding-top:24px;border-top:2px solid #3a455f}
+.debloque h2{font-weight:500;font-size:26px;color:var(--titre)}
+
+/* Écran 2 : les quatre gestes */
+#gestes{padding:44px 48px;display:flex;flex-direction:column;gap:32px;background:#1b2130;color:#eef1f6}
+.entete{display:flex;flex-direction:column;gap:10px}
+.entete p{font-size:18px;line-height:1.4;color:var(--soft)}
+.quatre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.quatre>div{display:flex;flex-direction:column;gap:12px}
+.quatre h2{font-size:28px;color:var(--titre)}
+.quatre p{font-size:17px;line-height:1.45}
+
+/* Écran 3 : l'entraînement au marteau */
+#marteau{padding:44px 48px;display:flex;flex-direction:column;align-items:center;gap:24px;background:var(--atelier)}
+.ligne{width:100%;display:flex;justify-content:space-between;align-items:flex-start;gap:40px}
+.niveau-plat{background:var(--fond);padding:12px 20px;font:24px var(--pixel);color:var(--titre);white-space:nowrap}
+.frappe{width:720px;max-width:100%;display:flex;flex-direction:column;gap:16px}
+.piste{position:relative;height:44px;background:var(--fond);border:4px solid #6f5f55}
+.piste i{position:absolute;top:0;bottom:0}
+.piste .bien{background:#b8561f}.piste .parfait{background:#ffd98a}
+.piste .curseur{top:-10px;bottom:-10px;width:8px;margin-left:-4px;background:#fff;outline:3px solid var(--fond)}
+#coups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+#coups div{height:40px;display:flex;align-items:center;justify-content:center;background:var(--fond);font-size:17px;font-weight:600}
+.commande{display:flex;align-items:center;gap:28px;min-height:64px}
+.commande button{min-width:240px;height:64px;font-size:28px}
+.commande p{width:420px;max-width:100%;font-size:20px;line-height:1.35}
+
+/* Écran 4 : le carnet */
+#carnet,#scene{height:720px;background:var(--fond)}
+.vue{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.voile{position:absolute;inset:0;background:rgba(15,11,10,.62)}
+.livre{position:absolute;left:110px;top:60px;width:1060px;background:var(--panneau);border:3px solid var(--bord);padding:28px 32px;display:flex;flex-direction:column;gap:24px}
+.livre>.ligne{align-items:center;gap:24px}
+.livre h1{font-size:36px;line-height:1.1;color:var(--titre)}
+#onglets{display:flex;flex-wrap:wrap;gap:10px}
+#onglets button{height:48px;padding:0 13px;white-space:nowrap}
+.pages{display:grid;grid-template-columns:500px minmax(0,1fr);gap:36px}
+#recettes{display:flex;flex-direction:column;gap:10px}
+#recettes button{min-height:56px;padding:0 16px;display:flex;align-items:center;gap:14px;font:600 18px "Work Sans",sans-serif;text-align:left}
+#recettes span{flex-grow:1}#recettes small{font-size:16px}
+#recettes .verrou:not([aria-pressed=true]){background:#241b18;color:#b3a498}
+.vignette{object-fit:cover;flex:none}
+#fiche{display:flex;flex-direction:column;gap:18px}
+.objet{display:flex;align-items:center;gap:22px}
+.objet>div:first-child{background:var(--bois);padding:14px;line-height:0;flex:none}
+.objet h2{font-size:30px}.objet p{margin-top:8px;font-size:17px;line-height:1.4;color:var(--soft)}
+#fiche>button{min-height:60px;font-size:26px}
+dl{margin:0;display:flex;flex-direction:column;gap:10px;font-size:18px}
+dl div{display:flex;justify-content:space-between;gap:16px}
+dt{color:var(--soft)}dd{margin:0;font-weight:600;text-align:right}
+
+/* Scènes à la première personne */
+#scene{user-select:none;-webkit-user-select:none;outline:0}
+.vue{transition:filter .25s}
+.sombre{filter:brightness(.8)}
+.choc{animation:choc .16s}
+@keyframes choc{40%{transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.choc{animation:none}}
+.pan{position:absolute;background:var(--panneau);border:3px solid var(--bord);padding:18px 22px}
+.pan h2{font-size:24px;line-height:1.15;margin-bottom:12px}
+.pan dl{gap:8px;font-size:17px}
+.haut-g{left:32px;top:28px}.haut-g p{font-size:16px;color:#e2d5c8}
+.haut-g h1{margin-top:4px;font-size:32px;line-height:1.1;color:var(--titre)}
+.haut-d{right:32px;top:28px;width:270px;font:700 22px/1.2 var(--pixel)}
+.barre{margin-top:10px;height:10px;background:var(--creux)}
+.barre i{display:block;height:100%;background:var(--xp)}
+.infos-d{right:32px;top:160px;width:270px}.infos-g{left:32px;top:420px;width:270px}
+.etiquette{position:absolute;width:200px;display:flex;justify-content:center}
+.etiquette>*{background:var(--panneau);color:var(--ink);padding:8px 14px;text-align:center;font:600 15px/1.3 "Work Sans",sans-serif}
+.etiquette b{display:block;font:700 22px/1.15 var(--pixel)}
+.etiquette .actif{background:var(--acc);color:var(--fond)}
+.mesure{font-size:17px}.mesure b{display:block;font:700 32px/1.2 var(--pixel);color:var(--titre)}
+.mesure .barre{margin-top:8px;height:12px}
+.chaleur{left:32px;top:470px;width:216px}
+.remplir{left:32px;top:300px;width:250px}.remplir b{font-size:40px}.remplir .barre{height:14px}
+.remplir p{margin-top:12px;font-size:16px;line-height:1.4;color:#e2d5c8}
+.jauge{left:340px;top:506px;width:600px;padding:14px 22px 18px;display:flex;flex-direction:column;gap:12px}
+.jauge.fine{top:508px;padding-bottom:16px}
+.jauge .tete{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:600}
+.jauge .etat{color:var(--titre)}
+.carres{display:flex;gap:8px}.carres i{width:18px;height:18px;background:var(--creux)}
+.carres .s3{background:#ffd98a}.carres .s2{background:var(--acc)}.carres .s0{background:#8a7468}
+.rail{position:relative;height:28px;background:var(--creux)}
+.rail i{position:absolute;left:0;top:0;height:28px}
+.rail .zone{border:4px solid var(--or)}
+.rail .aiguille{top:-5px;height:38px;width:6px;background:#fff}
+#annonce-vue{position:absolute;left:440px;width:400px;top:120px;text-align:center;pointer-events:none}
+#annonce-vue span{display:inline-block;min-width:240px;padding:10px 20px;background:var(--panneau);font:700 38px/1 var(--pixel);color:var(--or)}
+.aide{position:absolute;left:0;right:0;bottom:32px;display:flex;justify-content:center}
+.aide>*{background:var(--panneau);border:3px solid var(--bord);padding:12px 20px;display:flex;align-items:center;gap:14px;font:400 20px "Work Sans",sans-serif;color:var(--ink);text-align:left}
+.aide b{font:700 19px var(--pixel);background:var(--ink);color:var(--fond);padding:4px 12px;white-space:nowrap}
+.fini{left:32px;top:190px;width:390px}
+.fini .qualite{font:700 20px var(--pixel)}
+.fini h2{margin:4px 0 16px;font-size:34px;line-height:1.1}.fini dl{gap:10px;font-size:18px}
+.grand{position:absolute;right:200px;top:170px}
+
+/* Écran 11 : tous les métiers */
+#metiers{background:var(--atelier);padding:44px 48px;display:flex;flex-direction:column;gap:28px}
+table{width:100%;background:#221a18;border-collapse:separate;border-spacing:0}
+th,td{padding:0 18px;text-align:left}
+thead th{height:52px;font-size:16px;font-weight:600;color:var(--soft);background:var(--fond)}
+tbody th,td{height:72px;border-top:2px solid var(--creux)}
+tbody th,tbody th button{font:700 24px var(--pixel);color:var(--titre);background:none}
+tbody th button{padding:0;min-height:44px}tbody th button:hover{color:#ffd09a}
+td{font-size:17px;line-height:1.35}td:nth-of-type(1){font-weight:600}
+.lu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Petits écrans : tout s'empile, sans réduction de taille */
+.etroit nav span{display:none}
+.etroit nav button{font-size:17px;padding:0 10px}
+.etroit main{display:block}
+.etroit .ecran{width:100%;height:auto;overflow:visible}
+.etroit .gros{font-size:36px}
+.etroit #forge{flex-direction:column}.etroit #forge>svg{width:100%;height:auto}
+.etroit .cote{width:100%;padding:28px 20px}
+.etroit #gestes,.etroit #marteau,.etroit #metiers{padding:28px 20px}
+.etroit .quatre{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.etroit .ligne,.etroit .commande{flex-wrap:wrap;gap:16px}
+.etroit #marteau svg{width:100%;height:auto}
+.etroit .commande{width:100%}
+.etroit #coups{gap:6px}.etroit #coups div{font-size:14px}
+.etroit #carnet>.vue,.etroit #carnet>.voile{display:none}
+.etroit .livre{position:static;width:100%;padding:20px 16px}
+.etroit .pages{grid-template-columns:minmax(0,1fr);gap:24px}
+.etroit #scene{display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+.etroit #scene>*:not(.lu){position:static;width:auto}
+.etroit #scene>.vue{width:100%;height:auto;aspect-ratio:16/9;max-height:50dvh;touch-action:none}
+.etroit #scene>.pan{margin-inline:12px}
+.etroit #scene>.voile{display:none}
+.etroit #scene>.etiquettes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.etroit .etiquettes .etiquette{position:static;width:auto}
+.etroit .grand{text-align:center}
+.etroit #scene>.aide{position:sticky;bottom:10px;margin-inline:12px;touch-action:none}
+.etroit .aide>*{width:100%;font-size:17px;min-height:64px}
+.etroit .tableau{overflow-x:auto}.etroit table{width:1000px}
+</style>
+</head>
+<body>
+<nav aria-label="Écrans">
+  <button type="button" data-ecran="forge">La forge</button>
+  <button type="button" data-ecran="gestes">Les gestes</button>
+  <button type="button" data-ecran="marteau">Le marteau</button>
+  <button type="button" data-ecran="carnet">Carnet</button>
+  <button type="button" data-ecran="metiers">Métiers</button>
+  <span>Espace remplace le clic</span>
+</nav>
+<main>
+<section class="ecran" id="forge">
+<svg width="840" height="800" viewBox="0 0 840 800" shape-rendering="crispEdges" role="img" aria-label="Coupe de la forge : toit, murs fermés, deux fourneaux, enclume et cheminée qui sort du toit">
+<defs>
+<pattern id="stone" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#7d828c"/><rect width="40" height="4" fill="#9096a0"/><rect y="18" width="40" height="3" fill="#5d626c"/><rect y="37" width="40" height="3" fill="#5d626c"/><rect x="18" width="3" height="18" fill="#5d626c"/><rect x="37" y="20" width="3" height="18" fill="#5d626c"/><rect x="6" y="9" width="5" height="4" fill="#6d727c"/><rect x="26" y="28" width="5" height="4" fill="#8d929c"/></pattern>
+<pattern id="plank" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#5b3d27"/><rect y="9" width="40" height="2" fill="#402a1a"/><rect y="19" width="40" height="2" fill="#402a1a"/><rect y="29" width="40" height="2" fill="#402a1a"/><rect y="38" width="40" height="2" fill="#402a1a"/><rect x="12" y="11" width="2" height="8" fill="#402a1a"/><rect x="28" y="31" width="2" height="7" fill="#402a1a"/></pattern>
+<pattern id="roof" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#8f4a34"/><rect width="40" height="5" fill="#ad6045"/><rect y="34" width="40" height="6" fill="#67321f"/><rect x="18" y="5" width="3" height="29" fill="#743a27"/></pattern>
+<pattern id="back" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#3a302c"/><rect y="18" width="40" height="2" fill="#2d2522"/><rect y="38" width="40" height="2" fill="#2d2522"/><rect x="18" width="2" height="18" fill="#2d2522"/></pattern>
+<pattern id="dirt" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#4a3628"/><rect x="6" y="8" width="6" height="5" fill="#5d4534"/><rect x="24" y="22" width="7" height="5" fill="#3b2a1f"/></pattern>
+</defs>
+<rect width="840" height="800" fill="#26304a"/>
+<g fill="#c9d3e6"><rect x="70" y="90" width="4" height="4"/><rect x="210" y="50" width="4" height="4"/><rect x="390" y="100" width="4" height="4"/><rect x="740" y="70" width="4" height="4"/><rect x="770" y="250" width="4" height="4"/><rect x="120" y="230" width="4" height="4"/></g>
+<g fill="#1e2740"><rect x="0" y="480" width="80" height="160"/><rect x="0" y="440" width="40" height="40"/><rect x="760" y="440" width="80" height="200"/></g>
+<g fill="#8b93a6"><rect x="570" y="76" width="40" height="28"/><rect x="600" y="44" width="52" height="28"/><rect x="640" y="16" width="36" height="22"/></g>
+<rect x="0" y="640" width="840" height="160" fill="url(#dirt)"/>
+<rect x="0" y="640" width="840" height="14" fill="#5f8a4a"/>
+<rect x="160" y="400" width="520" height="240" fill="url(#back)"/>
+<rect x="480" y="400" width="200" height="240" fill="#ff9a3c" opacity=".16"/>
+<rect x="520" y="440" width="120" height="200" fill="#ff9a3c" opacity=".16"/>
+<g fill="url(#roof)"><rect x="80" y="360" width="680" height="40"/><rect x="160" y="320" width="520" height="40"/><rect x="240" y="280" width="360" height="40"/><rect x="320" y="240" width="200" height="40"/><rect x="400" y="200" width="40" height="40"/></g>
+<rect x="120" y="400" width="40" height="240" fill="url(#stone)"/>
+<rect x="680" y="400" width="40" height="240" fill="url(#stone)"/>
+<rect x="120" y="640" width="600" height="40" fill="url(#plank)"/>
+<rect x="120" y="520" width="40" height="120" fill="#402a1a"/><rect x="126" y="526" width="28" height="108" fill="#7a5436"/><rect x="144" y="580" width="6" height="8" fill="#d8dde6"/>
+<rect x="560" y="120" width="80" height="400" fill="url(#stone)"/>
+<rect x="550" y="110" width="100" height="16" fill="#5d626c"/>
+<rect x="584" y="128" width="32" height="392" fill="#211b1a"/>
+<g fill="#6f7789"><rect x="590" y="150" width="18" height="26"/><rect x="594" y="250" width="16" height="26"/><rect x="588" y="360" width="18" height="26"/></g>
+<rect x="520" y="520" width="160" height="120" fill="url(#stone)"/>
+<rect x="548" y="548" width="104" height="92" fill="#1a1312"/>
+<rect x="556" y="616" width="88" height="24" fill="#c4431c"/>
+<g fill="#ff7a22"><rect x="560" y="592" width="16" height="32"/><rect x="584" y="576" width="20" height="48"/><rect x="612" y="588" width="18" height="36"/></g>
+<g fill="#ffd45e"><rect x="588" y="596" width="12" height="28"/><rect x="616" y="604" width="10" height="20"/><rect x="564" y="608" width="8" height="16"/></g>
+<g id="fourneaux"><rect x="180" y="560" width="80" height="80" fill="#70757f"/><rect x="180" y="560" width="80" height="6" fill="#969ca6"/><rect x="194" y="578" width="52" height="8" fill="#3a3d44"/><rect x="194" y="598" width="52" height="34" fill="#1a1312"/><rect x="200" y="614" width="40" height="18" fill="#ff7a22"/><rect x="212" y="606" width="14" height="26" fill="#ffd45e"/>
+<rect x="180" y="480" width="80" height="80" fill="#70757f"/><rect x="180" y="480" width="80" height="6" fill="#969ca6"/><rect x="180" y="556" width="80" height="4" fill="#4d515a"/><rect x="194" y="498" width="52" height="8" fill="#3a3d44"/><rect x="194" y="518" width="52" height="34" fill="#1a1312"/><rect x="200" y="534" width="40" height="18" fill="#ff7a22"/><rect x="212" y="526" width="14" height="26" fill="#ffd45e"/></g>
+<g><rect x="390" y="578" width="100" height="22" fill="#4a5060"/><rect x="390" y="578" width="100" height="6" fill="#7b8498"/><rect x="490" y="582" width="16" height="10" fill="#4a5060"/><rect x="420" y="600" width="40" height="20" fill="#3b4050"/><rect x="404" y="620" width="72" height="20" fill="#4a5060"/><rect x="408" y="568" width="68" height="10" fill="#ff9a3c"/><rect x="414" y="568" width="40" height="4" fill="#ffe08a"/></g>
+<g><rect x="318" y="488" width="38" height="38" fill="#c98f68"/><rect x="318" y="488" width="38" height="12" fill="#35241b"/><rect x="344" y="506" width="6" height="6" fill="#1b2130"/><rect x="318" y="526" width="38" height="58" fill="#3f6c8f"/><rect x="326" y="534" width="30" height="50" fill="#6b452b"/><rect x="320" y="584" width="16" height="56" fill="#2b3348"/><rect x="340" y="584" width="16" height="56" fill="#333d57"/><rect x="350" y="530" width="44" height="14" fill="#c98f68"/><rect x="390" y="494" width="8" height="52" fill="#8a5c38"/><rect x="378" y="478" width="34" height="20" fill="#aab2c0"/></g>
+<g fill="#ffd45e"><rect x="440" y="548" width="5" height="5"/><rect x="462" y="534" width="5" height="5"/><rect x="480" y="554" width="5" height="5"/><rect x="424" y="540" width="4" height="4"/></g>
+<rect x="280" y="400" width="4" height="24" fill="#211b1a"/><rect x="272" y="424" width="20" height="22" fill="#ffd45e"/>
+<g font-family="'Pixelify Sans', monospace" font-size="24" font-weight="700" text-anchor="middle">
+<g><rect x="122" y="440" width="36" height="36" fill="#ff9a3c"/><text x="140" y="466" fill="#1b2130">1</text></g>
+<g><rect x="402" y="302" width="36" height="36" fill="#ff9a3c"/><text x="420" y="328" fill="#1b2130">2</text></g>
+<g><rect x="264" y="542" width="36" height="36" fill="#ff9a3c"/><text x="282" y="568" fill="#1b2130">3</text></g>
+<g><rect x="422" y="648" width="36" height="36" fill="#ff9a3c"/><text x="440" y="674" fill="#1b2130">4</text></g>
+<g><rect x="656" y="150" width="36" height="36" fill="#ff9a3c"/><text x="674" y="176" fill="#1b2130">5</text></g>
+</g>
+</svg>
+  <div class="cote">
+    <div>
+      <h1 class="gros">La forge reconnue</h1>
+      <p class="intro">Le joueur pose le Cachet à l'intérieur. Le mod vérifie les cinq éléments, puis la forge s'éveille.</p>
+    </div>
+    <div class="regles">
+      <b>1</b><span>Pièce fermée, avec une porte</span>
+      <b>2</b><span>Toit complet</span>
+      <b>3</b><span>Deux fourneaux minimum</span>
+      <b>4</b><span>Une enclume</span>
+      <b>5</b><span>Cheminée qui sort du toit</span>
+    </div>
+    <div class="debloque">
+      <h2>Ce que ça débloque</h2>
+      <p>Le forgeage à la main : fondre, couler, marteler.</p>
+      <p>L'enclume coûte moins d'XP et les fourneaux cuisent deux fois plus vite, dans un rayon de 16 blocs.</p>
+      <p>Une ambiance : braises, fumée, lueur chaude et bruit du métal.</p>
+    </div>
+  </div>
+</section>
+
+<section class="ecran" id="gestes" hidden>
+  <div class="entete">
+    <h1 class="gros">Forger une épée en quatre gestes</h1>
+    <p class="intro">Possible uniquement dans une forge reconnue. Ailleurs, le craft normal marche toujours.</p>
+  </div>
+  <div class="quatre">
+    <div>
+<svg viewBox="0 0 280 380" width="100%" shape-rendering="crispEdges" role="img" aria-label="Un creuset de métal liquide au-dessus du feu">
+<rect width="280" height="380" fill="#3a302c"/><rect y="320" width="280" height="60" fill="#5b3d27"/><rect y="338" width="280" height="3" fill="#402a1a"/>
+<rect x="40" y="130" width="200" height="190" fill="#7d828c"/><rect x="40" y="130" width="200" height="10" fill="#9aa0aa"/><rect x="62" y="210" width="156" height="110" fill="#1a1312"/>
+<rect x="70" y="296" width="140" height="24" fill="#c4431c"/><g fill="#ff7a22"><rect x="78" y="268" width="26" height="40"/><rect x="116" y="252" width="32" height="56"/><rect x="164" y="264" width="28" height="44"/></g><g fill="#ffd45e"><rect x="84" y="284" width="12" height="24"/><rect x="124" y="274" width="16" height="34"/><rect x="172" y="282" width="12" height="26"/></g>
+<rect x="88" y="90" width="104" height="80" fill="#4a5060"/><rect x="78" y="80" width="124" height="14" fill="#6a7286"/><rect x="94" y="84" width="92" height="12" fill="#ffb13d"/><rect x="110" y="84" width="30" height="5" fill="#fff0b0"/>
+<rect x="104" y="36" width="26" height="26" fill="#c9a48c"/><rect x="110" y="42" width="8" height="8" fill="#8f6b56"/><rect x="150" y="52" width="24" height="24" fill="#c9a48c"/><rect x="160" y="58" width="8" height="8" fill="#8f6b56"/>
+</svg>
+      <h2>1. Fondre</h2><p>Le minerai tombe dans le creuset. Il rougit, puis devient liquide.</p>
+    </div>
+    <div>
+<svg viewBox="0 0 280 380" width="100%" shape-rendering="crispEdges" role="img" aria-label="Le métal liquide coule du creuset dans un moule en forme d'épée posé sur l'enclume">
+<rect width="280" height="380" fill="#3a302c"/><rect y="320" width="280" height="60" fill="#5b3d27"/><rect y="338" width="280" height="3" fill="#402a1a"/>
+<g transform="rotate(-28 80 90)"><rect x="40" y="56" width="92" height="72" fill="#4a5060"/><rect x="118" y="48" width="16" height="88" fill="#6a7286"/></g>
+<rect x="134" y="78" width="14" height="118" fill="#ffb13d"/><rect x="138" y="78" width="5" height="118" fill="#fff0b0"/>
+<rect x="36" y="196" width="208" height="34" fill="#a7937a"/><rect x="36" y="196" width="208" height="5" fill="#c4b096"/><rect x="86" y="206" width="142" height="14" fill="#ff9a3c"/><rect x="76" y="202" width="10" height="22" fill="#ff9a3c"/><rect x="50" y="209" width="26" height="8" fill="#6f5f4c"/>
+<rect x="30" y="230" width="220" height="32" fill="#4a5060"/><rect x="30" y="230" width="220" height="7" fill="#7b8498"/><rect x="98" y="262" width="84" height="30" fill="#3b4050"/><rect x="70" y="292" width="140" height="28" fill="#4a5060"/>
+<g fill="#ffd45e"><rect x="118" y="176" width="6" height="6"/><rect x="160" y="168" width="6" height="6"/><rect x="172" y="184" width="5" height="5"/></g>
+</svg>
+      <h2>2. Couler</h2><p>Le joueur choisit un moule, le pose sur l'enclume et verse le métal.</p>
+    </div>
+    <div>
+<svg viewBox="0 0 280 380" width="100%" shape-rendering="crispEdges" role="img" aria-label="Un marteau frappe une lame rougie sur l'enclume, des étincelles jaillissent">
+<rect width="280" height="380" fill="#3a302c"/><rect y="320" width="280" height="60" fill="#5b3d27"/><rect y="338" width="280" height="3" fill="#402a1a"/>
+<g transform="rotate(24 160 130)"><rect x="160" y="112" width="120" height="14" fill="#8a5c38"/><rect x="118" y="82" width="46" height="74" fill="#aab2c0"/><rect x="118" y="82" width="46" height="8" fill="#d8dde6"/><rect x="118" y="146" width="46" height="10" fill="#7b8498"/></g>
+<rect x="76" y="214" width="156" height="16" fill="#ff7a22"/><rect x="100" y="214" width="70" height="7" fill="#ffe08a"/><rect x="44" y="218" width="32" height="8" fill="#6a7286"/>
+<rect x="30" y="230" width="220" height="32" fill="#4a5060"/><rect x="30" y="230" width="220" height="7" fill="#7b8498"/><rect x="98" y="262" width="84" height="30" fill="#3b4050"/><rect x="70" y="292" width="140" height="28" fill="#4a5060"/>
+<g fill="#ffd45e"><rect x="70" y="180" width="8" height="8"/><rect x="48" y="150" width="7" height="7"/><rect x="92" y="156" width="6" height="6"/><rect x="196" y="190" width="8" height="8"/><rect x="226" y="196" width="6" height="6"/><rect x="30" y="190" width="6" height="6"/></g>
+</svg>
+      <h2>3. Marteler</h2><p>Cinq coups de marteau au bon moment. Mieux tu frappes, plus la qualité monte.</p>
+    </div>
+    <div>
+<svg viewBox="0 0 280 380" width="100%" shape-rendering="crispEdges" role="img" aria-label="L'épée terminée plonge dans un baquet d'eau fumant">
+<rect width="280" height="380" fill="#3a302c"/><rect y="320" width="280" height="60" fill="#5b3d27"/><rect y="338" width="280" height="3" fill="#402a1a"/>
+<rect x="132" y="40" width="16" height="44" fill="#8a5c38"/><rect x="128" y="32" width="24" height="12" fill="#d9a441"/><rect x="104" y="84" width="72" height="14" fill="#d9a441"/><rect x="126" y="98" width="28" height="132" fill="#c9d3e6"/><rect x="138" y="98" width="5" height="132" fill="#8fa0bd"/>
+<g fill="#b9c2d2"><rect x="72" y="150" width="24" height="18"/><rect x="56" y="116" width="20" height="16"/><rect x="188" y="160" width="26" height="18"/><rect x="206" y="122" width="20" height="16"/><rect x="90" y="186" width="18" height="14"/></g>
+<rect x="50" y="224" width="180" height="96" fill="#7a5436"/><rect x="62" y="224" width="156" height="14" fill="#4f8fc4"/><rect x="80" y="224" width="40" height="5" fill="#a9d3f0"/><rect x="50" y="250" width="180" height="8" fill="#4a5060"/><rect x="50" y="296" width="180" height="8" fill="#4a5060"/><g fill="#5b3d27"><rect x="92" y="258" width="3" height="38"/><rect x="138" y="258" width="3" height="38"/><rect x="184" y="258" width="3" height="38"/></g>
+</svg>
+      <h2>4. Refroidir</h2><p>L'épée plonge dans l'eau, siffle et fume. Sa qualité s'affiche.</p>
+    </div>
+  </div>
+</section>
+
+<section class="ecran" id="marteau" hidden>
+  <div class="ligne">
+    <div class="entete">
+      <h1 class="gros">Le mini-jeu du marteau</h1>
+      <p>Frappe quand le curseur passe dans la zone claire. Chaque épée finie te fait progresser.</p>
+    </div>
+    <div class="niveau-plat" id="m-niveau"></div>
+  </div>
+<svg viewBox="0 0 560 300" width="560" height="300" shape-rendering="crispEdges" role="img" aria-label="Une lame rougie posée sur l'enclume, sous un marteau">
+<rect x="60" y="180" width="380" height="50" fill="#4a5060"/><rect x="60" y="180" width="380" height="10" fill="#7b8498"/><rect x="440" y="190" width="50" height="22" fill="#4a5060"/><rect x="180" y="230" width="140" height="34" fill="#3b4050"/><rect x="130" y="264" width="240" height="36" fill="#4a5060"/>
+<rect x="130" y="158" width="270" height="22" fill="#ff7a22"/><rect x="170" y="158" width="130" height="9" fill="#ffe08a"/><rect x="400" y="162" width="18" height="14" fill="#ff7a22"/><rect x="84" y="164" width="46" height="10" fill="#8a5c38"/>
+<g id="m-tete"><rect x="280" y="46" width="190" height="18" fill="#8a5c38"/><rect x="214" y="4" width="70" height="102" fill="#aab2c0"/><rect x="214" y="4" width="70" height="10" fill="#d8dde6"/><rect x="214" y="92" width="70" height="14" fill="#7b8498"/></g>
+<g id="m-etincelles" fill="#ffd45e"><rect x="180" y="120" width="10" height="10"/><rect x="150" y="90" width="8" height="8"/><rect x="310" y="116" width="10" height="10"/><rect x="340" y="84" width="8" height="8"/><rect x="120" y="130" width="7" height="7"/><rect x="370" y="126" width="7" height="7"/></g>
+</svg>
+  <div class="frappe">
+    <div class="piste"><i class="bien"></i><i class="parfait"></i><i class="curseur"></i></div>
+    <div id="coups"></div>
+  </div>
+  <div class="commande">
+    <button type="button" class="principal" id="m-bouton">Commencer</button>
+    <p id="m-message" aria-live="polite">La lame est chaude, prends ton marteau.</p>
+  </div>
+</section>
+
+<section class="ecran" id="carnet" hidden>
+  <img class="vue" src="images/moule.webp" alt="">
+  <div class="voile"></div>
+  <div class="livre">
+    <div class="ligne"><h1>Carnet</h1><div id="onglets"></div></div>
+    <div class="pages"><div id="recettes"></div><div id="fiche"></div></div>
+  </div>
+</section>
+
+<section class="ecran" id="scene" tabindex="-1" aria-label="Scène de jeu" hidden></section>
+
+<section class="ecran" id="metiers" hidden>
+  <div class="entete">
+    <h1 class="gros">Un bâtiment pour chaque métier</h1>
+    <p>Construis-le correctement et sa zone s’active. Plus tu pratiques, plus tu montes de niveau.</p>
+  </div>
+  <div class="tableau">
+    <table>
+      <thead><tr><th scope="col" style="width:14%">Métier</th><th scope="col" style="width:16%">Bâtiment</th><th scope="col" style="width:27%">Ce que le mod vérifie</th><th scope="col" style="width:22%">Geste à maîtriser</th><th scope="col" style="width:21%">Bonus dans la zone</th></tr></thead>
+      <tbody id="lignes"></tbody>
+    </table>
+  </div>
+</section>
+</main>
+<div class="lu" id="annonce" aria-live="polite"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const $$ = s => document.querySelector(s);
+
+// ---------- Données ----------
+// Un "objet" du carnet par métier, sauf le forgeron qui a ses recettes plus bas.
+const METIERS = {
+  forgeron: { nom: 'Forgeron', lieu: 'Forge', verifie: '2 fourneaux, enclume, cheminée', geste: 'Fondre, couler, marteler', bonus: 'Enclume moins chère, cuisson rapide' },
+  pecheur: { nom: 'Pêcheur', lieu: 'Cabane de pêche', verifie: 'Ponton sur l’eau, 2 tonneaux, lit', geste: 'Gérer la tension de la ligne', bonus: 'Poissons rares plus fréquents', image: 'peche', objet: 'Saumon', action: 'Pêcher', xp: 25 },
+  archer: { nom: 'Archer', lieu: 'Champ de tir', verifie: '3 cibles, clôture, table d’archerie', geste: 'Bander et tenir sa visée', bonus: 'Flèches plus précises, récupérées', image: 'archer', objet: 'Série de tirs', action: 'Tirer à l’arc', xp: 20 },
+  cuisinier: { nom: 'Cuisinier', lieu: 'Cuisine', verifie: 'Fumoir, chaudron, plan de travail', geste: 'Découper, mélanger, cuire', bonus: 'Plats avec effets temporaires', image: 'cuisine', objet: 'Saumon aux herbes', action: 'Cuisiner', xp: 30 },
+  bucheron: { nom: 'Bûcheron', lieu: 'Scierie', verifie: 'Toit ouvert, tailleur, 10 bûches', geste: 'Fendre dans le sens du bois', bonus: 'Plus de planches par bûche', image: 'bucheron', objet: 'Chêne', action: 'Fendre', xp: 10 },
+  mineur: { nom: 'Mineur', lieu: 'Poste de mine', verifie: 'Entrée étayée, rails, coffre', geste: 'Frapper la veine au bon endroit', bonus: 'Minerais proches signalés' },
+  fermier: { nom: 'Fermier', lieu: 'Grange', verifie: 'Foin, composteur, enclos', geste: 'Semer et récolter en rythme', bonus: 'Cultures plus rapides' }
+};
+const JOUABLES = ['forgeron', 'pecheur', 'archer', 'cuisinier', 'bucheron'];
+
+const OUTILS = {
+  epee: { nom: 'Épée', quantite: 2, x: 150, texte: 'Plus elle est bien forgée, plus elle frappe fort.' },
+  hache: { nom: 'Hache', quantite: 3, x: 409, texte: 'Plus elle est bien forgée, plus elle dure longtemps.' },
+  pioche: { nom: 'Pioche', quantite: 3, x: 671, texte: 'Plus elle est bien forgée, plus elle dure longtemps.' },
+  dague: { nom: 'Dague', quantite: 1, x: 932, texte: 'Petite et légère, elle demande peu de métal.' }
+};
+const RECETTES = {
+  'dague-fer': { outil: 'dague', matiere: 'fer', niv: 1, xp: 20 },
+  'epee-fer': { outil: 'epee', matiere: 'fer', niv: 2, xp: 40 },
+  'hache-fer': { outil: 'hache', matiere: 'fer', niv: 3, xp: 60 },
+  'pioche-fer': { outil: 'pioche', matiere: 'fer', niv: 3, xp: 60 },
+  'dague-diamant': { outil: 'dague', matiere: 'diamant', niv: 6, xp: 80 },
+  'epee-diamant': { outil: 'epee', matiere: 'diamant', niv: 8, xp: 120 }
+};
+const nomRecette = r => `${OUTILS[r.outil].nom} en ${r.matiere}`;
+const quantite = r => { const n = OUTILS[r.outil].quantite; return `${n} ${r.matiere === 'fer' ? 'lingot' : 'diamant'}${n > 1 ? 's' : ''}`; };
+
+// Icônes 16 x 16 : M = métal, H = manche
+const ICONES = {
+  dague: ['................', '................', '................', '.......MM.......', '......MMMM......', '......MMMM......', '......MMMM......', '......MMMM......', '......MMMM......', '.....MMMMMM.....', '....HHHHHHHH....', '.......HH.......', '.......HH.......', '......HHHH......', '................', '................'],
+  epee: ['................', '.......MM.......', '......MMMM......', '......MMMM......', '......MMMM......', '......MMMM......', '......MMMM......', '......MMMM......', '......MMMM......', '......MMMM......', '...HHHHHHHHHH...', '...HHHHHHHHHH...', '.......HH.......', '.......HH.......', '......HHHH......', '................'],
+  hache: ['................', '....MMMMMM......', '...MMMMMMMM.....', '..MMMMMMMMMM....', '..MMMMMMMMMM....', '..MMMMMMMMMM....', '...MMMMMMMM.....', '....MMM.MM......', '........HH......', '........HH......', '........HH......', '........HH......', '........HH......', '........HH......', '........HH......', '................'],
+  pioche: ['................', '....MMMMMMMM....', '..MMMMMMMMMMMM..', '.MMMM..MM..MMMM.', '.MM....MM....MM.', '.M.....HH.....M.', '.......HH.......', '.......HH.......', '.......HH.......', '.......HH.......', '.......HH.......', '.......HH.......', '.......HH.......', '.......HH.......', '.......HH.......', '................']
+};
+function icone(outil, metal, taille, manche = '#a5794d') {
+  let r = '';
+  ICONES[outil].forEach((l, y) => { for (const m of l.matchAll(/M+|H+/g)) r += `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1" fill="${m[0][0] === 'M' ? metal : manche}"/>`; });
+  return `<svg viewBox="0 0 16 16" width="${taille}" height="${taille}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+}
+
+// ---------- Progression (gardée dans le navigateur) ----------
+// Départ : les niveaux dessinés dans la maquette.
+const MAX = 10, besoin = niv => 80 * niv;
+let etat = { niveaux: { forgeron: { niv: 3, xp: 84 }, pecheur: { niv: 2, xp: 77 }, archer: { niv: 4, xp: 198 }, cuisinier: { niv: 2, xp: 48 }, bucheron: { niv: 3, xp: 132 } }, faits: {} };
+try {
+  const lu = JSON.parse(localStorage.getItem('batisseur-etat'));
+  if (lu) etat = { niveaux: { ...etat.niveaux, ...lu.niveaux }, faits: { ...lu.faits } };
+} catch (e) {}
+const niv = m => etat.niveaux[m].niv;
+
+// Ajoute l'XP (doublée la première fois) et renvoie ce qui a été gagné
+function gagner(metier, xp, cle) {
+  const n = etat.niveaux[metier], gain = cle && !etat.faits[cle] ? xp * 2 : xp, avant = n.niv;
+  if (cle) etat.faits[cle] = (etat.faits[cle] || 0) + 1;
+  n.xp += gain;
+  while (n.niv < MAX && n.xp >= besoin(n.niv)) { n.xp -= besoin(n.niv); n.niv++; }
+  if (n.niv >= MAX) n.xp = Math.min(n.xp, besoin(MAX));
+  try { localStorage.setItem('batisseur-etat', JSON.stringify(etat)); } catch (e) {}
+  return { gain, monte: n.niv > avant };
+}
+
+// ---------- Navigation ----------
+const ECRANS = ['forge', 'gestes', 'marteau', 'carnet', 'scene', 'metiers'];
+let ecran = 'forge', scene = null, appui = false;
+function montrer(nom) {
+  ecran = nom;
+  if (nom !== 'scene') scene = null;
+  appui = false;
+  if (nom !== 'marteau') arreterMarteau();
+  for (const e of ECRANS) $(e).hidden = e !== nom;
+  for (const b of document.querySelectorAll('nav button')) b.dataset.ecran === nom ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  if (nom === 'carnet') dessinerCarnet();
+  if (nom === 'marteau') dessinerMarteau();
+  ajuster();
+}
+// Grand écran : la maquette (1280 px) est agrandie ou réduite d'un bloc. Petit écran : on empile.
+function ajuster() {
+  const large = document.documentElement.clientWidth, etroit = large < 900 || innerHeight < 480, el = $(ecran);
+  document.body.classList.toggle('etroit', etroit);
+  const h = ['carnet', 'scene'].includes(ecran) ? 720 : 800;
+  el.style.zoom = etroit ? 1 : Math.max(.6, Math.min(large / 1280, (innerHeight - $$('nav').offsetHeight) / h));
+}
+addEventListener('resize', ajuster);
+$$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { montrer(b.dataset.ecran); scrollTo(0, 0); } });
+const dire = t => { $('annonce').textContent = t; };
+
+// ---------- Tableau des métiers ----------
+$('lignes').innerHTML = Object.entries(METIERS).map(([id, m]) =>
+  `<tr><th scope="row">${JOUABLES.includes(id) ? `<button type="button" data-metier="${id}">${m.nom}</button>` : m.nom}</th><td>${m.lieu}</td><td>${m.verifie}</td><td>${m.geste}</td><td>${m.bonus}</td></tr>`).join('');
+$('lignes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { onglet = b.dataset.metier; montrer('carnet'); } });
+
+// ---------- Carnet ----------
+let onglet = 'forgeron', choix = 'epee-fer';
+const lignes = l => `<dl>${l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+const premiere = cle => etat.faits[cle] ? ['Déjà réussi', `${etat.faits[cle]} fois`] : ['Première fois', 'XP doublée'];
+
+function dessinerCarnet() {
+  $('onglets').innerHTML = JOUABLES.map(m => `<button type="button" data-onglet="${m}" aria-pressed="${m === onglet}">${METIERS[m].nom}</button>`).join('');
+  const n = niv(onglet);
+  if (onglet === 'forgeron') {
+    $('recettes').innerHTML = Object.entries(RECETTES).map(([id, r]) => {
+      const pris = id === choix, ferme = r.niv > n;
+      const metal = r.matiere === 'fer' ? '#e6ebf3' : ferme ? '#3f8d8c' : '#7fe8e4';
+      return `<button type="button" data-recette="${id}" aria-pressed="${pris}" class="${ferme ? 'verrou' : ''}">${icone(r.outil, metal, 32, pris ? '#5a3a20' : undefined)}<span>${nomRecette(r)}</span><small>Niv. ${r.niv}${ferme ? ' requis' : ''}</small></button>`;
+    }).join('');
+    const r = RECETTES[choix], ferme = r.niv > n;
+    $('fiche').innerHTML = `<div class="objet"><div>${icone(r.outil, r.matiere === 'fer' ? '#e6ebf3' : '#7fe8e4', 112)}</div><div><h2>${nomRecette(r)}</h2><p>${OUTILS[r.outil].texte}</p></div></div>`
+      + lignes([['Matériaux', `${quantite(r)}, 1 manche`], ['Moule', OUTILS[r.outil].nom], ['Niveau requis', `${r.niv} (tu es niveau ${n})`], ['Expérience', `+${r.xp} XP`], premiere(choix)])
+      + `<button type="button" class="${ferme ? '' : 'principal'}" id="lancer" ${ferme ? 'disabled' : ''}>${ferme ? `Niveau ${r.niv} requis` : 'Forger à la main'}</button>`;
+  } else {
+    const m = METIERS[onglet], img = t => `<img class="vignette" src="images/${m.image}.webp" width="${t}" height="${t}" alt="">`;
+    $('recettes').innerHTML = `<button type="button" aria-pressed="true">${img(32)}<span>${m.objet}</span><small>Niv. 1</small></button>`;
+    $('fiche').innerHTML = `<div class="objet"><div>${img(112)}</div><div><h2>${m.objet}</h2><p>${m.geste}.</p></div></div>`
+      + lignes([['Bâtiment', m.lieu], ['À construire', m.verifie], ['Ton niveau', n], ['Expérience', `+${m.xp} XP`], premiere(onglet)])
+      + `<button type="button" class="principal" id="lancer">${m.action}</button>`;
+  }
+}
+$('carnet').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'lancer') return onglet === 'forgeron' ? forger(choix) : lancer(SCENES[onglet]());
+  let sel;
+  if (b.dataset.onglet) { onglet = b.dataset.onglet; sel = `[data-onglet=${onglet}]`; }
+  else if (b.dataset.recette) { choix = b.dataset.recette; sel = `[data-recette=${choix}]`; }
+  if (sel) { dessinerCarnet(); $$(sel).focus(); } // garde le focus clavier après le nouveau dessin
+});
+
+// ---------- Scènes : outils communs ----------
+// Une scène = { html, debut(), appuyer(), relacher(), maj(dt), molette(sens) } ; tout est facultatif sauf html.
+function lancer(s) {
+  montrer('scene');
+  scene = s; $('scene').innerHTML = s.html; s.debut?.();
+  $('scene').focus({ preventScroll: true }); scrollTo(0, 0);
+}
+const vue = (image, alt) => `<img class="vue" id="vue" src="images/${image}.webp" alt="${alt}" draggable="false">`;
+const contenuNiveau = m => `${METIERS[m].nom} niv. ${niv(m)}<div class="barre"><i style="width:${Math.round(etat.niveaux[m].xp / besoin(niv(m)) * 100)}%"></i></div>`;
+const hauts = (sur, titre, m) => `<div class="pan haut-g"><p>${sur}</p><h1 id="s-titre">${titre}</h1></div><div class="pan haut-d" id="s-niveau">${contenuNiveau(m)}</div>`;
+const tactile = matchMedia('(pointer:coarse)').matches;
+const aide = (touche, texte) => `<div class="aide"><div><b>${tactile ? 'Appui' : touche}</b><span id="s-aide">${texte}</span></div></div>`;
+const jauge = (tete, couleur, classe = '') => `<div class="pan jauge ${classe}"><div class="tete">${tete}</div><div class="rail"><i id="j-plein" style="background:${couleur}"></i><i class="zone" id="j-zone"></i><i class="aiguille" id="j-aiguille"></i></div></div>`;
+const tete = (nom, etat) => `<span>${nom}</span><span class="etat" id="s-etat">${etat}</span>`;
+const placer = pos => { $('j-plein').style.width = pos + '%'; $('j-aiguille').style.left = `min(${pos}%, 100% - 6px)`; };
+// Zone dorée : elle s'élargit avec le niveau, autour d'un centre fixe
+function zone(centre, largeur) {
+  $('j-zone').style.left = centre - largeur / 2 + '%'; $('j-zone').style.width = largeur + '%';
+  return { centre, demi: largeur / 2 };
+}
+const dedans = (p, z) => Math.abs(p - z.centre) <= z.demi;
+const ecrire = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
+const etatDit = t => { ecrire('s-etat', t); dire(t); };
+function secouer() { const v = $('vue'); v.classList.remove('choc'); void v.offsetWidth; v.classList.add('choc'); }
+function recompense(m, xp) {
+  const g = gagner(m, xp, m); $('s-niveau').innerHTML = contenuNiveau(m);
+  return `+${g.gain} XP${g.monte ? `, niveau ${niv(m)} !` : ''}`;
+}
+
+// ---------- Forge : les cinq étapes ----------
+function forger(id) { const f = { id, r: RECETTES[id], perte: 0 }; lancer(etapePince(f)); }
+
+function etapePince(f) {
+  const fer = f.r.matiere === 'fer'; let chaleur = 900;
+  const et = (nom, x, y, actif) => `<div class="etiquette" style="left:${x}px;top:${y}px"><div class="${actif ? 'actif' : ''}"><b>${nom}</b><span ${actif ? 'id="s-pret"' : ''}>Encore froid</span></div></div>`;
+  return {
+    html: vue('pince', 'Une pince tient un lingot de fer brûlant dans le foyer, un diamant chauffe à côté') + hauts('Étape 1 sur 5', 'Saisir le métal', 'forgeron')
+      + `<div class="etiquettes">${et('Diamant', 380, 300, !fer)}${et('Lingot de fer', 480, 532, fer)}</div>`
+      + `<div class="pan chaleur mesure">Chaleur du ${f.r.matiere}<b id="s-chaleur"></b><div class="barre"><i id="s-barre" style="background:#ff7a22"></i></div></div>`
+      + aide('Clic droit', `Serrer la pince et sortir le ${fer ? 'lingot' : 'diamant'}`),
+    maj(dt) {
+      chaleur = Math.min(1420, chaleur + dt * 170);
+      ecrire('s-chaleur', `${(Math.round(chaleur / 10) * 10).toLocaleString('fr-FR')} °C`);
+      $('s-barre').style.width = chaleur / 1650 * 100 + '%';
+      ecrire('s-pret', chaleur >= 1400 ? 'Prêt à fondre' : 'Chauffe encore');
+    },
+    appuyer() { chaleur >= 1400 ? lancer(etapeMoule(f)) : dire('Pas encore assez chaud.'); }
+  };
+}
+
+function etapeMoule(f) {
+  const ordre = Object.keys(OUTILS); let i = ordre.indexOf(f.r.outil);
+  const recette = o => `${o}-${f.r.matiere}`;
+  const note = o => { const r = RECETTES[recette(o)]; return !r ? 'Pas pour ce métal' : r.niv > niv('forgeron') ? `Niv. ${r.niv} requis` : quantite(r); };
+  const libre = o => RECETTES[recette(o)]?.niv <= niv('forgeron');
+  const peindre = () => document.querySelectorAll('[data-moule]').forEach((b, k) => { b.classList.toggle('actif', k === i); b.setAttribute('aria-pressed', k === i); });
+  return {
+    html: vue('moule', "Quatre moules sur l'établi : épée, hache, pioche et dague") + hauts('Étape 2 sur 5', 'Choisir le moule', 'forgeron')
+      + `<div class="etiquettes">${ordre.map((o, k) => `<div class="etiquette" style="left:${OUTILS[o].x}px;top:530px"><button type="button" data-moule="${k}"><b>${OUTILS[o].nom}</b>${note(o)}</button></div>`).join('')}</div>`
+      + aide('Molette', 'Changer de moule, clic droit pour le prendre'),
+    debut() { peindre(); if (tactile) ecrire('s-aide', 'Touche un moule, puis ici pour le prendre'); },
+    molette(sens) { i = (i + sens + ordre.length) % ordre.length; peindre(); dire(`${OUTILS[ordre[i]].nom}, ${note(ordre[i])}`); },
+    choisir(k) { i = k; peindre(); $('scene').focus({ preventScroll: true }); },
+    appuyer() {
+      if (!libre(ordre[i])) return dire(note(ordre[i]));
+      f.id = choix = recette(ordre[i]); f.r = RECETTES[f.id];
+      lancer(etapeCouler(f));
+    }
+  };
+}
+
+function etapeCouler(f) {
+  let plein = 0, debit = 0;
+  const suite = () => lancer(etapeMarteler(f));
+  return {
+    html: vue('couler', "Un creuset verse le métal liquide dans un moule posé sur l'enclume") + hauts('Étape 3 sur 5', 'Couler le métal', 'forgeron')
+      + `<div class="pan remplir mesure">Moule rempli<b id="s-plein"></b><div class="barre"><i id="s-barre" style="background:var(--acc)"></i></div><p>Verser trop vite fait déborder et gaspille du métal.</p></div>`
+      + aide('Clic droit', 'Maintenir pour verser, relâcher pour arrêter'),
+    maj(dt) {
+      // Plus on maintient, plus ça coule vite : il faut relâcher près du bord
+      debit = appui ? Math.min(75, debit + dt * 38) : 0;
+      plein += debit * dt;
+      $('vue').classList.toggle('sombre', !appui);
+      ecrire('s-plein', `${Math.min(100, Math.floor(plein))} %`);
+      $('s-barre').style.width = Math.min(100, plein) + '%';
+      if (plein > 104) { f.perte = 2; dire('Le moule déborde, du métal est perdu.'); suite(); }
+    },
+    relacher() { if (plein >= 95) suite(); }
+  };
+}
+
+function etapeMarteler(f) {
+  const coups = []; let pos = 0, z, attente = 0;
+  const points = { 0: 'Raté', 2: 'Bien', 3: 'Parfait !' };
+  const maj = () => {
+    ecrire('s-coup', coups.length >= 4 ? 'Dernier coup' : `Coup ${coups.length + 1} sur 5`);
+    ecrire('s-chaleur', `${(1380 - 50 * Math.min(4, coups.length)).toLocaleString('fr-FR')} °C`);
+    document.querySelectorAll('.carres i').forEach((c, k) => { c.className = k < coups.length ? 's' + coups[k] : ''; });
+  };
+  return {
+    html: vue('marteler', "Le marteau frappe le métal rougi sur l'enclume, des étincelles jaillissent") + hauts('Étape 4 sur 5', f.r.outil === 'epee' ? 'Marteler la lame' : `Marteler la ${OUTILS[f.r.outil].nom.toLowerCase()}`, 'forgeron')
+      + '<div id="annonce-vue" hidden><span id="s-note"></span></div>'
+      + jauge('<span id="s-coup"></span><span class="carres"><i></i><i></i><i></i><i></i><i></i></span><span class="etat" id="s-chaleur"></span>', '#d9531c', 'fine')
+      + aide('Clic gauche', 'Maintenir pour charger, relâcher dans la zone dorée'),
+    debut() { z = zone(74, 10 + 2 * niv('forgeron')); maj(); placer(0); },
+    maj(dt) {
+      if (attente > 0) {
+        attente -= dt;
+        if (attente > 0) return;
+        if (coups.length >= 5) return lancer(etapeFinie(f, coups.reduce((a, b) => a + b, 0)));
+        $('annonce-vue').hidden = true; pos = 0;
+      }
+      pos = appui ? Math.min(100, pos + dt * 80) : 0;
+      placer(pos);
+    },
+    relacher() {
+      if (attente > 0 || pos < 4) return; // un clic trop court ne compte pas
+      const ecart = Math.abs(pos - z.centre) - z.demi, note = ecart <= 0 ? 3 : ecart <= 7 ? 2 : 0;
+      coups.push(note); maj(); secouer();
+      ecrire('s-note', points[note]); $('annonce-vue').hidden = false; dire(points[note]);
+      attente = .8;
+    }
+  };
+}
+
+function etapeFinie(f, total) {
+  total -= f.perte;
+  const q = total >= 12 ? { nom: 'excellente', c: '#7fe8e4', degats: '+2', dur: '+30 %' } : total >= 7 ? { nom: 'bonne', c: '#8fd06a', degats: '+1', dur: '+15 %' } : { nom: 'normale', c: '#dccfc2', degats: '+0', dur: '+0 %' };
+  const g = gagner('forgeron', f.r.xp, f.id), nom = OUTILS[f.r.outil].nom, epee = f.r.outil === 'epee';
+  // La maquette ne montre que les épées : les autres outils s'affichent en grande icône
+  const fond = epee ? vue(`epee-${f.r.matiere}`, `Tu tiens l'épée en ${f.r.matiere} que tu viens de forger`)
+    : vue('moule', '') + `<div class="voile"></div><div class="grand">${icone(f.r.outil, f.r.matiere === 'fer' ? '#e6ebf3' : '#7fe8e4', 360)}</div>`;
+  const ranger = () => { montrer('carnet'); $('lancer').focus(); };
+  return {
+    html: fond + hauts('Étape 5 sur 5', `${nom} terminée`, 'forgeron')
+      + `<div class="pan fini"><div class="qualite" style="color:${q.c}">Qualité ${q.nom}</div><h2>${nomRecette(f.r)} forgée</h2>`
+      + lignes([['Dégâts', q.degats], ['Durabilité', q.dur], ['Forgée par', 'toi'], ['Expérience', `+${g.gain} XP`], ...(g.monte ? [['Niveau atteint', niv('forgeron')]] : [])]) + '</div>'
+      + `<div class="aide"><button type="button" id="ranger"><b>${tactile ? 'Appui' : 'E'}</b><span>Ranger dans l'inventaire</span></button></div>`,
+    debut() { dire(`${nomRecette(f.r)} forgée, qualité ${q.nom}.`); $('ranger').onclick = ranger; },
+    ranger
+  };
+}
+
+// ---------- Les autres métiers ----------
+const SCENES = {
+  // Pêche : garder la tension dans la zone dorée jusqu'à remonter la prise
+  pecheur() {
+    let t = 30, prise = 0, temps = 0, pause = 0, z;
+    const poids = () => (2 + Math.random() * 4).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' kg';
+    return {
+      html: vue('peche', "Depuis un ponton, ta canne sort un poisson de l'eau près d'une cabane de pêche") + hauts('Cabane de pêche reconnue', 'Remonter la prise', 'pecheur')
+        + `<div class="pan infos-d"><h2>Saumon</h2><dl><div><dt>Poids</dt><dd id="s-poids">4,2 kg</dd></div><div><dt>Rareté</dt><dd>Peu commun</dd></div><div><dt>Expérience</dt><dd>+25 XP</dd></div></dl></div>`
+        + jauge(tete('Tension de la ligne', 'Ferré !'), '#3f8fc0') + aide('Clic droit', 'Tirer et relâcher pour rester dans la zone dorée'),
+      debut() { z = zone(63, 18 + 2 * niv('pecheur')); },
+      maj(dt) {
+        if (pause > 0) { pause -= dt; if (pause > 0) return; t = 30; prise = 0; $('s-poids').textContent = poids(); etatDit('Ferré !'); z = zone(63, 18 + 2 * niv('pecheur')); }
+        temps += dt;
+        t = Math.max(0, t + ((appui ? 46 : -34) + Math.sin(temps * 2.3) * 12) * dt);
+        placer(Math.min(100, t));
+        if (t >= 100) { pause = 1.6; return etatDit('La ligne casse !'); }
+        if (dedans(t, z)) prise += dt / 5; else prise = Math.max(0, prise - dt / 12);
+        if (prise >= 1) { pause = 2.2; return etatDit(`Pêché ! ${recompense('pecheur', 25)}`); }
+        ecrire('s-etat', prise > .01 ? `Ferré ! ${Math.floor(prise * 100)} %` : 'Ferré !');
+      }
+    };
+  },
+  // Arc : bander, puis lâcher au bon moment ; la visée retombe si on attend trop
+  archer() {
+    let p = 0, sens = 1, fleches = 5, meilleur = 0, pause = 0, z;
+    return {
+      html: vue('archer', 'Arc bandé face à trois cibles dans un champ de tir') + hauts('Champ de tir reconnu', 'Tenir sa visée', 'archer')
+        + `<div class="pan infos-g"><h2>Série de tirs</h2><dl><div><dt>Cible</dt><dd>13 blocs</dd></div><div><dt>Flèches</dt><dd id="s-fleches">5 sur 5</dd></div><div><dt>Meilleur tir</dt><dd id="s-meilleur">Aucun</dd></div></dl></div>`
+        + jauge(tete('Stabilité du bras', 'Maintenir'), '#6fa84c') + aide('Clic droit', 'Bander, puis relâcher dans la zone dorée'),
+      debut() { z = zone(69, 10 + 2 * niv('archer')); placer(0); },
+      maj(dt) {
+        if (pause > 0) {
+          pause -= dt; if (pause > 0) return;
+          if (!fleches) { fleches = 5; meilleur = 0; ecrire('s-fleches', '5 sur 5'); ecrire('s-meilleur', 'Aucun'); z = zone(69, 10 + 2 * niv('archer')); }
+          p = 0; etatDit('Maintenir');
+        }
+        if (appui) { p += sens * 62 * dt; if (p > 100) { p = 100; sens = -1; } if (p < 0) { p = 0; sens = 1; } } else { p = 0; sens = 1; }
+        placer(p);
+      },
+      relacher() {
+        if (pause > 0 || p < 4) return;
+        const d = Math.abs(p - z.centre), pts = d <= z.demi ? 10 - Math.round(d / z.demi * 2) : Math.max(0, 7 - Math.ceil((d - z.demi) / 5));
+        fleches--; meilleur = Math.max(meilleur, pts);
+        const s = n => `${n} point${n > 1 ? 's' : ''}`;
+        ecrire('s-fleches', `${fleches} sur 5`); ecrire('s-meilleur', s(meilleur)); secouer();
+        etatDit(fleches ? s(pts) : `${s(pts)}, ${recompense('archer', 20)}`);
+        pause = fleches ? .9 : 2.4;
+      }
+    };
+  },
+  // Cuisine : cinq tranches de saumon, puis deux carottes
+  cuisinier() {
+    let temps = 0, p = 2, saumon = 0, carottes = 0, pause = 0, fini = false, z;
+    const compter = () => { ecrire('s-saumon', `${saumon} sur 5`); ecrire('s-carottes', `${carottes} sur 2`); ecrire('s-titre', saumon < 5 || fini ? 'Découper le saumon' : 'Découper les carottes'); };
+    return {
+      html: vue('cuisine', 'Tu découpes un saumon sur une planche, une marmite chauffe derrière') + hauts('Cuisine reconnue', 'Découper le saumon', 'cuisinier')
+        + `<div class="pan infos-d"><h2>Saumon aux herbes</h2><dl><div><dt>Saumon</dt><dd id="s-saumon">0 sur 5</dd></div><div><dt>Herbes</dt><dd>1 sur 1</dd></div><div><dt>Carottes</dt><dd id="s-carottes">0 sur 2</dd></div></dl></div>`
+        + jauge(tete('Coupe régulière', 'Prêt'), '#d98a3a') + aide('Clic gauche', 'Couper quand le curseur passe dans la zone dorée'),
+      debut() { z = zone(52, 12 + 2 * niv('cuisinier')); },
+      maj(dt) {
+        if (pause > 0) {
+          pause -= dt; if (pause > 0) return;
+          if (fini) { fini = false; saumon = carottes = 0; z = zone(52, 12 + 2 * niv('cuisinier')); compter(); etatDit('Prêt'); }
+        }
+        temps += dt; p = 50 - 48 * Math.cos(temps * 2.6); placer(p);
+      },
+      appuyer() {
+        if (pause > 0) return;
+        pause = .45;
+        if (!dedans(p, z)) return etatDit('Raté');
+        saumon < 5 ? saumon++ : carottes++; secouer(); compter();
+        if (carottes === 2) { fini = true; pause = 2.4; etatDit(`Plat prêt ! ${recompense('cuisinier', 30)}`); } else etatDit('Parfait !');
+      }
+    };
+  },
+  // Bois : lever la hache et la lâcher au bon moment
+  bucheron() {
+    let p = 0, pause = 0, z;
+    return {
+      html: vue('bucheron', 'Ta hache fend une bûche devant une scierie') + hauts('Scierie reconnue', 'Fendre la bûche', 'bucheron')
+        + `<div class="pan infos-d"><h2>Chêne</h2><dl><div><dt>Planches</dt><dd id="s-planches">6 au lieu de 4</dd></div><div><dt>Expérience</dt><dd>+10 XP</dd></div></dl></div>`
+        + jauge(tete('Puissance du coup', 'Prêt'), '#a8703a') + aide('Clic gauche', 'Maintenir pour lever la hache, relâcher pour fendre'),
+      debut() { z = zone(71, 12 + 2 * niv('bucheron')); placer(0); },
+      maj(dt) {
+        if (pause > 0) { pause -= dt; if (pause > 0) return; p = 0; etatDit('Prêt'); z = zone(71, 12 + 2 * niv('bucheron')); }
+        p = appui ? Math.min(100, p + dt * 75) : 0; placer(p);
+      },
+      relacher() {
+        if (pause > 0 || p < 4) return;
+        const ok = dedans(p, z); secouer();
+        ecrire('s-planches', ok ? '6 au lieu de 4' : '4');
+        etatDit(ok ? `Bien, ${recompense('bucheron', 10)}` : 'Raté'); pause = 1.3;
+      }
+    };
+  }
+};
+
+// ---------- Commandes des scènes : souris (les deux boutons), doigt ou Espace ----------
+function appuyer() { if (scene && !appui) { appui = true; scene.appuyer?.(); } }
+function relacher(valide = true) { if (appui) { if (valide) scene?.relacher?.(); appui = false; } }
+$('scene').addEventListener('contextmenu', e => e.preventDefault());
+$('scene').addEventListener('pointerdown', e => { if (!e.target.closest('button')) { e.preventDefault(); $('scene').focus({ preventScroll: true }); appuyer(); } });
+addEventListener('pointerup', () => relacher());
+addEventListener('pointercancel', () => relacher(false));
+addEventListener('blur', () => relacher(false));
+$('scene').addEventListener('click', e => { const b = e.target.closest('[data-moule]'); if (b) scene?.choisir?.(+b.dataset.moule); });
+$('scene').addEventListener('wheel', e => { if (scene?.molette && e.deltaY) { e.preventDefault(); scene.molette(Math.sign(e.deltaY)); } }, { passive: false });
+addEventListener('keydown', e => {
+  if (!scene) return;
+  if (e.key === 'Escape') return montrer('carnet');
+  if (e.key.toLowerCase() === 'e' && scene.ranger) { e.preventDefault(); return scene.ranger(); }
+  if (scene.molette && ['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); return scene.molette(e.key === 'ArrowLeft' ? -1 : 1); }
+  if (e.key === ' ' && !document.activeElement.closest('button')) { e.preventDefault(); if (!e.repeat) appuyer(); }
+});
+addEventListener('keyup', e => { if (e.key === ' ') relacher(); });
+
+// ---------- Entraînement au marteau ----------
+const m = { phase: 'repos', pos: 50, coups: [], t: 0, frappe: 0 };
+const zonesMarteau = () => ({ parfait: 4 + niv('forgeron') * .5, bien: 12 + niv('forgeron') * 1.2 });
+function arreterMarteau() { if (m.phase === 'jeu') { m.phase = 'repos'; m.coups = []; m.pos = 50; } }
+function dessinerMarteau() {
+  const z = zonesMarteau(), noms = { 0: 'Raté', 2: 'Bien', 3: 'Parfait' };
+  $('m-niveau').textContent = `Forgeron niv. ${niv('forgeron')}`;
+  for (const k of ['bien', 'parfait']) { const s = $$('.piste .' + k).style; s.left = 50 - z[k] + '%'; s.width = z[k] * 2 + '%'; }
+  $('coups').innerHTML = [0, 1, 2, 3, 4].map(i => `<div>${i < m.coups.length ? noms[m.coups[i]] : 'Coup ' + (i + 1)}</div>`).join('');
+  $('m-bouton').textContent = m.phase === 'jeu' ? 'Frapper' : m.phase === 'fini' ? 'Rejouer' : 'Commencer';
+  const total = m.coups.reduce((a, b) => a + b, 0), reste = 5 - m.coups.length;
+  $('m-message').textContent = m.phase === 'fini' ? `Épée de qualité ${total >= 12 ? 'excellente' : total >= 7 ? 'bonne' : 'normale'}. Ta zone de frappe s'élargit avec ton niveau.`
+    : m.phase === 'jeu' ? `Encore ${reste} coup${reste > 1 ? 's' : ''}. Vise le centre.` : 'La lame est chaude, prends ton marteau.';
+  bougerMarteau();
+}
+function bougerMarteau() {
+  $$('.piste .curseur').style.left = m.pos + '%';
+  $('m-tete').setAttribute('transform', `translate(0 ${m.frappe > 0 ? 52 : 0})`);
+  $('m-etincelles').style.display = m.frappe > 0 && m.coups.at(-1) > 0 ? '' : 'none';
+}
+$('m-bouton').addEventListener('click', () => {
+  if (m.phase !== 'jeu') Object.assign(m, { phase: 'jeu', coups: [], pos: 2, t: 0 });
+  else {
+    const z = zonesMarteau(), d = Math.abs(m.pos - 50);
+    m.coups.push(d <= z.parfait ? 3 : d <= z.bien ? 2 : 0); m.frappe = .16;
+    if (m.coups.length >= 5) { m.phase = 'fini'; gagner('forgeron', 40); }
+  }
+  dessinerMarteau();
+});
+
+// ---------- Boucle principale ----------
+let avant = 0;
+function boucle(now) {
+  const dt = Math.min((now - avant) / 1000, .05); avant = now;
+  scene?.maj?.(dt);
+  if (ecran === 'marteau') {
+    m.frappe = Math.max(0, m.frappe - dt);
+    if (m.phase === 'jeu') { m.t += dt; m.pos = 50 - 48 * Math.cos(m.t * 2.6); }
+    bougerMarteau();
+  }
+  requestAnimationFrame(boucle);
+}
+montrer('forge');
+requestAnimationFrame(n => { avant = n; boucle(n); });
+}
+</script>
+</body>
+</html>

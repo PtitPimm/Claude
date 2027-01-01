@@ -1,0 +1,26 @@
+# Compile le mod à chaque envoi et garde le .jar
+name: maitre-batisseur
+on:
+  push:
+    paths: ['maitre-batisseur/**', '.github/workflows/maitre-batisseur.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: maitre-batisseur
+    steps:
+      - uses: actions/checkout@v6
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - run: chmod +x ./gradlew
+      - run: ./gradlew build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: maitre-batisseur
+          path: maitre-batisseur/build/libs/

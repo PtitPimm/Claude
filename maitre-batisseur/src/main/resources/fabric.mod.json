@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "maitre_batisseur",
+	"version": "${version}",
+	"name": "Maître Bâtisseur",
+	"description": "Construis une vraie forge : le jeu la reconnaît, active ses bonus et débloque le métier de forgeron.",
+	"authors": [
+		"PtitPimm"
+	],
+	"contact": {
+		"sources": "https://github.com/PtitPimm/Claude"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/maitre_batisseur/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"io.github.ptitpimm.maitrebatisseur.MaitreBatisseur"
+		],
+		"client": [
+			"io.github.ptitpimm.maitrebatisseur.client.MaitreBatisseurClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
